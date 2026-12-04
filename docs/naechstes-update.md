@@ -1,5 +1,56 @@
 # N-Flow · Liste der Updates
 
+## Update „Bedarfsmeldung, Kommission und Obergrenzen“ (04.12.2026)
+
+Einspielen: `cd /docker/n-flow-test && sh ops/update.sh`. Keine neuen Einträge in der `.env`. **Migration 009 läuft beim Start automatisch** (neue Spalte bei den Mitarbeitern, Kostenstellen für 2027).
+
+**Nach dem Einspielen:**
+- Büro neu laden. Am Handy N-Flow einmal ganz schließen und neu öffnen (App-Cache v19).
+- Unter Einkauf › Einstellungen die Vorgaben für die Obergrenzen setzen (Bedarf selbst abholen, Bestellung rausgeben, Rechnung freigeben). 0 heißt: darf das gar nicht.
+- Unter Administration › Mitarbeiter bei Frank die eigenen Obergrenzen eintragen, falls er andere haben soll als die Vorgabe. Leer heißt: Vorgabe gilt.
+- Unter Einkauf › Einstellungen die Kostenstellen durchsehen. 13 Stück sind für 2027 angelegt; Sachkonten bleiben leer, bis der Steuerberater den Kontenrahmen vorgibt.
+- Unter Administration › Rechte steht jetzt auch „Bestellungen und Eingangsrechnungen“ in der Tabelle. Vorher fehlte die Zeile, man konnte das Recht also nur bei der Geschäftsführung nutzen.
+
+**Bedarfsmeldung (BM-JJJJ-NNNN)**
+- [x] Der Monteur meldet in der App unter „Heute“, was er braucht: Positionen aus dem Artikelstamm oder von Hand, dazu wofür (Fahrzeug, Auftrag, Anlage oder Kostenstelle), Wunschlieferant, Termin und Bemerkung.
+- [x] Das Büro sieht die Meldungen unter Einkauf › Bedarf und macht daraus mit einem Klick einen Bestellentwurf — oder lehnt mit Begründung ab; der Monteur bekommt eine Mitteilung.
+- [x] Wird im Fahrzeuglager die Mindestmenge erreicht, legt N-Flow die Bedarfsmeldung selbst an und schickt sie an den Fahrer und den Einkauf. Vorher ging nur eine Mail an einkauf@, der Einkauf musste alles von Hand nachbauen. Pro Fahrzeug bleibt es eine offene Meldung, die nur aktualisiert wird.
+
+**Kommission zum Abholen**
+- [x] Jede Bestellung ist entweder „wird geliefert“ oder „Kommission zum Abholen“.
+- [x] Bei einer Kommission entsteht der Name beim Bestellen aus Kürzel und Bestellnummer, zum Beispiel „NOVIS FT B-2027-0004“. Genau das sagt der Monteur an der Theke.
+- [x] Die Bestellmail bittet dann nicht um Lieferung, sondern um Bereitstellung an der Theke, und nennt Kommissionsname, Abholer und ab wann.
+- [x] In der App steht der Kommissionsname groß oben, dazu Händler, Kundennummer und ab wann er bereitliegt. Die Abholung quittiert er wie eine Lieferung, mit Lieferschein-Foto und Fehlmenge.
+- [x] Damit ist der Fall abgedeckt, dass Frank beim Großhändler für das Auto oder für keine bestimmte Baustelle etwas holt: Meldung in der App, Kommission vom Büro, Abholung an der Theke, Rechnung läuft über den normalen Weg.
+
+**Rechnung weiterleiten**
+- [x] Wer eine Rechnung zugewiesen bekommt, die ihn nichts angeht, drückt in der App „Nicht meine Rechnung“, wählt den Kollegen und schreibt kurz, warum.
+- [x] Der Kollege bekommt Mitteilung und Mail samt Begründung, das Büro wird mitinformiert, und der vorige Prüfer erfährt, dass die Rechnung weg ist.
+- [x] Prüfvermerke werden dabei zurückgesetzt — bestätigen muss die Person, die es wirklich beurteilen kann.
+- [x] Im Büro steht die Weiterleitung mit Begründung über der Rechnung; der Knopf heißt dort jetzt „Anders zuweisen“, sobald schon jemand dran ist.
+
+**Obergrenzen je Mitarbeiter**
+- [x] Drei Grenzen je Person: Bedarf selbst abholen, Bestellung rausgeben, Rechnung freigeben.
+- [x] Eigener Wert geht vor Vorgabe; leer heißt Vorgabe, 0 heißt: darf das gar nicht. Die Geschäftsführung ist nie begrenzt, damit sich niemand aussperrt.
+- [x] Der Server prüft die Grenzen und sagt im Klartext, wer ran muss — nicht nur die Oberfläche.
+
+**Kostenstellen**
+- [x] Eigene pflegbare Liste mit Nummer, Bezeichnung, Art (Verwaltung, Vertrieb, Werkstatt, Fahrzeuge, Einmalig) und Sachkonto, statt der freien Textzeilen von vorher.
+- [x] Für 2027 angelegt: 1000 Verwaltung und Büro, 1010 Software und IT, 1020 Versicherungen/Kammer/BG, 1030 Rechts- und Beratungskosten, 1100 Werbung und Vertrieb, 1110 Fortbildung, 2000 Werkstatt und Lager, 2010 Werkzeug und Kleingeräte, 2020 Messgeräte und Kalibrierung, 2030 Arbeitskleidung und PSA, 2040 Verbrauchsmaterial ohne Auftrag, 3000 Fahrzeuge allgemein, 9000 Gründung 2027.
+- [x] Überall dieselbe Liste: Kontierung, Bestellung, Bedarfsmeldung und Beleg.
+- [x] Eine Kostenstelle, auf die schon kontiert wurde, wird nur deaktiviert statt gelöscht.
+
+**Aufgeräumt**
+- [x] Belege bekommen ein Feld „Gehört zu“ (Auftragsnummer, Anlage oder Kostenstelle). Die Belegliste für den Steuerberater zeigt es als eigene Spalte. Vorher hatten Rechnungen einen vollen Kontierungsstempel und Belege gar keine Zuordnung.
+- [x] Die Rechtetabelle in der Administration kommt jetzt vom Server. Vorher war sie im Büro festverdrahtet, deshalb fehlte „Bestellungen und Eingangsrechnungen“ darin.
+- [x] Die Adresse einkauf@ liegt bei den anderen Absendern, damit sich Fahrzeuglager und Einkauf nicht gegenseitig laden.
+
+**Noch offen (braucht Angaben von außen):**
+- [ ] Sachkontenliste und Kontenrahmen (SKR03 oder SKR04) vom Steuerberater, dazu die Frage nach einer DATEV-Schnittstelle.
+- [ ] Obergrenzen festlegen: wie viel darf Frank selbst beim Großhändler abholen, ab welchem Betrag gibt nur die Geschäftsführung frei.
+- [ ] Großhändler mit Kundennummer und Bestellmail als Lieferanten anlegen (Einkauf › Einstellungen).
+- [ ] Artikelstamm per DATANORM einlesen (eigenes Update, siehe „N-Flow – Artikelstamm (geplant)“).
+
 ## Update „Einkauf: Bestellung, Wareneingang und Eingangsrechnung“ (04.12.2026)
 
 Einspielen: `cd /docker/n-flow-test && sh ops/update.sh`. Keine neuen Einträge in der `.env`, keine Datenbank-Migration (die neuen Sammlungen laufen über `/api/daten`).

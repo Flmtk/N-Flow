@@ -1,5 +1,46 @@
 # N-Flow · Liste der Updates
 
+## Update „Einkauf: Bestellung, Wareneingang und Eingangsrechnung“ (04.12.2026)
+
+Einspielen: `cd /docker/n-flow-test && sh ops/update.sh`. Keine neuen Einträge in der `.env`, keine Datenbank-Migration (die neuen Sammlungen laufen über `/api/daten`).
+
+**Nach dem Einspielen:**
+- Büro neu laden. Am Handy N-Flow einmal ganz schließen und neu öffnen (App-Cache v18).
+- Unter Administration › Rechte das neue Recht „Bestellungen und Eingangsrechnungen“ für die Geschäftsführung setzen. Ohne dieses Recht ist der Bereich „Einkauf“ unsichtbar.
+- Unter Einkauf › Einstellungen eintragen: Vier-Augen-Grenze (Vorgabe 1.000 € brutto), Kontenrahmen (SKR03 oder SKR04), die Sachkonten vom Steuerberater und die Kostenstellen. Die mitgelieferten Konten sind nur ein Vorschlag.
+- Lieferanten anlegen (Name, unsere Kundennummer, Bestellmail, Standard-Sachkonto). Danach füllt N-Flow diese Felder bei jeder Bestellung und Rechnung selbst.
+- Das Postfach `einkauf@` muss existieren und für die App freigegeben sein, sonst gehen die Bestellmails nicht raus (steht unten unter „Offen bei Microsoft 365“).
+
+**Bestellung**
+- [x] Nummernkreis B-JJJJ-NNNN. Ablauf: Entwurf › Bestellt › Bestätigt › Geliefert (oder Teillieferung).
+- [x] Positionen frei oder aus dem Artikelstamm (die Artikelnummer wird übernommen), dazu Lieferant, Wunschtermin, Lieferort, Empfänger und Zuordnung (Auftrag, Anlage, Wartungsvertrag, Fahrzeug, Kostenstelle).
+- [x] „Bestellen“ erzeugt das PDF, mailt es an den Lieferanten (Kopie an einkauf@) und legt es in SharePoint ab unter Einkauf › Bestellungen › Jahr › B-Nummer Lieferant. Danach ist die Bestellung gesperrt.
+- [x] Bestellbestätigung hinterlegen: Datei, zugesagter Termin, Abweichungen. Der Empfänger bekommt sofort eine Mitteilung, dass eine Lieferung kommt.
+- [x] Den Wareneingang quittiert der Monteur in der App: Menge je Position, Lieferschein fotografieren, Fotos bei Schaden, Hinweis fürs Büro. Bei Fehlmenge gehen Mail und Mitteilung ans Büro, der Status wird „Teillieferung“, die offenen Positionen stehen in der Bestellung. Das Büro kann es auch selbst nachtragen.
+
+**Eingangsrechnung**
+- [x] Nummernkreis ER-JJJJ-NNNN. Ablauf: Neu › Zugewiesen › In Prüfung › Kontiert und freigegeben › Bezahlt.
+- [x] Erfassen mit Lieferant, Rechnungsnummer und -datum, Netto, Umsatzsteuer, Brutto, Fälligkeit, Skontofrist und Skontosatz, Bezug zur Bestellung und dem Original als PDF oder Foto. Brutto und Umsatzsteuer rechnen sich gegenseitig aus.
+- [x] Zuweisen an einen Mitarbeiter mit Frist. Er bekommt Mitteilung und Mail und sieht die Rechnung in der App unter „Heute“.
+- [x] In der App bestätigt er nur „Passt so, sachlich richtig“ oder stellt eine Rückfrage. Beträge, Konten und Zahlung bleiben beim Büro, und er sieht keine fremden Rechnungen.
+- [x] Der Kontierungsstempel ist Pflicht: je Zeile Zuordnung mit Nummer (Auftrag, Anlage, Wartungsvertrag, Fahrzeug, Kostenstelle), Betrag, Umsatzsteuersatz, Sachkonto und ein Haken „weiterberechnen“. Eine Rechnung kann auf mehrere Aufträge verteilt werden; der Rest lässt sich mit einem Klick in die letzte Zeile schreiben.
+- [x] „Kontieren und freigeben“ ist gesperrt, solange etwas fehlt: eine Zuordnung, ein Betrag, ein Sachkonto, die Summe stimmt nicht mit dem Rechnungsnetto, oder einer der Vermerke „sachlich richtig“ bzw. „rechnerisch richtig“ fehlt. Was fehlt, steht im Klartext darüber. Der Server prüft dasselbe noch einmal.
+- [x] Vier-Augen-Prinzip ab dem eingestellten Betrag: wer erfasst oder zugewiesen hat, gibt nicht selbst frei.
+- [x] Ist eine Bestellung verknüpft, muss der Wareneingang quittiert sein, bevor freigegeben werden kann.
+- [x] Die Freigabe erzeugt das Deckblatt „Kontierung“ als PDF (Lieferant, Beträge, Kontierungszeilen, alle Vermerke mit Name und Datum) und mailt es mit dem Original an rechnung@. Das Original bleibt unverändert (GoBD); beide liegen in SharePoint unter Steuerberater › Jahr › Monat › Eingangsrechnungen & Belege.
+- [x] Danach: bezahlt markieren mit Datum und Skontobetrag (wird aus Satz und Frist vorgeschlagen), oder die Kontierung mit Begründung stornieren. Freigegebene Rechnungen sind gegen Änderungen gesperrt.
+- [x] Liste mit Filtern (Zu prüfen, Freigegeben, Erledigt, Alle) und Warnung, wenn in den nächsten fünf Tagen eine Skontofrist abläuft.
+
+**Weiteres**
+- [x] Lieferantenstamm unter Einkauf › Einstellungen.
+- [x] Zwei neue Mitteilungsarten: „Lieferungen: erwartet und quittiert“ und „Rechnungen, die du prüfen sollst“ (an- und abschaltbar unter Ich › Einstellungen).
+- [x] Jeder Schritt steht im Verlauf des Vorgangs und im Protokoll.
+
+**Noch offen (braucht Angaben von außen):**
+- [ ] Sachkontenliste und Kontenrahmen (SKR03 oder SKR04) vom Steuerberater, dazu die Frage, ob er die Belege später per DATEV-Schnittstelle will.
+- [ ] Vier-Augen-Grenzbetrag festlegen (Vorgabe 1.000 € brutto).
+- [ ] Artikelstamm per DATANORM einlesen (eigenes Update, siehe „N-Flow – Artikelstamm (geplant)“).
+
 ## Update „Büro im Kartenstil, Navigation wählbar“ (09.11.2026)
 
 Einspielen: `cd /docker/n-flow-test && sh ops/update.sh`. Danach das Büro neu laden; die App am Handy einmal ganz schließen und neu öffnen (App-Cache v17).

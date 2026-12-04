@@ -640,6 +640,7 @@ function vHeute(){
   ${offen.length?`<div class="sekt"><span>Tour · ${offen.length} offen</span>${erledigt?`<span>${erledigt} erledigt</span>`:""}</div>
   <div class="liste">${offen.map(j=>zeileHeute(j,st(j.id))).join("")}</div>`:`<p class="empty">Alle Einsätze für heute erledigt. Feierabend in Sicht.</p>`}
   ${ekCard()}
+  ${bedarfCard()}
   ${poolCard()}
   ${isDesk()?"":`<button type="button" class="btn sec" data-tab="scan">${I.scan.replace('<svg','<svg width="20" height="20"')} Anlage per QR scannen</button>`}
  </div>`;
@@ -1236,7 +1237,9 @@ function ichBelege(){
   <label class="f req"><span>Art</span><select id="bk">${KAT.map(x=>`<option ${x===k?"selected":""}>${x}</option>`).join("")}</select></label>
   <div class="grid2"><label class="f req"><span>Betrag brutto</span><span class="unit"><input id="bb" type="text" inputmode="decimal" class="num" placeholder="0,00"><em>€</em></span></label>
   <label class="f req"><span>Datum</span><input id="bd" type="date" value="${isoD()}"></label></div>
-  ${k==="Tanken"?`<div class="grid2"><label class="f"><span>Liter</span><span class="unit"><input id="bl" type="text" inputmode="decimal" class="num"><em>l</em></span></label><label class="f req"><span>km-Stand</span><span class="unit"><input id="bkm" type="text" inputmode="numeric" class="num"><em>km</em></span></label></div>`:`<label class="f"><span>Wofür?</span><input id="bz" type="text" placeholder="z. B. Dichtungen Baumarkt, Auftrag A-2027-0318"></label>`}
+  ${k==="Tanken"?`<div class="grid2"><label class="f"><span>Liter</span><span class="unit"><input id="bl" type="text" inputmode="decimal" class="num"><em>l</em></span></label><label class="f req"><span>km-Stand</span><span class="unit"><input id="bkm" type="text" inputmode="numeric" class="num"><em>km</em></span></label></div>`:`<label class="f"><span>Wofür?</span><input id="bz" type="text" placeholder="z. B. Dichtungen Baumarkt, Auftrag A-2027-0318"></label>
+  <label class="f"><span>Gehört zu</span><input id="bks" type="text" list="belKst" placeholder="Auftragsnummer, Anlage oder Kostenstelle"><datalist id="belKst">${[...JOBS.map(j=>j.id),...KSTELLEN().map(x=>x.nr+" "+x.bez)].slice(0,200).map(x=>`<option value="${esc(x)}"></option>`).join("")}</datalist></label>
+  <p class="hint" style="margin:0">Damit die Buchhaltung den Beleg gleich richtig zuordnen kann. Wenn du es nicht weißt, einfach leer lassen.</p>`}
   <label class="btn sec" for="bf">${S.belegFoto?"✓ Foto aufgenommen – neu aufnehmen":"Quittung fotografieren"}</label><input id="bf" type="file" accept="image/*" hidden>
   <button class="btn" type="button" id="bSend">Beleg senden</button></div>
  <div class="panel"><h4>Meine Belege ${offen?`<span class="chip wa">${offen} wartet auf Netz</span>`:""}</h4>
@@ -1471,11 +1474,12 @@ const ekZuText={auftrag:"Auftrag",anlage:"Anlage",vertrag:"Wartungsvertrag",fahr
 /** Kachel auf „Heute“ – nur wenn es wirklich etwas zu tun gibt */
 function ekCard(){const L=LIEFERUNGEN(),R2=EKRECH().filter(r=>!r.sachlich);if(!L.length&&!R2.length)return"";
  return`<div class="sekt"><span>Einkauf</span></div><div class="liste">
- ${L.map(o=>{const l=o.lieferant||{},teil=o.status==="teil";
+ ${L.map(o=>{const l=o.lieferant||{},teil=o.status==="teil",k=o.art==="kommission"?(o.kommission||{}):null;
   return`<button type="button" class="zk" data-eklief="${esc(o.nr)}"><span class="zi">${I.senden}</span>
-   <span class="zm"><b>${esc(l.name||"Lieferung")}</b><small>${esc(o.nr)} · ${(o.positionen||[]).length} Position(en)${o.lieferort?" · "+esc(o.lieferort):""}</small>
-   <small class="zs ${teil?"or":"ok"}">${teil?"Fehlmenge gemeldet – bitte nachtragen":"Paket quittieren, wenn es da ist"}</small></span>
-   <span class="zt"><b>${o.termin?fmt(o.termin):"–"}</b><small>Termin</small></span></button>`}).join("")}
+   <span class="zm"><b>${k?"Abholen bei "+esc(l.name||"Großhändler"):esc(l.name||"Lieferung")}</b>
+   <small>${esc(o.nr)} · ${(o.positionen||[]).length} Position(en)${k&&k.name?" · Kommission "+esc(k.name):o.lieferort?" · "+esc(o.lieferort):""}</small>
+   <small class="zs ${teil?"or":"ok"}">${teil?"Fehlmenge gemeldet – bitte nachtragen":k?"Liegt bereit, Abholung quittieren":"Paket quittieren, wenn es da ist"}</small></span>
+   <span class="zt"><b>${o.termin?fmt(o.termin):"–"}</b><small>${k?"ab":"Termin"}</small></span></button>`}).join("")}
  ${R2.map(r=>`<button type="button" class="zk" data-ekre="${esc(r.nr)}"><span class="zi">${I.pdf}</span>
    <span class="zm"><b>${esc(r.lieferant||"Rechnung")}</b><small>${esc(r.nr)}${r.reNr?" · "+esc(r.reNr):""}${r.bestellung?" · zu "+esc(r.bestellung):""}</small>
    <small class="zs or">${r.rueckfrage?"Rückfrage offen":"Stimmt das, was geliefert wurde?"}</small></span>
@@ -1486,12 +1490,15 @@ function vLieferung(){const o=S.ekLief&&NF.get("bestellungen",S.ekLief);if(!o){g
  const l=o.lieferant||{},P=o.positionen||[],we=o.wareneingang||{},da=we.positionen||{},st=S.ekWe&&S.ekWe.nr===o.nr?S.ekWe:(S.ekWe={nr:o.nr,mengen:{},hinweis:"",fotos:[],schein:null,alles:true});
  P.forEach((p,i)=>{if(st.mengen[i]==null)st.mengen[i]=we.am||we.name?ekZahl(da[i]):ekZahl(p.menge)});
  const voll=P.every((p,i)=>ekZahl(st.mengen[i])+0.0001>=ekZahl(p.menge));
- header("Lieferung quittieren","heute");
+ const komm=o.art==="kommission"?(o.kommission||{}):null;
+ header(komm?"Abholung quittieren":"Lieferung quittieren","heute");
  main.innerHTML=`<div class="pad">
+  ${komm?`<div class="panel" style="gap:6px"><span class="hint">Das sagst du an der Theke</span><b style="font-size:20px">${esc(komm.name||o.nr)}</b>
+   <span class="hint">${esc(l.name||"Großhändler")}${komm.ab?" · liegt bereit ab "+fmt(komm.ab):""}${l.kundennr?" · Kundennummer "+esc(l.kundennr):""}</span></div>`:""}
   <div class="panel" style="gap:6px"><span class="hint">Bestellung</span><b>${esc(o.nr)} · ${esc(l.name||"")}</b>
-   <span class="hint">${o.termin?"Angekündigt für "+fmt(o.termin):"Kein Termin genannt"}${o.lieferort?" · "+esc(o.lieferort):""}</span>
+   <span class="hint">${o.termin?(komm?"Abholung ab ":"Angekündigt für ")+fmt(o.termin):"Kein Termin genannt"}${o.lieferort?" · "+esc(o.lieferort):""}</span>
    ${(o.bestaetigung||{}).hinweis?`<span class="hint">Hinweis des Lieferanten: ${esc(o.bestaetigung.hinweis)}</span>`:""}</div>
-  <div class="panel"><h4>Ist alles da?</h4>
+  <div class="panel"><h4>${komm?"Hast du alles bekommen?":"Ist alles da?"}</h4>
    <div class="seg" role="group"><button type="button" data-ekalles="1" aria-pressed="${st.alles}">Ja, alles komplett</button><button type="button" data-ekalles="0" aria-pressed="${!st.alles}">Nein, es fehlt etwas</button></div>
    ${st.alles?`<p class="hint" style="margin:0">Damit bestätigst du, dass alle ${P.length} Position(en) vollständig und unbeschädigt angekommen sind.</p>`:""}</div>
   <div class="panel"><h4>Positionen</h4>
@@ -1519,7 +1526,8 @@ async function ekQuittieren(){const o=NF.get("bestellungen",S.ekLief),st=S.ekWe;
 
 function vRechnung(){const r=EKRECH().find(x=>x.nr===S.ekRe);
  if(!r){if(EK.rechnungen===null){header("Rechnung prüfen","heute");main.innerHTML='<div class="pad"><p class="hint">wird geladen …</p></div>';foot.innerHTML="";ekLaden();return}go("heute");return}
- const st=S.ekRf&&S.ekRf.nr===r.nr?S.ekRf:(S.ekRf={nr:r.nr,text:"",frage:false});
+ const st=S.ekRf&&S.ekRf.nr===r.nr?S.ekRf:(S.ekRf={nr:r.nr,text:"",frage:false,weiter:false,an:""});
+ const kollegen=(NF.team||[]).filter(x=>x&&x.aktiv!==false&&!x.gesperrt&&String(x.id)!==TECH.id);
  header("Rechnung prüfen","heute");
  main.innerHTML=`<div class="pad">
   <div class="panel" style="gap:6px"><span class="hint">Eingangsrechnung</span><b>${esc(r.lieferant||"")} · ${ekEur(ekZahl(r.brutto))} brutto</b>
@@ -1531,19 +1539,113 @@ function vRechnung(){const r=EKRECH().find(x=>x.nr===S.ekRe);
   ${(r.kontierung||[]).length?`<div class="panel"><h4>Gehört zu</h4>${r.kontierung.map(z=>`<div class="check"><span>${esc(ekZuText[z.zu]||"")} ${esc(z.ref||"")}</span></div>`).join("")}</div>`:""}
   ${r.rueckfrage?`<div class="alert">Deine Rückfrage vom ${ekZeit(r.rueckfrage.zeit)} ist beim Büro: ${esc(r.rueckfrage.text||"")}</div>`:""}
   ${r.sachlich?`<div class="panel"><b>Schon bestätigt</b><span class="hint">${esc(r.sachlich.name||"")} · ${ekZeit(r.sachlich.zeit)}${r.sachlich.anmerkung?" · "+esc(r.sachlich.anmerkung):""}</span></div>`:
-  `<div class="panel"><h4>${st.frage?"Was stimmt nicht?":"Anmerkung (freiwillig)"}</h4>
-   <label class="f"><textarea data-ekrt="1" placeholder="${st.frage?"z. B. nur 2 von 3 Pumpen geliefert":"z. B. passt, Ware war am 12. da"}">${esc(st.text)}</textarea></label>
-   <button type="button" class="btn sec" data-ekfrage="${st.frage?"0":"1"}">${st.frage?"Doch alles in Ordnung":"Etwas stimmt nicht"}</button></div>`}
+  `<div class="panel"><h4>${st.weiter?"An wen geht sie?":st.frage?"Was stimmt nicht?":"Anmerkung (freiwillig)"}</h4>
+   ${st.weiter?`<div class="seg" role="group" style="flex-wrap:wrap">${kollegen.map(x=>`<button type="button" data-ekan="${esc(x.id)}" aria-pressed="${st.an===String(x.id)}">${esc(String(x.name).split(" ")[0])}</button>`).join("")||'<span class="hint">Es gibt niemanden sonst.</span>'}</div>`:""}
+   <label class="f ${st.weiter?"req":""}"><textarea data-ekrt="1" placeholder="${st.weiter?"z. B. das war nicht meine Baustelle, das gehört zu Jens":st.frage?"z. B. nur 2 von 3 Pumpen geliefert":"z. B. passt, Ware war am 12. da"}">${esc(st.text)}</textarea></label>
+   ${st.weiter?`<p class="hint" style="margin:0">Der Kollege bekommt die Rechnung samt deiner Begründung, das Büro wird mit informiert.</p>`:""}
+   <div class="row" style="display:flex;gap:8px;flex-wrap:wrap">
+    ${st.weiter?`<button type="button" class="btn sec" data-ekweiter="0">Zurück</button>`
+     :`<button type="button" class="btn sec" data-ekfrage="${st.frage?"0":"1"}">${st.frage?"Doch alles in Ordnung":"Etwas stimmt nicht"}</button>
+      <button type="button" class="btn sec" data-ekweiter="1">Nicht meine Rechnung</button>`}</div></div>`}
  </div>`;
  foot.innerHTML=r.sachlich?`<div class="foot"><button class="btn sec" type="button" data-back="heute">Zurück</button></div>`
-  :`<div class="foot">${st.frage?`<button class="btn" type="button" id="ekFrage">Rückfrage ans Büro</button>`
+  :`<div class="foot">${st.weiter?`<button class="btn" type="button" id="ekWeiter" ${st.an&&String(st.text||"").trim().length>3?"":"disabled"}>Weiterleiten</button>`
+   :st.frage?`<button class="btn" type="button" id="ekFrage">Rückfrage ans Büro</button>`
    :`<button class="btn sec" type="button" data-back="heute" style="flex:0 0 32%">Später</button><button class="btn" type="button" id="ekOk">Passt so, sachlich richtig</button>`}</div>`;
 }
 async function ekRechnung(was){const r=EKRECH().find(x=>x.nr===S.ekRe),st=S.ekRf;if(!r||!st)return;
- if(was==="rueckfrage"&&String(st.text||"").trim().length<4){toast("Bitte kurz schreiben, worum es geht");return}
- const b=$("#ekOk")||$("#ekFrage");if(b)b.disabled=true;
- try{await NF.api(`/api/eingangsrechnungen/${encodeURIComponent(r.nr)}/${was}`,{method:"POST",body:was==="sachlich"?{anmerkung:st.text||""}:{text:st.text||""}});
-  S.ekRf=null;EK.rechnungen=null;ekLaden();toast(was==="sachlich"?"Danke, das Büro übernimmt den Rest":"Rückfrage ist beim Büro");go("heute")}
+ if(was!=="sachlich"&&String(st.text||"").trim().length<4){toast(was==="weiterleiten"?"Bitte kurz schreiben, warum du weiterleitest":"Bitte kurz schreiben, worum es geht");return}
+ if(was==="weiterleiten"&&!st.an){toast("Bitte auswählen, an wen");return}
+ const b=$("#ekOk")||$("#ekFrage")||$("#ekWeiter");if(b)b.disabled=true;
+ const body=was==="sachlich"?{anmerkung:st.text||""}:was==="weiterleiten"?{an:st.an,grund:st.text||""}:{text:st.text||""};
+ try{await NF.api(`/api/eingangsrechnungen/${encodeURIComponent(r.nr)}/${was}`,{method:"POST",body});
+  S.ekRf=null;EK.rechnungen=null;ekLaden();
+  toast({sachlich:"Danke, das Büro übernimmt den Rest",rueckfrage:"Rückfrage ist beim Büro",weiterleiten:"Weitergeleitet, der Kollege ist informiert"}[was]);go("heute")}
+ catch(e){toast(e.message);if(b)b.disabled=false}}
+/* ---------- Bedarf melden ----------
+   Der Monteur sagt, was er braucht und wofür. Das Büro macht daraus eine Bestellung
+   oder eine Kommission zum Abholen. Will er selbst beim Großhändler abholen, zählt
+   seine Obergrenze; darüber muss das Büro bestellen. */
+const EKG={bedarf:null,bestellung:null,freigabe:null,geladen:false};
+const KSTELLEN=()=>NF.liste("kostenstellen").filter(k=>k&&k.nr&&k.aktiv!==false).sort((a,b)=>String(a.nr).localeCompare(String(b.nr)));
+const KSTEXT=nr=>{const k=NF.liste("kostenstellen").find(x=>String(x.nr)===String(nr)||String(nr||"").startsWith(String(x.nr)+" "));return k?k.nr+" "+k.bez:String(nr||"")};
+const MEINBEDARF=()=>NF.liste("bedarf").filter(m=>m&&m.nr&&String(m.tech||"")===TECH.id).sort((a,b)=>String(b.nr).localeCompare(String(a.nr)));
+const bedChip=s=>({offen:["wa","Entwurf"],gemeldet:["or","Beim Büro"],bestellt:["ok","Bestellt"],abgelehnt:["cr","Abgelehnt"]}[s]||["","–"]);
+async function ekGrenzen(){if(EKG.geladen)return;EKG.geladen=true;
+ try{const g=await NF.api("/api/einkauf/grenzen");Object.assign(EKG,g)}catch(e){}
+ if(["heute","bedarf"].includes(S.view))render()}
+/** Fahrzeug des Monteurs – meistens ist genau das der Grund für eine Meldung. */
+const MEINFZ=()=>NF.liste("fahrzeuge").find(f=>f&&String(f.fahrer||"")===TECH.id)||null;
+
+function bedarfCard(){const offen=MEINBEDARF().filter(m=>["offen","gemeldet"].includes(m.status));
+ const entw=offen.filter(m=>m.status==="offen").length;
+ return`<button type="button" class="poolcard" data-bedneu="1"><span class="pc-t"><b>Material bestellen lassen</b>
+  <span>${entw?entw+" Meldung(en) noch nicht abgeschickt":offen.length?offen.length+" Meldung(en) beim Büro":"Sag dem Büro, was du brauchst"}</span></span>
+  <span class="chips">${EKG.bedarf==null?"":EKG.bedarf>0?`<span class="chip ok">bis ${ekEur(EKG.bedarf)} selbst abholen</span>`:'<span class="chip">Abholung über das Büro</span>'}</span></button>`}
+
+function vBedarf(){const L=MEINBEDARF(),st=S.bed;
+ header("Material bestellen lassen","heute");
+ if(!st){foot.innerHTML="";
+  main.innerHTML=`<div class="pad">
+   <button type="button" class="btn" data-bedneu="1">+ Neue Meldung</button>
+   <p class="hint">Trage ein, was du brauchst und wofür. Das Büro bestellt und sagt dir, wann es da ist. Willst du selbst beim Großhändler abholen, haken an – dann wird eine Kommission angelegt, die du unter deinem Namen an der Theke abholst.</p>
+   ${L.length?`<div class="sekt"><span>Meine Meldungen</span></div><div class="liste">${L.map(m=>{const[c,t]=bedChip(m.status);
+    return`<button type="button" class="zk" data-bedopen="${esc(m.nr)}"><span class="zi">${I.senden}</span>
+     <span class="zm"><b>${esc((m.positionen||[])[0]?((m.positionen[0].bez||"Material")+((m.positionen||[]).length>1?" + "+((m.positionen.length)-1)+" weitere":"")):"Noch leer")}</b>
+     <small>${esc(m.nr)} · ${esc(ekZuText[m.art]||"")} ${esc(m.art==="kosten"?KSTEXT(m.ref):m.ref||"")}</small>
+     ${m.status==="abgelehnt"?`<small class="zs or">${esc((m.entschieden||{}).grund||"abgelehnt")}</small>`:m.bestellung?`<small class="zs ok">Bestellung ${esc(m.bestellung)}</small>`:""}</span>
+     <span class="zt"><span class="chip ${c}">${t}</span></span></button>`}).join("")}</div>`:""}
+  </div>`;return}
+ const fz=MEINFZ(),P=st.positionen||[];
+ const refListe=st.art==="fahrzeug"?NF.liste("fahrzeuge").map(f=>f.kennzeichen||f.id)
+  :st.art==="auftrag"?[...new Set([...JOBS.map(j=>j.id),...AUFTRAEGE.filter(o=>o&&o.id&&String(o.tech||"")===TECH.id).map(o=>o.id)])].sort().reverse()
+  :st.art==="anlage"?Object.values(ANLAGEN).map(a=>a.nv)
+  :KSTELLEN().map(k=>k.nr+" "+k.bez);
+ const zuEng=st.abholung&&EKG.bedarf!=null&&ekZahl(st.schaetzung)>EKG.bedarf;
+ main.innerHTML=`<div class="pad">
+  <div class="panel"><h4>Wofür brauchst du das?</h4>
+   <div class="seg" role="group">${[["fahrzeug","Fahrzeug"],["auftrag","Auftrag"],["anlage","Anlage"],["kosten","Sonstiges"]].map(([k,l])=>`<button type="button" data-bedart="${k}" aria-pressed="${st.art===k}">${l}</button>`).join("")}</div>
+   <label class="f req"><span>${st.art==="fahrzeug"?"Kennzeichen":st.art==="auftrag"?"Auftragsnummer":st.art==="anlage"?"Anlage":"Kostenstelle"}</span>
+    <input type="text" list="bedRef" data-bedf="ref" value="${esc(st.ref||"")}" placeholder="${st.art==="fahrzeug"&&fz?esc(fz.kennzeichen||""):"auswählen"}">
+    <datalist id="bedRef">${refListe.slice(0,200).map(x=>`<option value="${esc(x)}"></option>`).join("")}</datalist></label>
+   ${st.art==="kosten"?`<p class="hint" style="margin:0">Sonstiges heißt: gehört zu keinem Auftrag und keiner Anlage, zum Beispiel Werkzeug oder Arbeitskleidung.</p>`:""}</div>
+  <div class="panel"><h4>Was brauchst du?</h4>
+   ${P.map((x,i)=>`<div class="check" style="justify-content:space-between;align-items:flex-start;gap:8px">
+    <span style="min-width:0;flex:1"><input type="text" data-bedp="${i}|bez" value="${esc(x.bez||"")}" placeholder="Bezeichnung" style="width:100%">
+     <input type="text" data-bedp="${i}|nr" value="${esc(x.nr||"")}" placeholder="Artikelnummer, wenn bekannt" style="width:100%;margin-top:4px"></span>
+    <span class="unit" style="flex:0 0 92px"><input type="text" inputmode="decimal" class="num" data-bedp="${i}|menge" value="${de(ekZahl(x.menge),ekZahl(x.menge)%1?2:0)}" aria-label="Menge"><em>${esc(x.einheit||"Stk.")}</em></span>
+    <button type="button" class="chip" data-bedpdel="${i}" aria-label="entfernen">✕</button></div>`).join("")}
+   <label class="f"><span>Aus dem Artikelstamm suchen</span><input id="bedSuch" type="text" placeholder="Nummer oder Bezeichnung" autocomplete="off"></label>
+   <div id="bedRes" class="tb"></div>
+   <button type="button" class="btn sec" data-bedplus="1">+ Position von Hand</button></div>
+  <div class="panel"><h4>Abholen oder liefern lassen?</h4>
+   <label class="check"><input type="checkbox" data-bedchk="abholung" ${st.abholung?"checked":""}>Ich hole es selbst beim Großhändler ab</label>
+   ${st.abholung?`<label class="f"><span>Welcher Großhändler?</span><input type="text" data-bedf="lieferant" value="${esc(st.lieferant||"")}" placeholder="z. B. Richter+Frenzel Hanau"></label>
+    <label class="f req"><span>Was kostet das etwa? (brutto)</span><span class="unit"><input type="text" inputmode="decimal" class="num" data-bedf="schaetzung" value="${esc(st.schaetzung||"")}" placeholder="0,00"><em>€</em></span></label>
+    ${EKG.bedarf!=null?(zuEng?`<div class="alert">Dein Rahmen zum Selbstabholen liegt bei ${ekEur(EKG.bedarf)}. Nimm den Haken weg, dann bestellt das Büro und lässt liefern.</div>`
+     :`<p class="hint" style="margin:0">Dein Rahmen: bis ${ekEur(EKG.bedarf)} je Abholung. Das Büro legt eine Kommission an; die Ware liegt dann unter deinem Namen an der Theke.</p>`):""}`
+    :`<label class="f"><span>Wunschlieferant (wenn du einen hast)</span><input type="text" data-bedf="lieferant" value="${esc(st.lieferant||"")}" placeholder="freilassen, dann entscheidet das Büro"></label>
+    <label class="f"><span>Wann brauchst du es?</span><input type="date" data-bedf="termin" value="${esc(st.termin||"")}"></label>`}</div>
+  <div class="panel"><h4>Bemerkung</h4><label class="f"><textarea data-bedf="bemerkung" placeholder="z. B. Dichtung ist beim letzten Einsatz gerissen, bitte zwei zum Nachlegen">${esc(st.bemerkung||"")}</textarea></label></div>
+ </div>`;
+ foot.innerHTML=`<div class="foot"><button class="btn sec" type="button" data-bedx="1" style="flex:0 0 32%">Später</button>
+  <button class="btn" type="button" id="bedSend" ${P.length&&String(st.ref||"").trim()&&!zuEng?"":"disabled"}>Ans Büro melden</button></div>`;
+}
+function bedSpeichere(){const st=S.bed;if(!st||!st.nr)return;
+ NF.setze("bedarf",st.nr,{tech:TECH.id,art:st.art,ref:String(st.ref||"").trim(),positionen:st.positionen||[],
+  abholung:!!st.abholung,schaetzung:ekZahl(st.schaetzung),lieferant:st.lieferant?{name:String(st.lieferant).trim()}:null,
+  termin:st.termin||null,bemerkung:String(st.bemerkung||"").trim()})}
+async function bedNeu(){const fz=MEINFZ();
+ try{const m=await NF.anlegen("bedarf",{tech:TECH.id,art:fz?"fahrzeug":"kosten",ref:fz?(fz.kennzeichen||""):"",positionen:[],abholung:false,schaetzung:0,bemerkung:""});
+  S.bed={nr:m.nr,art:m.art,ref:m.ref,positionen:[],abholung:false,schaetzung:"",lieferant:"",termin:"",bemerkung:""};save();go("bedarf")}
+ catch(e){toast(e.message)}}
+async function bedSenden(){const st=S.bed;if(!st)return;bedSpeichere();
+ for(let i=0;i<50&&NF.ausstehend("bedarf",st.nr);i++){NF.senden();await new Promise(r=>setTimeout(r,100))}
+ if(NF.ausstehend("bedarf",st.nr)){toast("Keine Verbindung – die Meldung bleibt gespeichert und geht gleich raus.");return}
+ const b=$("#bedSend");if(b)b.disabled=true;
+ try{const d=await NF.api(`/api/bedarf/${encodeURIComponent(st.nr)}/einreichen`,{method:"POST",body:{}});
+  const z=NF.store.bedarf&&NF.store.bedarf[st.nr];if(z)z.daten=Object.assign({},d);
+  NF.abholen();S.bed=null;save();toast("Gemeldet – das Büro kümmert sich");go("bedarf")}
  catch(e){toast(e.message);if(b)b.disabled=false}}
 function poolCard(){const st=POOL.map(poolStat),ue=st.filter(x=>x.k==="over").length,f=st.filter(x=>x.k==="due").length,ok=st.filter(x=>x.k==="done"||x.k==="plan").length;
  return`<button type="button" class="poolcard" data-go="pool"><span class="pc-t"><b>Mein Wartungspool</b><span>${ok} von ${POOL.length} Anlagen erledigt oder geplant</span></span>
@@ -1728,7 +1830,7 @@ function render(){
  if(S.view==="anlage"&&!ANLAGEN[S.q])S.view="heute";
  if(S.view==="neu"&&!S.neu)S.view="scan";
  if(panelModus()){vAnlage();const m=main.innerHTML,f=foot.innerHTML;vHeute();dpanelZeigen(m,f)}
- else{dpanelWeg();({heute:vHeute,scan:vScan,anlage:vAnlage,einsatz:vEinsatz,fertig:vFertig,berichte:vBerichte,ich:vIch,suche:vSuche,neu:vNeu,pool:vPool,info:vInfo,intra:vInfo,fehl:vFehl,folge:vFolge,lieferung:vLieferung,rechnung:vRechnung}[S.view]||vHeute)()}
+ else{dpanelWeg();({heute:vHeute,scan:vScan,anlage:vAnlage,einsatz:vEinsatz,fertig:vFertig,berichte:vBerichte,ich:vIch,suche:vSuche,neu:vNeu,pool:vPool,info:vInfo,intra:vInfo,fehl:vFehl,folge:vFolge,lieferung:vLieferung,rechnung:vRechnung,bedarf:vBedarf}[S.view]||vHeute)()}
  fotoVorschau();
 }
 
@@ -1742,6 +1844,11 @@ document.addEventListener("input",e=>{
  if(t.dataset.ekm&&S.ekWe){S.ekWe.mengen[t.dataset.ekm]=t.value;save();return}
  if(t.dataset.ekhin&&S.ekWe){S.ekWe.hinweis=t.value;save();return}
  if(t.dataset.ekrt&&S.ekRf){S.ekRf.text=t.value;save();return}
+ if(t.id==="bedSuch"){const q=t.value.trim().toLowerCase(),box=$("#bedRes");
+  box.innerHTML=q?(KATALOG.filter(k=>(k.join(" ")).toLowerCase().includes(q)).slice(0,6).map(k=>`<button type="button" data-bedmat="${esc(k[0])}">+ ${esc(k[1])} <span class="mono" style="color:var(--muted)">${esc(k[0])}</span></button>`).join("")||'<p class="hint">Kein Artikel gefunden – trage es von Hand ein.</p>'):"";return}
+ if(t.dataset.bedf&&S.bed){S.bed[t.dataset.bedf]=t.value;bedSpeichere();save();if(["abholung","art"].includes(t.dataset.bedf))render();else if(t.dataset.bedf==="schaetzung")render();return}
+ if(t.dataset.bedp&&S.bed){const[i,k]=t.dataset.bedp.split("|"),x=S.bed.positionen[+i];
+  if(x){x[k]=k==="menge"?ekZahl(t.value):t.value;bedSpeichere();save()}return}
  if(t.dataset.fat&&S.fa){S.fa[t.dataset.fat]=t.value;save()}
  if(t.dataset.fd&&S.fd){S.fd[t.dataset.fd]=t.value;save()}
  if(t.id==="fdsearch"){const q=t.value.trim().toLowerCase(),box=$("#fdres");box.innerHTML=q?KATALOG.filter(k=>(k.join(" ")).toLowerCase().includes(q)).slice(0,6).map(k=>`<button type="button" data-fdmat="${esc(k[0])}">+ ${esc(k[1])}</button>`).join(""):""}
@@ -1764,6 +1871,7 @@ document.addEventListener("change",e=>{
  if(t.dataset.fdchk&&S.fd){S.fd[t.dataset.fdchk]=t.checked;save()}
  if(t.id==="fdFoto"&&S.fd&&t.files[0]){hochladen(t.files,ids=>{S.fd.fotos=(S.fd.fotos||[]).concat(ids);S.fd.foto=S.fd.fotos.length;save();render();toast("Foto angehängt")})}
  if(t.dataset.nchk&&S.neu){S.neu[t.dataset.nchk]=t.checked;save()}
+ if(t.dataset.bedchk&&S.bed){S.bed[t.dataset.bedchk]=t.checked;bedSpeichere();save();render();return}
  if(t.id==="schemaNeu"&&S.neu&&t.files[0]){const nm=t.files[0].name;hochladen(t.files,ids=>{S.neu.schema=ids[0];S.neu.schemaName=nm;save();render();toast("Anlagenschema angehängt")})}
  if(t.id==="unterDatei"&&t.files[0]){unterlagenHinzu(t.files);return}
  if(t.id==="ekSchein"&&S.ekWe&&t.files[0]){hochladen(t.files,ids=>{S.ekWe.schein=ids[0];save();render();toast("Lieferschein angehängt")});return}
@@ -1857,7 +1965,7 @@ document.addEventListener("click",async e=>{
   save();render();return}
  if(t.id==="bSend"){const k=$("#bk").value,b=$("#bb").value.trim(),dt=$("#bd").value,km=$("#bkm")?.value.trim(),l=$("#bl")?.value.trim(),z=$("#bz")?.value.trim();
   if(!n(b)){toast("Bitte Betrag eintragen");return}if(!dt){toast("Bitte Datum wählen");return}if(k==="Tanken"&&!km){toast("Beim Tanken bitte km-Stand eintragen");return}if(!S.belegFoto){toast("Bitte Quittung fotografieren");return}
-  (async()=>{const fid=belegDatei?await NF.datei(belegDatei,"beleg-"+dt+".jpg"):null,bid=neueId();const fz=meinFahrzeug();NF.setze("belege",bid,{id:bid,tech:TECH.id,kat:k,betrag:n(b),datum:dt,info:k==="Tanken"?(l?l+" l · ":"")+km+" km":z||"",foto:fid,status:"offen",...(k==="Tanken"?{liter:n(l)||null,km:NFFZ.zahl(km),fahrzeug:fz?fz.id:null}:{})});if(k==="Tanken"&&fz&&NFFZ.zahl(km)>(fz.km||0))NF.setze("fahrzeuge",fz.id,{km:NFFZ.zahl(km)});S.belegFoto=null;belegDatei=null;save();render();toast(S.online?"Beleg übermittelt":"Beleg im Postausgang, wird bei Netz gesendet")})();return}
+  (async()=>{const fid=belegDatei?await NF.datei(belegDatei,"beleg-"+dt+".jpg"):null,bid=neueId();const fz=meinFahrzeug(),ks=($("#bks")||{}).value||"";NF.setze("belege",bid,{id:bid,tech:TECH.id,kat:k,betrag:n(b),datum:dt,info:k==="Tanken"?(l?l+" l · ":"")+km+" km":z||"",zuordnung:String(ks).trim()||null,foto:fid,status:"offen",...(k==="Tanken"?{liter:n(l)||null,km:NFFZ.zahl(km),fahrzeug:fz?fz.id:null}:{})});if(k==="Tanken"&&fz&&NFFZ.zahl(km)>(fz.km||0))NF.setze("fahrzeuge",fz.id,{km:NFFZ.zahl(km)});S.belegFoto=null;belegDatei=null;save();render();toast(S.online?"Beleg übermittelt":"Beleg im Postausgang, wird bei Netz gesendet")})();return}
  if(t.id==="kSend"){const dt=$("#kd").value,v=$("#kv").value,b=$("#kb").value,g=$("#kg").value.trim();
   if(!dt||!v||!b||b<=v){toast("Bitte Datum und gültige Uhrzeit wählen");return}if(g.length<5){toast("Begründung ist Pflicht");$("#kg").focus();return}
   const bid=neueId();NF.setze("abwesenheiten",bid,{id:bid,tech:TECH.id,art:"Block",von:dt,bis:dt,zeit:v+"–"+b,grund:g,status:"offen"});render();toast("Block eingetragen, das Büro ist informiert");return}
@@ -1872,10 +1980,25 @@ document.addEventListener("click",async e=>{
  if(d.eklief){RICHTUNG="vor";S.ekWe=null;go("lieferung",{ekLief:d.eklief});return}
  if(d.ekre){RICHTUNG="vor";S.ekRf=null;go("rechnung",{ekRe:d.ekre});return}
  if(d.ekalles&&S.ekWe){S.ekWe.alles=d.ekalles==="1";save();render();return}
- if(d.ekfrage&&S.ekRf){S.ekRf.frage=d.ekfrage==="1";save();render();return}
+ if(d.ekfrage&&S.ekRf){S.ekRf.frage=d.ekfrage==="1";S.ekRf.weiter=false;save();render();return}
+ if(d.ekweiter&&S.ekRf){S.ekRf.weiter=d.ekweiter==="1";S.ekRf.frage=false;if(!S.ekRf.weiter)S.ekRf.an="";save();render();return}
  if(t.id==="ekSave"){await ekQuittieren();return}
  if(t.id==="ekOk"){await ekRechnung("sachlich");return}
  if(t.id==="ekFrage"){await ekRechnung("rueckfrage");return}
+ if(t.id==="ekWeiter"){await ekRechnung("weiterleiten");return}
+ if(d.ekan&&S.ekRf){S.ekRf.an=d.ekan;save();render();return}
+ /* Bedarf melden */
+ if(d.bedneu){RICHTUNG="vor";if(S.bed){go("bedarf");return}t.disabled=true;await bedNeu();return}
+ if(d.bedopen){const m=NF.get("bedarf",d.bedopen);RICHTUNG="vor";
+  S.bed=m&&m.status==="offen"?{nr:m.nr,art:m.art||"kosten",ref:m.ref||"",positionen:(m.positionen||[]).map(x=>Object.assign({},x)),
+   abholung:!!m.abholung,schaetzung:ekZahl(m.schaetzung)||"",lieferant:(m.lieferant||{}).name||"",termin:m.termin||"",bemerkung:m.bemerkung||""}:null;
+  save();go("bedarf");return}
+ if(d.bedx){S.bed=null;save();RICHTUNG="zurueck";go("bedarf");return}
+ if(d.bedart&&S.bed){S.bed.art=d.bedart;S.bed.ref="";bedSpeichere();save();render();return}
+ if(d.bedplus&&S.bed){S.bed.positionen.push({bez:"",nr:"",menge:1,einheit:"Stk."});bedSpeichere();save();render();return}
+ if(d.bedpdel&&S.bed){S.bed.positionen.splice(+d.bedpdel,1);bedSpeichere();save();render();return}
+ if(d.bedmat&&S.bed){const k=KATALOG.find(x=>x[0]===d.bedmat);if(k){S.bed.positionen.push({bez:k[1],nr:k[0],menge:1,einheit:"Stk."});bedSpeichere();save();render()}return}
+ if(t.id==="bedSend"){await bedSenden();return}
  if(d.q&&t.classList.contains("sticker")){toast("Aufkleber erkannt: "+ANLAGEN[d.q].nv);go("anlage",{q:d.q,from:"scan"});return}
  if(t.id==="startE"){let j=JOBS.find(x=>x.q===S.q);if(!j){j=adhocJob(S.q,"Störung","Ungeplanter Einsatz / Notdienst")}if(!j)return;if(!S.reports[j.id])S.reports[j.id]=newReport(j);go("einsatz",{cur:j.id});return}
  if(d.resume){S.cur=d.resume;S.q=S.reports[d.resume].q;go("einsatz");return}
@@ -1936,7 +2059,7 @@ let belegDatei=null;
 (async()=>{
  main.innerHTML='<div class="lade">N-Flow lädt …</div>';
  let ich=null;
- try{ich=await NF.start({sammlungen:["kunden","anlagen","auftraege","berichte","abwesenheiten","belege","zeiten","artikel","kontakte","bestaetigungen","einstellungen","fahrzeuge","bestellungen"],kurz:true,nummern:["A","SB","NV","K"]})}
+ try{ich=await NF.start({sammlungen:["kunden","anlagen","auftraege","berichte","abwesenheiten","belege","zeiten","artikel","kontakte","bestaetigungen","einstellungen","fahrzeuge","bestellungen","bedarf","kostenstellen"],kurz:true,nummern:["A","SB","NV","K"]})}
  catch(e){main.innerHTML=`<div class="lade">${esc(e.message)}</div>`;return}
  if(!ich)return;
  RECHTE=ich.rechte||{};uiLaden();if(!S.reports)S.reports={};
@@ -1947,8 +2070,10 @@ let belegDatei=null;
   let m=/^#lieferung=(.+)$/.exec(location.hash);
   if(m){history.replaceState(null,"",location.pathname);S.tab="heute";S.ekWe=null;go("lieferung",{ekLief:decodeURIComponent(m[1])});return}
   m=/^#rechnung=(.+)$/.exec(location.hash);
-  if(m){history.replaceState(null,"",location.pathname);S.tab="heute";S.ekRf=null;go("rechnung",{ekRe:decodeURIComponent(m[1])});ekLaden()}};
- render();lastDk=isDesk();sprung();ekLaden();
+  if(m){history.replaceState(null,"",location.pathname);S.tab="heute";S.ekRf=null;go("rechnung",{ekRe:decodeURIComponent(m[1])});ekLaden();return}
+  m=/^#bedarf=(.+)$/.exec(location.hash);
+  if(m){history.replaceState(null,"",location.pathname);S.tab="heute";S.bed=null;go("bedarf")}};
+ render();lastDk=isDesk();sprung();ekLaden();ekGrenzen();
  if(h){history.replaceState(null,"",location.pathname);kennungOeffnen(h[1])}
  window.addEventListener("hashchange",()=>{const x=location.hash.match(/a=([A-Za-z0-9]+)/);if(x){history.replaceState(null,"",location.pathname);kennungOeffnen(x[1])}sprung()});
  setTimeout(()=>vorladen().catch(()=>{}),6000);

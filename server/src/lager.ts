@@ -1,19 +1,21 @@
 import { sql } from "./db.js";
 import { mailSenden } from "./mail.js";
-import { VON_INFO, esc, firmaLaden, mailHtml } from "./mailvorlage.js";
+import { EINKAUF, VON_INFO, esc, firmaLaden, mailHtml } from "./mailvorlage.js";
+import { nummernZiehen } from "./routes/daten.js";
+import { senden as pushSenden } from "./push.js";
 
 /**
  * Fahrzeuglager: Jedes Fahrzeug hat einen Soll-Bestand (Artikel, Soll-Menge, Mindestmenge).
  * Verbucht ein Monteur im Servicebericht Material, wird es vom Bestand seines Fahrzeugs abgezogen.
- * Fällt ein Artikel auf oder unter die Mindestmenge, geht eine Mail an den Einkauf (einmal je Artikel,
- * bis wieder aufgefüllt ist).
+ * Fällt ein Artikel auf oder unter die Mindestmenge, legt N-Flow eine Bedarfsmeldung (BM-…) für den
+ * Fahrer an und schickt eine Mail an den Einkauf – einmal je Artikel, bis wieder aufgefüllt ist.
+ * Die Meldung läuft dann denselben Weg wie jede andere: Büro macht daraus eine Bestellung oder
+ * eine Kommission zum Abholen.
  */
 
 type Daten = Record<string, unknown>;
 interface SollPos { nr: string; menge: number; min?: number }
 interface Lager { soll?: SollPos[]; bestand?: Record<string, number>; bestellt?: Record<string, string> }
-
-export const EINKAUF = () => (process.env.MAIL_EINKAUF || "einkauf@novis-anlagentechnik.de").trim();
 
 function summe(liste: unknown): Record<string, number> {
   const s: Record<string, number> = {};
@@ -85,6 +87,7 @@ export async function nachbestellungPruefen(fahrzeugId: string, nachHandaenderun
     const artikel = await sql<{ nr: string; bez: string }[]>`select daten->>'nr' as nr, daten->>'bez' as bez from daten where sammlung = 'artikel' and not geloescht`;
     const bez = (nr: string) => artikel.find((a) => a.nr === nr)?.bez ?? "";
     const [m] = await sql<{ name: string }[]>`select name from mitarbeiter where id::text = ${String(fz.fahrer ?? "")}`;
+    const bm = await bedarfAusLager(fz, alle, lager, bez);
     const zeilen = alle.map((p) => {
       const b = bestandVon(lager, p), nach = Math.max(0, Number(p.menge) - b);
       return [neu.includes(p) ? `<b style="color:#E9660F">neu</b>` : "", esc(p.nr), esc(bez(p.nr)), String(b), String(p.menge), `<b>${nach}</b>`];
@@ -93,7 +96,11 @@ export async function nachbestellungPruefen(fahrzeugId: string, nachHandaenderun
       titel: `Nachbestellen für ${String(fz.kennzeichen ?? "Fahrzeug")}`, anrede: "Hallo Einkauf,",
       absaetze: [`im Fahrzeug <b>${esc(fz.kennzeichen ?? "")}</b> (${esc(fz.modell ?? "")}${m ? ", " + esc(m.name) : ""}) wird Material knapp. Bitte nachbestellen:`],
       tabelle: { kopf: ["", "Artikel", "Bezeichnung", "Bestand", "Soll", "Bestellen"], zeilen, rechts: [3, 4, 5] },
-      nachher: ["„neu“ = seit der letzten Meldung unter die Mindestmenge gefallen. Nach dem Auffüllen bitte in N-Flow unter Fahrzeuge › Lager „Aufgefüllt“ tippen."],
+      nachher: [
+        bm ? `In N-Flow liegt dazu die Bedarfsmeldung <b>${esc(bm)}</b>. Daraus wird im Büro mit einem Klick eine Bestellung oder eine Kommission zum Abholen.`
+           : "Die Bedarfsmeldung konnte nicht angelegt werden; bitte im Büro von Hand bestellen.",
+        "„neu“ = seit der letzten Meldung unter die Mindestmenge gefallen. Nach dem Auffüllen bitte in N-Flow unter Fahrzeuge › Lager „Aufgefüllt“ tippen.",
+      ],
       gruss: "N-Flow", absender: VON_INFO(), firma: await firmaLaden(), intern: true,
     });
     try {
@@ -106,4 +113,53 @@ export async function nachbestellungPruefen(fahrzeugId: string, nachHandaenderun
   }
   if (geaendert) await speichereLager(fahrzeugId, { ...lager, bestellt }, nachHandaenderung ? "N-Flow Lager" : "N-Flow Lager");
   return { gesendet: neu.length };
+}
+
+/**
+ * Bedarfsmeldung aus dem Fahrzeuglager. Sie gehört dem Fahrer, damit er sie in der App sieht
+ * und ergänzen kann, solange das Büro sie nicht übernommen hat. Pro Fahrzeug bleibt es eine
+ * offene Meldung: ist noch eine da, werden die Positionen nur aktualisiert.
+ */
+async function bedarfAusLager(
+  fz: Daten,
+  fehlende: SollPos[],
+  lager: Lager,
+  bez: (nr: string) => string,
+): Promise<string | null> {
+  const tech = String(fz.fahrer ?? "");
+  if (!tech) return null;
+  try {
+    const positionen = fehlende.map((p) => ({
+      nr: p.nr, bez: bez(p.nr), einheit: "Stk.",
+      menge: Math.max(1, Math.round((Number(p.menge) - bestandVon(lager, p)) * 100) / 100),
+    }));
+    const [offen] = await sql<{ id: string }[]>`
+      select id from daten where sammlung = 'bedarf' and not geloescht
+        and daten->>'tech' = ${tech} and daten->>'status' in ('offen', 'gemeldet')
+        and daten->>'quelle' = 'lager' and daten->>'ref' = ${String(fz.kennzeichen ?? fz.id)}
+      order by id desc limit 1`;
+    if (offen) {
+      await sql`update daten set daten = daten || ${sql.json({ positionen } as never)},
+        version = version + 1, geaendert_am = clock_timestamp(), geaendert_von = 'N-Flow Lager'
+        where sammlung = 'bedarf' and id = ${offen.id}`;
+      return offen.id;
+    }
+    const [nr] = await nummernZiehen("BM", 1);
+    const daten: Daten = {
+      nr, status: "gemeldet", quelle: "lager", tech,
+      art: "fahrzeug", ref: String(fz.kennzeichen ?? fz.id),
+      positionen, abholung: false, schaetzung: 0,
+      bemerkung: `Automatisch aus dem Fahrzeuglager von ${String(fz.kennzeichen ?? "")}: Mindestmenge erreicht.`,
+      erstellt: { von: null, name: "N-Flow Lager", zeit: new Date().toISOString() },
+      gemeldet: { von: null, name: "N-Flow Lager", zeit: new Date().toISOString() },
+      verlauf: [{ schritt: "Aus dem Fahrzeuglager angelegt", name: "N-Flow Lager", zeit: new Date().toISOString() }],
+    };
+    await sql`insert into daten (sammlung, id, daten, geaendert_von) values ('bedarf', ${nr}, ${sql.json(daten as never)}, 'N-Flow Lager')`;
+    void pushSenden([tech], "lieferung", `Material wird knapp: ${String(fz.kennzeichen ?? "")}`,
+      `${positionen.length} Artikel · Bedarfsmeldung ${nr} liegt beim Büro`, `/app/#bedarf=${encodeURIComponent(nr)}`);
+    return nr;
+  } catch (e) {
+    console.error("Fahrzeuglager: Bedarfsmeldung fehlgeschlagen", (e as Error).message);
+    return null;
+  }
 }

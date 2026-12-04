@@ -20,7 +20,12 @@ interface Eingabe {
   farbe?: number;
   eintritt?: string | null;
   aktiv?: boolean;
+  grenzen?: Grenzen;
 }
+
+/** Obergrenzen je Person in Euro. null oder 0 heißt: Vorgabe aus Einkauf > Einstellungen. */
+export interface Grenzen { bedarf?: number | null; bestellung?: number | null; freigabe?: number | null }
+const GRENZ_FELDER = ["bedarf", "bestellung", "freigabe"] as const;
 
 function pruefe(e: Eingabe, neu: boolean): string | null {
   if (neu || e.name !== undefined) {
@@ -31,11 +36,20 @@ function pruefe(e: Eingabe, neu: boolean): string | null {
   }
   if (e.rolle !== undefined && !ROLLEN.includes(e.rolle)) return "Unbekannte Rolle.";
   if (e.qualifikationen?.some((q) => !QUALIFIKATIONEN.includes(q))) return "Unbekannte Qualifikation.";
+  if (e.grenzen !== undefined) {
+    if (typeof e.grenzen !== "object" || e.grenzen === null || Array.isArray(e.grenzen)) return "Obergrenzen konnten nicht gelesen werden.";
+    if (Object.keys(e.grenzen).some((k) => !GRENZ_FELDER.includes(k as (typeof GRENZ_FELDER)[number]))) return "Unbekannte Obergrenze.";
+    for (const k of GRENZ_FELDER) {
+      const v = e.grenzen[k];
+      if (v == null) continue;
+      if (typeof v !== "number" || !Number.isFinite(v) || v < 0) return "Obergrenzen bitte als Betrag in Euro, 0 oder leer für die Vorgabe.";
+    }
+  }
   return null;
 }
 
 const SPALTEN = sql`id, kuerzel, name, email, rolle, telefon, standort, einsatzgebiet, wochenstunden::float,
-  selbstkosten::float, qualifikationen, farbe, eintritt, aktiv, gesperrt, letzte_anmeldung`;
+  selbstkosten::float, qualifikationen, farbe, eintritt, aktiv, gesperrt, letzte_anmeldung, grenzen`;
 
 export async function mitarbeiterRouten(app: FastifyInstance): Promise<void> {
   app.get("/api/mitarbeiter", { preHandler: brauche("mitarbeiter") }, async () => ({
@@ -79,9 +93,12 @@ export async function mitarbeiterRouten(app: FastifyInstance): Promise<void> {
         return antwort.code(400).send({ fehler: "Die eigene Rolle als Geschäftsführung kann man nicht selbst herabsetzen." });
       }
       const erlaubt = ["name", "email", "rolle", "kuerzel", "telefon", "standort", "einsatzgebiet", "wochenstunden",
-        "selbstkosten", "qualifikationen", "farbe", "eintritt", "aktiv"] as const;
+        "selbstkosten", "qualifikationen", "farbe", "eintritt", "aktiv", "grenzen"] as const;
       const werte: Record<string, unknown> = {};
-      for (const k of erlaubt) if (e[k] !== undefined) werte[k] = k === "email" ? String(e[k]).toLowerCase() : e[k];
+      for (const k of erlaubt) {
+        if (e[k] === undefined) continue;
+        werte[k] = k === "email" ? String(e[k]).toLowerCase() : k === "grenzen" ? sql.json(e.grenzen as never) : e[k];
+      }
       if (!Object.keys(werte).length) return antwort.code(400).send({ fehler: "Keine Änderungen." });
       const [m] = await sql`
         update mitarbeiter set ${sql(werte)}, geaendert_am = now() where id = ${anfrage.params.id}

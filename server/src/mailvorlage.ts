@@ -11,6 +11,7 @@ import { sql } from "./db.js";
 
 export const VON_INFO = () => (process.env.MAIL_VON_INFO || "info@novis-anlagentechnik.de").trim();
 export const VON_RECHNUNG = () => (process.env.MAIL_VON_RECHNUNG || "rechnung@novis-anlagentechnik.de").trim();
+export const EINKAUF = () => (process.env.MAIL_EINKAUF || "einkauf@novis-anlagentechnik.de").trim();
 
 export const esc = (t: unknown) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 

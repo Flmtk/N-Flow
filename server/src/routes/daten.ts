@@ -9,7 +9,7 @@ import { nachSpeichernAblage } from "../ablage.js";
 import { nachSpeichernLager } from "../lager.js";
 import { nachSpeichernWissen } from "../einsatzhilfe.js";
 import { ANGEBOT_GESCHUETZT } from "../angebote.js";
-import { BESTELLUNG_GESCHUETZT, ER_GESCHUETZT } from "../einkauf.js";
+import { BEDARF_GESCHUETZT, BESTELLUNG_GESCHUETZT, ER_GESCHUETZT } from "../einkauf.js";
 
 /**
  * Gemeinsamer Datenspeicher für Büro und Monteur-App.
@@ -18,7 +18,7 @@ import { BESTELLUNG_GESCHUETZT, ER_GESCHUETZT } from "../einkauf.js";
  */
 
 type Daten = Record<string, unknown>;
-export type Kreis = "A" | "SB" | "RE" | "NV" | "K" | "ANG" | "W" | "B" | "ER";
+export type Kreis = "A" | "SB" | "RE" | "NV" | "K" | "ANG" | "W" | "B" | "ER" | "BM";
 
 interface Regel {
   lesen: Recht;
@@ -51,6 +51,9 @@ export const SAMMLUNGEN: Record<string, Regel> = {
   lieferanten: { lesen: "eigene", schreiben: "einkauf", loeschen: "einkauf", schluessel: "id" },
   bestellungen: { lesen: "eigene", schreiben: "eigene", loeschen: "einkauf", eigen: true, kreis: "B", schluessel: "nr" },
   eingangsrechnungen: { lesen: "einkauf", schreiben: "einkauf", loeschen: "admin", kreis: "ER", schluessel: "nr" },
+  // Bedarfsmeldung: der Monteur meldet, was er braucht. Das Büro macht daraus eine Bestellung.
+  bedarf: { lesen: "eigene", schreiben: "eigene", loeschen: "einkauf", eigen: true, kreis: "BM", schluessel: "nr" },
+  kostenstellen: { lesen: "eigene", schreiben: "einkauf", loeschen: "admin", schluessel: "nr" },
 };
 
 /** Einstellungen: „preise“ (Preise, Warnungen) nur mit Recht „preise“, „allgemein“ für alle lesbar. */
@@ -75,8 +78,9 @@ const FORMAT: Record<Kreis, (n: number, jahr: number) => string> = {
   W: (n, j) => `W-${j}-${String(n).padStart(3, "0")}`,
   B: (n, j) => `B-${j}-${String(n).padStart(4, "0")}`,
   ER: (n, j) => `ER-${j}-${String(n).padStart(4, "0")}`,
+  BM: (n, j) => `BM-${j}-${String(n).padStart(4, "0")}`,
 };
-const MIT_JAHR: Record<Kreis, boolean> = { A: true, SB: true, RE: true, NV: false, K: false, ANG: true, W: true, B: true, ER: true };
+const MIT_JAHR: Record<Kreis, boolean> = { A: true, SB: true, RE: true, NV: false, K: false, ANG: true, W: true, B: true, ER: true, BM: true };
 
 /** Zieht fortlaufende Nummern. Rechnungsnummern nur einzeln beim Anlegen (lückenlos). */
 export async function nummernZiehen(kreis: Kreis, anzahl: number, db: typeof sql = sql): Promise<string[]> {
@@ -149,6 +153,16 @@ function pruefe(s: string, b: Benutzer, r: Rechte, alt: Daten | null, neu: Daten
     } else {
       for (const k of ER_GESCHUETZT) delete neu[k];
       Object.assign(neu, { status: "neu", erfasst: { von: b.id, name: b.name, zeit: new Date().toISOString() }, verlauf: [] });
+    }
+  }
+  if (s === "bedarf") {
+    // Der Monteur schreibt seine Meldung, bis das Büro entschieden hat. Danach ist sie zu.
+    if (alt) {
+      if (String(alt.status) !== "offen" && !r.einkauf) return "Das Büro hat die Meldung schon bearbeitet.";
+      for (const k of BEDARF_GESCHUETZT) neu[k] = alt[k];
+    } else {
+      for (const k of BEDARF_GESCHUETZT) delete neu[k];
+      Object.assign(neu, { status: "offen", erstellt: { von: b.id, name: b.name, zeit: new Date().toISOString() }, verlauf: [] });
     }
   }
   if (s === "anlagen" && !r.planung && alt) {

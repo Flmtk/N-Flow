@@ -2,10 +2,10 @@ import type { FastifyInstance } from "fastify";
 import { config } from "./config.js";
 import { sql } from "./db.js";
 import { vormerken } from "./ablage.js";
+import { nummernZiehen } from "./routes/daten.js";
 import { pdfErzeugen } from "./druck.js";
-import { EINKAUF } from "./lager.js";
 import { mailSenden } from "./mail.js";
-import { VON_INFO, VON_RECHNUNG, esc, firmaLaden, mailHtml } from "./mailvorlage.js";
+import { EINKAUF, VON_INFO, VON_RECHNUNG, esc, firmaLaden, mailHtml } from "./mailvorlage.js";
 import { protokolliere } from "./protokoll.js";
 import { senden as pushSenden } from "./push.js";
 import { rechteLaden, type Rolle } from "./rechte.js";
@@ -28,7 +28,8 @@ import { brauche, type Benutzer } from "./sitzung.js";
 
 type Daten = Record<string, unknown>;
 
-export const BESTELLUNG_GESCHUETZT = ["status", "nr", "erstellt", "gesendet", "bestaetigung", "wareneingang", "verlauf"] as const;
+export const BESTELLUNG_GESCHUETZT = ["status", "nr", "erstellt", "gesendet", "bestaetigung", "wareneingang", "verlauf", "bedarf", "kommission"] as const;
+export const BEDARF_GESCHUETZT = ["status", "nr", "erstellt", "entschieden", "bestellung", "verlauf"] as const;
 export const ER_GESCHUETZT = ["status", "nr", "erfasst", "zuweisung", "sachlich", "rechnerisch", "freigabe", "bezahlt", "verlauf", "rueckfrage", "storno"] as const;
 
 /** Wohin eine Rechnungszeile kontiert wird. „kosten“ ist die Kostenstelle ohne eigenen Vorgang. */
@@ -47,13 +48,15 @@ const datum = (iso: unknown) => (iso ? new Date(String(iso)).toLocaleDateString(
 const zahl = (x: unknown) => Number(String(x ?? 0).replace(",", ".")) || 0;
 const nein = (text: string, code = 409) => Object.assign(new Error(text), { code });
 
-async function laden(s: "bestellungen" | "eingangsrechnungen", id: string): Promise<Daten | null> {
+type Vorgang = "bestellungen" | "eingangsrechnungen" | "bedarf";
+
+async function laden(s: Vorgang, id: string): Promise<Daten | null> {
   const [z] = await sql<{ d: Daten }[]>`select daten as d from daten where sammlung = ${s} and id = ${id} and not geloescht`;
   return z?.d ?? null;
 }
 
 /** Ändert Felder und hängt einen Eintrag an den Verlauf. */
-async function aendern(s: "bestellungen" | "eingangsrechnungen", id: string, teil: Daten, b: Benutzer, schritt: string): Promise<Daten> {
+async function aendern(s: Vorgang, id: string, teil: Daten, b: Benutzer, schritt: string): Promise<Daten> {
   const alt = (await laden(s, id))!;
   const verlauf = [...((alt.verlauf ?? []) as Daten[]), { schritt, ...wer(b) }].slice(-40);
   const [z] = await sql<{ d: Daten }[]>`update daten set daten = daten || ${sql.json({ ...teil, verlauf } as never)},
@@ -76,6 +79,21 @@ const link = (pfad: string) => (config.baseUrl ? `${config.baseUrl}${pfad}` : ""
 
 const posListe = (o: Daten) => (o.positionen ?? []) as Daten[];
 export const bestellSumme = (o: Daten) => posListe(o).reduce((s, p) => s + zahl(p.menge) * zahl(p.ep), 0);
+
+/**
+ * Kommission: Ware wird nicht geliefert, sondern beim Großhändler an der Theke abgeholt.
+ * Der Kommissionsname ist das, was der Monteur am Lager sagt – kurz und eindeutig.
+ */
+export function kommissionDaten(o: Daten, nr: string): { name: string; abholer: string; ab: string | null } | null {
+  if (String(o.art ?? "lieferung") !== "kommission") return null;
+  const k = (o.kommission ?? {}) as Daten;
+  const abholer = String(k.abholer ?? "").trim() || "NOVIS Anlagentechnik";
+  return {
+    name: String(k.name ?? "").trim() || `NOVIS ${nr}`,
+    abholer,
+    ab: String(k.ab ?? o.termin ?? "").slice(0, 10) || null,
+  };
+}
 
 /** Wareneingang: Welche Menge ist je Position angekommen? Ohne Eintrag gilt die bestellte Menge. */
 function geliefert(o: Daten): { offen: Daten[]; vollstaendig: boolean } {
@@ -124,6 +142,26 @@ export function kontierungFehlt(r: Daten): string[] {
 }
 
 /** Grenzbetrag, ab dem die zweite Geschäftsführung freigeben muss (Einstellungen › Einkauf). */
+/** Die Obergrenzen einer Person. Fehlt ein eigener Wert, gilt die Vorgabe aus den Einstellungen. */
+export async function grenzenVon(id: string): Promise<{ bedarf: number; bestellung: number; freigabe: number }> {
+  const [e] = await sql<{ d: Daten }[]>`select daten as d from daten where sammlung = 'einstellungen' and id = 'einkauf'`;
+  const [m] = await sql<{ g: Daten; rolle: Rolle }[]>`select grenzen as g, rolle from mitarbeiter where id::text = ${id}`;
+  const vor = (e?.d?.grenzen ?? {}) as Daten;
+  const eig = (m?.g ?? {}) as Daten;
+  const gf = m?.rolle === "Geschäftsführung";
+  const hole = (k: string, standard: number) => {
+    const x = zahl(eig[k]);
+    if (x > 0) return x;
+    const v = zahl(vor[k]);
+    return v > 0 ? v : standard;
+  };
+  return {
+    bedarf: hole("bedarf", gf ? Infinity : 150),
+    bestellung: hole("bestellung", gf ? Infinity : 0),
+    freigabe: hole("freigabe", gf ? Infinity : 0),
+  };
+}
+
 async function grenze(): Promise<number> {
   const [z] = await sql<{ d: Daten }[]>`select daten as d from daten where sammlung = 'einstellungen' and id = 'einkauf'`;
   const g = zahl(z?.d?.grenze);
@@ -178,32 +216,52 @@ export async function einkaufRouten(app: FastifyInstance) {
     if (!posListe(o).length) throw nein("Die Bestellung hat noch keine Position.", 400);
     const l = (o.lieferant ?? {}) as Daten;
     if (!String(l.name ?? "").trim()) throw nein("Bitte zuerst den Lieferanten eintragen.", 400);
+    const eigen = (await grenzenVon(b.id)).bestellung;
+    if (bestellSumme(o) > eigen) {
+      throw nein(eigen > 0
+        ? `Deine Bestellgrenze liegt bei ${eur(eigen)}. Diese Bestellung über ${eur(bestellSumme(o))} netto muss die Geschäftsführung rausgeben.`
+        : "Bestellungen gibt die Geschäftsführung raus. Du kannst den Entwurf vorbereiten.", 403);
+    }
+    const komm = kommissionDaten(o, nr);
     let mail = false, fehler: string | undefined;
     await vormerken("bestellung", nr, 5);
     try {
       const pdf = await pdfErzeugen("bestellung", nr);
       const html = mailHtml({
-        titel: `Bestellung ${nr}`, anrede: "Guten Tag,",
-        absaetze: ["anbei unsere Bestellung als PDF. Bitte bestätigen Sie uns Liefertermin und Preise.", `Bitte geben Sie die Bestellnummer <b>${esc(nr)}</b> auf Auftragsbestätigung, Lieferschein und Rechnung an.`],
+        titel: komm ? `Kommission ${nr} zur Abholung` : `Bestellung ${nr}`, anrede: "Guten Tag,",
+        absaetze: komm
+          ? [
+              "anbei unsere Bestellung als PDF. Bitte stellen Sie die Ware zur Abholung an der Theke bereit.",
+              `Die Kommission läuft auf <b>${esc(komm.name)}</b>, abgeholt wird von <b>${esc(komm.abholer)}</b>${komm.ab ? ` ab dem ${esc(datum(komm.ab))}` : ""}.`,
+              `Bitte geben Sie die Bestellnummer <b>${esc(nr)}</b> auf Auftragsbestätigung, Lieferschein und Rechnung an.`,
+            ]
+          : ["anbei unsere Bestellung als PDF. Bitte bestätigen Sie uns Liefertermin und Preise.", `Bitte geben Sie die Bestellnummer <b>${esc(nr)}</b> auf Auftragsbestätigung, Lieferschein und Rechnung an.`],
         fakten: [
           ["Bestellnummer", esc(nr)],
           ["Unsere Kundennummer", esc(l.kundennr ?? "–")],
-          ["Lieferort", esc(o.lieferort ?? "–")],
-          ["Wunschtermin", esc(datum(o.termin))],
+          ...(komm
+            ? [["Kommission", esc(komm.name)] as [string, string], ["Abholung durch", esc(komm.abholer)] as [string, string]]
+            : [["Lieferort", esc(o.lieferort ?? "–")] as [string, string]]),
+          [komm ? "Abholung ab" : "Wunschtermin", esc(datum(komm ? komm.ab : o.termin))],
           ["Summe netto", esc(eur(bestellSumme(o)))],
         ],
         absender: EINKAUF(), firma: await firmaLaden(),
       });
       await mailSenden({
         von: EINKAUF(), an: String(l.mail ?? "").trim() || EINKAUF(), kopie: String(l.mail ?? "").trim() ? EINKAUF() : undefined,
-        betreff: `Bestellung ${nr} · NOVIS Anlagentechnik`, html,
+        betreff: komm ? `Kommission ${nr} zur Abholung · NOVIS Anlagentechnik` : `Bestellung ${nr} · NOVIS Anlagentechnik`, html,
         anhaenge: [{ name: `${nr}.pdf`, typ: "application/pdf", inhalt: pdf }],
       });
       mail = true;
     } catch (e) { fehler = (e as Error).message; }
-    const d = await aendern("bestellungen", nr, { status: "gesendet", gesendet: { ...wer(b), mail, fehler: fehler ?? null } }, b,
-      mail ? "An den Lieferanten gesendet" : "Bestellung ausgelöst, Mail fehlgeschlagen");
-    await protokolliere(b.name, "Bestellung gesendet", `${nr} · ${String(l.name ?? "")} · ${eur(bestellSumme(o))} netto`);
+    const d = await aendern("bestellungen", nr, { status: "gesendet", gesendet: { ...wer(b), mail, fehler: fehler ?? null }, ...(komm ? { kommission: komm } : {}) }, b,
+      mail ? (komm ? `Als Kommission ${komm.name} bestellt` : "An den Lieferanten gesendet") : "Bestellung ausgelöst, Mail fehlgeschlagen");
+    await protokolliere(b.name, komm ? "Kommission bestellt" : "Bestellung gesendet", `${nr} · ${String(l.name ?? "")} · ${eur(bestellSumme(o))} netto`);
+    // Wer abholen soll, erfährt es sofort – bei einer Kommission liegt die Ware gleich bereit.
+    if (komm && o.tech) {
+      void pushSenden([String(o.tech)], "lieferung", `Zum Abholen bereit: ${String(l.name ?? "")}`,
+        `Kommission ${komm.name} · ${posListe(o).length} Position(en)`, `/app/#lieferung=${encodeURIComponent(nr)}`);
+    }
     return { ...d, hinweis: mail ? null : fehler };
   });
 
@@ -305,22 +363,43 @@ export async function einkaufRouten(app: FastifyInstance) {
       catch (e) { const x = e as Error & { code?: number }; return antwort.code(x.code ?? 400).send({ fehler: x.message }); }
     });
 
-  rRoute("zuweisen", "einkauf", async (b, nr, r, body) => {
-    if (["frei", "bezahlt"].includes(String(r.status))) throw nein("Die Rechnung ist schon freigegeben.");
+  /**
+   * Zuweisen und Weiterleiten sind derselbe Schritt, nur mit anderem Absender:
+   * Das Büro weist zu, der falsch Zugewiesene leitet weiter. Beides setzt die Prüfvermerke
+   * zurück, denn bestätigen muss die Person, die es wirklich beurteilen kann.
+   */
+  async function zuweisungSetzen(b: Benutzer, nr: string, r: Daten, body: Daten, weiter: boolean): Promise<Daten> {
     const an = String(body.an ?? "").trim();
     const [m] = await sql<{ id: string; name: string }[]>`select id, name from mitarbeiter where id::text = ${an} and aktiv and not gesperrt`;
     if (!m) throw nein("Diese Person gibt es nicht oder sie ist nicht aktiv.", 400);
-    const bis = String(body.bis ?? "").slice(0, 10) || null;
-    const d = await aendern("eingangsrechnungen", nr, { status: "zug", zuweisung: { ...wer(b), an: m.id, name: m.name, bis } }, b, `Zugewiesen an ${m.name}`);
+    if (m.id === b.id && weiter) throw nein("An dich selbst weiterleiten geht nicht. Wähle jemand anderen.", 400);
+    const vorher = (r.zuweisung ?? {}) as Daten;
+    if (weiter && String(vorher.an ?? "") === m.id) throw nein("Die Rechnung liegt schon bei dieser Person.", 400);
+    const bis = String(body.bis ?? "").slice(0, 10) || (vorher.bis ? String(vorher.bis) : null);
+    const grund = String(body.grund ?? "").trim().slice(0, 500);
+    if (weiter && grund.length < 4) throw nein("Bitte kurz schreiben, warum du weiterleitest.", 400);
+    const schritt = weiter
+      ? `Weitergeleitet an ${m.name}${grund ? ": " + grund : ""}`
+      : `Zugewiesen an ${m.name}${vorher.name ? ` (vorher ${String(vorher.name)})` : ""}`;
+    const d = await aendern("eingangsrechnungen", nr, {
+      status: "zug",
+      zuweisung: { ...wer(b), an: m.id, name: m.name, bis, vorher: vorher.name ?? null, grund: grund || null, weitergeleitet: weiter },
+      sachlich: null, rueckfrage: null,
+    }, b, schritt);
     const l = (r.lieferant ?? {}) as Daten, { brutto } = erSummen(r);
     void pushSenden([m.id], "pruefung", `Rechnung prüfen: ${String(l.name ?? "")}`,
-      `${eur(brutto)} · ${nr}${bis ? ` · bis ${datum(bis)}` : ""}`, `/app/#rechnung=${encodeURIComponent(nr)}`);
+      `${eur(brutto)} · ${nr}${bis ? ` · bis ${datum(bis)}` : ""}${weiter ? ` · von ${b.name}` : ""}`, `/app/#rechnung=${encodeURIComponent(nr)}`);
     void mailSenden({
       von: VON_INFO(), an: String(body.mail ?? "").trim() || VON_RECHNUNG(),
       betreff: `Eingangsrechnung ${nr} bitte prüfen – ${String(l.name ?? "")}`,
       html: mailHtml({
         titel: `Eingangsrechnung ${nr} bitte prüfen`, anrede: `Hallo ${esc(m.name.split(" ")[0])},`,
-        absaetze: [`bitte prüfe, ob die Leistung so erbracht bzw. geliefert wurde.${bis ? ` Wir brauchen die Rückmeldung bis ${esc(datum(bis))}.` : ""}`],
+        absaetze: [
+          weiter
+            ? `${esc(b.name)} hat diese Rechnung an dich weitergeleitet: ${esc(grund)}`
+            : "bitte prüfe, ob die Leistung so erbracht bzw. geliefert wurde.",
+          ...(bis ? [`Wir brauchen die Rückmeldung bis ${esc(datum(bis))}.`] : []),
+        ],
         fakten: [
           ["Lieferant", esc(l.name ?? "")],
           ["Rechnung", esc(`${r.reNr ?? ""} vom ${datum(r.reDatum)}`)],
@@ -331,8 +410,32 @@ export async function einkaufRouten(app: FastifyInstance) {
         gruss: "N-Flow", absender: VON_INFO(), firma: await firmaLaden(), intern: true,
       }),
     }).catch(() => {});
-    await protokolliere(b.name, "Eingangsrechnung zugewiesen", `${nr} → ${m.name}`);
+    // Wer die Rechnung vorher hatte, soll nicht weiter darauf warten.
+    const raus = String(vorher.an ?? "");
+    if (raus && raus !== m.id && raus !== b.id) {
+      void pushSenden([raus], "pruefung", `Rechnung ${nr} liegt jetzt bei ${m.name}`, `${b.name} hat sie weitergegeben.`, "");
+    }
+    if (weiter) {
+      void pushSenden(await mitRecht("einkauf", b.id), "freigabe", `Rechnung ${nr} weitergeleitet`,
+        `${b.name} → ${m.name}: ${grund}`, `/buero/#er=${encodeURIComponent(nr)}`);
+    }
+    await protokolliere(b.name, weiter ? "Eingangsrechnung weitergeleitet" : "Eingangsrechnung zugewiesen",
+      `${nr} → ${m.name}${grund ? " · " + grund : ""}`);
     return d;
+  }
+
+  rRoute("zuweisen", "einkauf", async (b, nr, r, body) => {
+    if (["frei", "bezahlt"].includes(String(r.status))) throw nein("Die Rechnung ist schon freigegeben.");
+    return zuweisungSetzen(b, nr, r, body, false);
+  });
+
+  /** Falsch zugewiesen: Der Empfänger schiebt sie weiter, mit Begründung. */
+  rRoute("weiterleiten", "eigene", async (b, nr, r, body) => {
+    if (["frei", "bezahlt"].includes(String(r.status))) throw nein("Die Rechnung ist schon freigegeben.");
+    const zu = (r.zuweisung ?? {}) as Daten;
+    const rechte = (await rechteLaden())[b.rolle];
+    if (String(zu.an ?? "") !== b.id && !rechte.einkauf) throw nein("Diese Rechnung ist nicht dir zugewiesen.", 403);
+    return zuweisungSetzen(b, nr, r, body, true);
   });
 
   /** Sachlich richtig: „so geliefert / so gearbeitet“. Darf auch der zugewiesene Monteur. */
@@ -381,6 +484,10 @@ export async function einkaufRouten(app: FastifyInstance) {
       }
     }
     const { brutto } = erSummen(r);
+    const eigen = (await grenzenVon(b.id)).freigabe;
+    if (brutto > eigen) {
+      throw nein(`Deine Freigabegrenze liegt bei ${eur(eigen)}. Diese Rechnung über ${eur(brutto)} muss die Geschäftsführung freigeben.`, 403);
+    }
     const g = await grenze();
     if (brutto >= g) {
       const beteiligt = [String((r.erfasst as Daten | undefined)?.von ?? ""), String((r.sachlich as Daten | undefined)?.von ?? ""), String((r.rechnerisch as Daten | undefined)?.von ?? "")];
@@ -447,5 +554,104 @@ export async function einkaufRouten(app: FastifyInstance) {
       };
     });
     return { rechnungen };
+  });
+
+  /* ---------- Bedarfsmeldung ---------- */
+
+  const bmRoute = (pfad: string, recht: "einkauf" | "eigene", f: (b: Benutzer, nr: string, m: Daten, body: Daten) => Promise<unknown>) =>
+    app.post<{ Params: { nr: string }; Body: Daten }>(`/api/bedarf/:nr/${pfad}`, { preHandler: brauche(recht) }, async (anfrage, antwort) => {
+      const nr = anfrage.params.nr, m = await laden("bedarf", nr);
+      if (!m) return antwort.code(404).send({ fehler: "Bedarfsmeldung nicht gefunden." });
+      try { return await f(anfrage.benutzer!, nr, m, anfrage.body ?? {}); }
+      catch (e) { const x = e as Error & { code?: number }; return antwort.code(x.code ?? 400).send({ fehler: x.message }); }
+    });
+
+  /**
+   * Der Monteur schickt seine Meldung ans Büro. Will er selbst abholen, zählt seine
+   * Obergrenze – darüber muss das Büro ran, damit niemand unbemerkt groß einkauft.
+   */
+  bmRoute("einreichen", "eigene", async (b, nr, m) => {
+    if (String(m.tech ?? "") !== b.id && !(await rechteLaden())[b.rolle].einkauf) throw nein("Das ist nicht deine Meldung.", 403);
+    if (String(m.status) !== "offen") throw nein("Die Meldung ist schon beim Büro.");
+    if (!posListe(m).length) throw nein("Bitte zuerst eintragen, was du brauchst.", 400);
+    if (!String(m.ref ?? "").trim()) throw nein("Bitte eintragen, wofür du das brauchst.", 400);
+    const schaetzung = zahl(m.schaetzung);
+    if (m.abholung) {
+      if (schaetzung <= 0) throw nein("Bitte den geschätzten Betrag eintragen, wenn du selbst abholen willst.", 400);
+      const g = (await grenzenVon(b.id)).bedarf;
+      if (schaetzung > g) {
+        throw nein(g > 0
+          ? `Dein Rahmen zum Selbstabholen liegt bei ${eur(g)}. Melde es trotzdem ohne Haken „selbst abholen“, dann bestellt das Büro.`
+          : "Zum Selbstabholen hast du keinen Rahmen. Melde es ohne den Haken, dann bestellt das Büro.", 403);
+      }
+    }
+    const d = await aendern("bedarf", nr, { status: "gemeldet", gemeldet: wer(b) }, b, "Ans Büro gemeldet");
+    const artText = String(ZUORDNUNG[String(m.art) as keyof typeof ZUORDNUNG] ?? "");
+    void pushSenden(await mitRecht("einkauf", b.id), "lieferung", `Bedarf von ${b.name}`,
+      `${posListe(m).length} Position(en) · ${artText} ${String(m.ref ?? "")}${m.abholung ? " · will selbst abholen" : ""}`,
+      `/buero/#bedarf=${encodeURIComponent(nr)}`);
+    void mailSenden({
+      von: VON_INFO(), an: EINKAUF(), betreff: `Bedarfsmeldung ${nr} von ${b.name}`,
+      html: mailHtml({
+        titel: `Bedarfsmeldung ${nr}`, anrede: "Hallo Einkauf,",
+        absaetze: [`${esc(b.name)} braucht Material.${m.abholung ? " Er möchte es selbst beim Großhändler abholen (Kommission)." : ""}`],
+        fakten: [
+          ["Für", esc(`${artText} ${String(m.ref ?? "")}`)],
+          ...(m.lieferant ? [["Wunschlieferant", esc(String((m.lieferant as Daten).name ?? ""))] as [string, string]] : []),
+          ...(schaetzung > 0 ? [["Geschätzt", esc(eur(schaetzung))] as [string, string]] : []),
+          ...(m.bemerkung ? [["Bemerkung", esc(String(m.bemerkung))] as [string, string]] : []),
+        ],
+        tabelle: {
+          kopf: ["Menge", "Artikel", "Bezeichnung"],
+          zeilen: posListe(m).map((p) => [`${zahl(p.menge)} ${String(p.einheit ?? "")}`, esc(String(p.nr ?? "–")), esc(String(p.bez ?? ""))]),
+        },
+        nachher: link("") ? [`<a href="${esc(link(`/buero/#bedarf=${encodeURIComponent(nr)}`))}" style="color:#C2510B">Im Büro öffnen</a>`] : [],
+        gruss: "N-Flow", absender: VON_INFO(), firma: await firmaLaden(), intern: true,
+      }),
+    }).catch(() => {});
+    await protokolliere(b.name, "Bedarf gemeldet", `${nr} · ${artText} ${String(m.ref ?? "")}`);
+    return d;
+  });
+
+  /** Aus der Meldung wird ein Bestellentwurf. Abholung heißt Kommission. */
+  bmRoute("bestellung", "einkauf", async (b, nr, m, body) => {
+    if (m.bestellung) throw nein(`Daraus ist schon die Bestellung ${String(m.bestellung)} geworden.`);
+    if (String(m.status) === "abgelehnt") throw nein("Die Meldung ist abgelehnt. Bitte zuerst wieder öffnen.");
+    const abholung = body.abholung == null ? Boolean(m.abholung) : Boolean(body.abholung);
+    const lief = { ...((m.lieferant ?? {}) as Daten), ...((body.lieferant ?? {}) as Daten) };
+    const [bNr] = await nummernZiehen("B", 1);
+    const [t] = await sql<{ kuerzel: string; name: string }[]>`select kuerzel, name from mitarbeiter where id::text = ${String(m.tech ?? "")}`;
+    const bestellung: Daten = {
+      nr: bNr, status: "entwurf", art: abholung ? "kommission" : "lieferung",
+      lieferant: lief, positionen: posListe(m).map((p) => ({ bez: p.bez ?? "", nr: p.nr ?? "", menge: zahl(p.menge) || 1, einheit: p.einheit ?? "Stk.", ep: zahl(p.ep) })),
+      zweck: { art: m.art ?? "kosten", ref: m.ref ?? "" },
+      lieferort: abholung ? `Abholung bei ${String(lief.name ?? "Großhändler")}` : String(body.lieferort ?? ""),
+      tech: m.tech ?? null, termin: String(body.termin ?? m.termin ?? "").slice(0, 10) || null,
+      bemerkung: m.bemerkung ?? "", bedarf: nr,
+      ...(abholung ? { kommission: { name: `NOVIS ${t?.kuerzel ?? ""} ${bNr}`.replace(/\s+/g, " ").trim(), abholer: t?.name ?? "NOVIS Anlagentechnik", ab: String(body.termin ?? m.termin ?? "").slice(0, 10) || null } } : {}),
+      erstellt: { ...wer(b), ausBedarf: nr },
+      verlauf: [{ schritt: `Aus Bedarfsmeldung ${nr}`, ...wer(b) }],
+    };
+    await sql`insert into daten (sammlung, id, daten, geaendert_von) values ('bestellungen', ${bNr}, ${sql.json(bestellung as never)}, ${b.name})`;
+    const d = await aendern("bedarf", nr, { status: "bestellt", bestellung: bNr, entschieden: wer(b) }, b, `Bestellentwurf ${bNr} angelegt`);
+    await protokolliere(b.name, "Bedarf übernommen", `${nr} → ${bNr}${abholung ? " (Kommission)" : ""}`);
+    return { ...d, bestellung: bNr };
+  });
+
+  bmRoute("ablehnen", "einkauf", async (b, nr, m, body) => {
+    if (m.bestellung) throw nein("Daraus ist schon eine Bestellung geworden.");
+    const grund = String(body.grund ?? "").trim().slice(0, 500);
+    if (!grund) throw nein("Bitte einen Grund angeben.", 400);
+    const d = await aendern("bedarf", nr, { status: "abgelehnt", entschieden: { ...wer(b), grund } }, b, "Abgelehnt: " + grund);
+    if (m.tech) void pushSenden([String(m.tech)], "lieferung", `Bedarfsmeldung ${nr} abgelehnt`, grund, "");
+    await protokolliere(b.name, "Bedarf abgelehnt", `${nr} · ${grund}`);
+    return d;
+  });
+
+  /** Was der angemeldete Mitarbeiter selbst darf – die App zeigt es ihm, bevor er meldet. */
+  app.get("/api/einkauf/grenzen", { preHandler: brauche("eigene") }, async (anfrage) => {
+    const g = await grenzenVon(anfrage.benutzer!.id);
+    const endlich = (x: number) => (Number.isFinite(x) ? x : null);
+    return { bedarf: endlich(g.bedarf), bestellung: endlich(g.bestellung), freigabe: endlich(g.freigabe) };
   });
 }

@@ -559,7 +559,7 @@ function anlBuero(a){const k=NF.get("kunden",a.knr)||{},def={};
 const ANL_FELDER=["qr","knr","obj","str","plz","ort","ansprech","zugang","hersteller","typ","geraete","sernr","baujahr","kw","en","gas","ans","druck","zyk","letzte","vertrag","pausch","betreuer","details","maengel","schema","ibn","bem"];
 function anlCanon(a){const o={};ANL_FELDER.forEach(k=>{if(a[k]===undefined)return;if(a._def&&k in a._def&&a[k]===a._def[k])return;o[k]=a[k]});return o}
 const ohne=(x,keys)=>{const o={};for(const k of Object.keys(x))if(!keys.includes(k)&&x[k]!==undefined&&!k.startsWith("_"))o[k]=x[k];return o};
-function teamZuTechs(){TECHS=(NF.team||[]).map(m=>{const fi=m.farbe||1;return{id:m.id,name:m.name,kurz:m.kuerzel,fi,farbe:`var(--t${fi})`,soft:fi===1?"var(--accent-soft)":`var(--t${fi}-soft)`,region:m.einsatzgebiet||"",base:m.standort||"Biebergemünd",skills:m.qualifikationen||[],rolle:m.rolle,std:m.wochenstunden||40,mail:m.email,tel:m.telefon,start:m.eintritt||"",aktiv:m.aktiv,gesperrt:m.gesperrt,kosten:m.selbstkosten,login:m.letzte_anmeldung?iso(m.letzte_anmeldung)+" "+new Date(m.letzte_anmeldung).toTimeString().slice(0,5):null}})}
+function teamZuTechs(){TECHS=(NF.team||[]).map(m=>{const fi=m.farbe||1;return{id:m.id,name:m.name,kurz:m.kuerzel,fi,farbe:`var(--t${fi})`,soft:fi===1?"var(--accent-soft)":`var(--t${fi}-soft)`,region:m.einsatzgebiet||"",base:m.standort||"Biebergemünd",skills:m.qualifikationen||[],rolle:m.rolle,std:m.wochenstunden||40,mail:m.email,tel:m.telefon,start:m.eintritt||"",aktiv:m.aktiv,gesperrt:m.gesperrt,kosten:m.selbstkosten,grenzen:m.grenzen||{},login:m.letzte_anmeldung?iso(m.letzte_anmeldung)+" "+new Date(m.letzte_anmeldung).toTimeString().slice(0,5):null}})}
 function stundenAus(z){if(!z||!z.kommen||!z.gehen)return null;const[a,b]=z.kommen.split(":").map(Number),[c,d]=z.gehen.split(":").map(Number);return Math.max(0,(c*60+d-a*60-b-(+z.pause||0))/60)}
 function aufbauen(){
  teamZuTechs();
@@ -1367,8 +1367,8 @@ function belegListeDoc(monat){const B=S.bel.filter(b=>String(b.datum||"").starts
  return`<div class="pg pt kdpg"><img class="rhimg" src="${IMG_HEAD}" alt="NOVIS Anlagentechnik · Service redefined.">
  <h2 class="rt">Belegliste ${esc(titel)}</h2>
  <p class="rp" style="font-size:12px;color:#5d636c">${B.length} Belege · Fotos der Quittungen im gleichen Ordner in SharePoint (Belege › ${monat.slice(0,4)} › ${monat}). Beträge brutto.</p>
- <table class="mtb rtb"><thead><tr><th>Datum</th><th>Mitarbeiter</th><th>Art</th><th>Angaben</th><th>Betrag</th></tr></thead><tbody>
- ${B.map(b=>`<tr><td>${fmt(b.datum)}</td><td>${esc(tech(b.tech).name)}</td><td>${esc(b.kat||"")}</td><td>${esc(b.info||"")}</td><td>${eur(Number(b.betrag||0))}</td></tr>`).join("")||'<tr><td colspan="5">Keine Belege in diesem Monat.</td></tr>'}</tbody></table>
+ <table class="mtb rtb"><thead><tr><th>Datum</th><th>Mitarbeiter</th><th>Art</th><th>Angaben</th><th>Gehört zu</th><th>Betrag</th></tr></thead><tbody>
+ ${B.map(b=>`<tr><td>${fmt(b.datum)}</td><td>${esc(tech(b.tech).name)}</td><td>${esc(b.kat||"")}</td><td>${esc(b.info||"")}</td><td>${esc(b.zuordnung||(b.fahrzeug?"Fahrzeug":"")||"–")}</td><td>${eur(Number(b.betrag||0))}</td></tr>`).join("")||'<tr><td colspan="6">Keine Belege in diesem Monat.</td></tr>'}</tbody></table>
  <div class="rsum" style="width:320px">${Object.entries(kat).sort().map(([k,v])=>`<div><span>${esc(k)}</span><b>${eur(v)}</b></div>`).join("")}<div class="tot"><span>Summe ${esc(titel)}</span><b>${eur(summe)}</b></div></div>
  ${SWOOSH}<div class="rf"><div><b>NOVIS Anlagentechnik GmbH i. G.</b><br>Bornweg 34a<br>63599 Biebergemünd</div><div><b>Erstellt</b><br>automatisch aus N-Flow<br>${fmt(TODAY)}</div><div></div><div></div></div></div>`}
 function konflikt(a){const os=S.orders.filter(o=>o.tech===a.tech&&o.date>=a.von&&o.date<=a.bis&&o.status!=="erledigt");
@@ -1607,6 +1607,11 @@ function empForm(E){const neu=!E.id;
    ${E.rolle==="Monteur"&&!ISID()?`<label class="f">Selbstkosten je Stunde<input type="number" step="0.01" data-emp="kosten" value="${esc(E.kosten??"")}" placeholder="aus Stundensatz-Kalkulation"></label>`:""}</div>
   ${E.rolle==="Monteur"?`<div><b style="font-size:13px;color:var(--muted)">Qualifikationen</b><div class="skills">${SKILLS.map(k=>`<label class="sk"><input type="checkbox" data-empsk="${k}" ${E.skills.includes(k)?"checked":""}>${k}</label>`).join("")}</div>
    <p class="hint">Bestimmt, welche Anlagen in seinen Pool dürfen und wofür er empfohlen wird.</p></div>`:""}
+  ${RECHTE.einkauf?`<div><b style="font-size:13px;color:var(--muted)">Obergrenzen im Einkauf</b>
+   <div class="f3"><label class="f">Bedarf selbst abholen<span class="unit"><input type="text" inputmode="decimal" data-emp="gBedarf" value="${esc(E.gBedarf??"")}" placeholder="Vorgabe"><em>€</em></span></label>
+    <label class="f">Bestellung rausgeben<span class="unit"><input type="text" inputmode="decimal" data-emp="gBestellung" value="${esc(E.gBestellung??"")}" placeholder="Vorgabe"><em>€</em></span></label>
+    <label class="f">Rechnung freigeben<span class="unit"><input type="text" inputmode="decimal" data-emp="gFreigabe" value="${esc(E.gFreigabe??"")}" placeholder="Vorgabe"><em>€</em></span></label></div>
+   <p class="hint">Leer heißt: es gilt die Vorgabe aus Einkauf › Einstellungen. 0 heißt: darf das gar nicht. ${E.rolle==="Geschäftsführung"?"Die Geschäftsführung ist nie begrenzt, die Werte wirken hier nicht.":"Überschreitet er die Grenze, sagt N-Flow ihm, dass das Büro ran muss."}</p></div>`:""}
   <div><b style="font-size:13px;color:var(--muted)">Farbe auf der Plantafel</b><div class="skills">${FARBEN.map(f=>`<button type="button" class="fsw ${E.fi===f.fi?"on":""}" data-empfarbe="${f.fi}" style="background:${f.soft};color:${f.farbe}" aria-label="Farbe ${f.fi}">${esc(E.kurz||"AB")}</button>`).join("")}</div></div>
   ${neu?`<div class="box"><b>Was beim Anlegen passiert</b><span class="hint">Die Person meldet sich mit genau dieser Microsoft-365-Adresse an. Das Konto legst du im Microsoft-365-Admincenter an und weist es in Entra der Unternehmensanwendung „N-Flow“ zu. Monteure bekommen einen leeren Wartungspool und erscheinen auf der Plantafel.</span></div>`
    :`<label class="sk" style="align-self:flex-start"><input type="checkbox" data-emp="aktiv" ${E.aktiv!==false?"checked":""}>Aktiv (inaktive Mitarbeiter verschwinden aus Plan und Empfehlung)</label>`}
@@ -1626,9 +1631,11 @@ function drawer(){setTimeout(()=>translate($("#layer")),0);
 }
 
 /* ---------- Administration ---------- */
-const PERMS=["Eigene Tour, Berichte, Zeiten","Plantafel und Aufträge bearbeiten","Berichte prüfen","Rechnungen und Zahlungen","Preise, Warnungen, Ergebnisse","Mitarbeiter verwalten","Administration, Datenbank, Updates","Kalkulation und Angebote"];
-const PKEYS=["eigene","planung","berichte_pruefen","rechnungen","preise","mitarbeiter","admin","kalkulation"];
-function rechteAusMatrix(){S.rights={};for(const r of ROLLEN)S.rights[r]=PKEYS.map(k=>S.matrix&&S.matrix[r]&&S.matrix[r][k]?1:0)}
+/* Rechte kommen mit /api/rechte vom Server. Reihenfolge und Beschriftung stehen dort,
+   damit ein neues Recht nicht in der Oberfläche fehlt. */
+let PKEYS=[],PERMS=[];
+function rechteAusMatrix(){if(S.rechteNamen){PKEYS=Object.keys(S.rechteNamen);PERMS=PKEYS.map(k=>S.rechteNamen[k])}
+ S.rights={};for(const r of ROLLEN)S.rights[r]=PKEYS.map(k=>S.matrix&&S.matrix[r]&&S.matrix[r][k]?1:0)}
 const DBT={kunden:{label:"Kunden",key:"nr",kreis:"K"},anlagen:{label:"Anlagen",key:"nv",kreis:"NV"},auftraege:{label:"Aufträge",key:"id",kreis:"A"},berichte:{label:"Berichte",key:"sb"},rechnungen:{label:"Rechnungen",key:"re"},
  artikel:{label:"Artikel",key:""},arbeitsmittel:{label:"Arbeitsmittel",key:""},abwesenheiten:{label:"Abwesenheiten",key:"id"},belege:{label:"Belege",key:"id"},zeiten:{label:"Arbeitszeiten",key:""}};
 const prim=v=>v==null||["string","number","boolean"].includes(typeof v);
@@ -1746,7 +1753,7 @@ function admLog(){if(!S.log)return'<p class="hint">Wird geladen …</p>';return`
  ${S.log.map(l=>`<tr><td class="hint" style="white-space:nowrap">${fmt(l[0].slice(0,10))} ${l[0].slice(11)}</td><td>${esc(l[1])}</td><td><b>${esc(l[2])}</b></td><td>${esc(l[3])}</td></tr>`).join("")}</tbody></table></div>
  <p class="hint">Das Protokoll lässt sich nicht bearbeiten oder löschen. Es hilft bei Rückfragen und ist Teil eurer Datenschutz-Dokumentation.</p></div>`}
 async function adminLaden(){
- try{if(RECHTE.mitarbeiter){S.matrix=(await NF.api("/api/rechte")).matrix;rechteAusMatrix()}
+ try{if(RECHTE.mitarbeiter){const x=await NF.api("/api/rechte");S.matrix=x.matrix;S.rechteNamen=x.rechte;rechteAusMatrix()}
   if(RECHTE.admin){const[log,sys]=await Promise.all([NF.api("/api/protokoll?limit=300"),NF.api("/api/system")]);
    S.log=log.map(l=>[iso(l.zeit)+" "+new Date(l.zeit).toTimeString().slice(0,5),l.wer,l.aktion,l.details]);S.sysInfo=sys;
    NF.api("/api/ablage").then(x=>{S.sp=x;if(S.view==="adm"&&S.admTab==="sp"&&!S.drawer)render()}).catch(()=>{})}
@@ -1762,11 +1769,15 @@ function render(){if(!S.anl)return;viewer();reViewer();nav();try{({dash:vDash,pl
    Ablauf Bestellung:  Entwurf → gesendet → bestätigt → geliefert (Monteur quittiert in der App)
    Ablauf Rechnung:    neu → zugewiesen → in Prüfung → kontiert und freigegeben → bezahlt
    Ohne vollständige Kontierung ist „Freigeben“ gesperrt; der Server prüft dieselben Regeln noch einmal. */
-const KOSTENSTELLEN=["Allgemein","Büro","Werkzeug","Messgeräte","IT","Personal","Fahrzeuge"];
-const EST=()=>{const e=NF.get("einstellungen","einkauf")||{};return{grenze:+e.grenze>0?+e.grenze:1000,rahmen:e.rahmen||"SKR03",
- konten:Array.isArray(e.konten)&&e.konten.length?e.konten:[{nr:"3400",bez:"Wareneingang 19 % Vorsteuer"},{nr:"4530",bez:"Laufende Kfz-Betriebskosten"},{nr:"4805",bez:"Reparatur und Instandhaltung"},{nr:"4930",bez:"Bürobedarf"},{nr:"4985",bez:"Werkzeuge und Kleingeräte"},{nr:"4920",bez:"Telefon und IT"}],
- kosten:Array.isArray(e.kosten)&&e.kosten.length?e.kosten:KOSTENSTELLEN}};
-const ESTSpeichere=t=>{const e=EST();NF.setze("einstellungen","einkauf",Object.assign({grenze:e.grenze,rahmen:e.rahmen,konten:e.konten,kosten:e.kosten},t))};
+const KST_ARTEN=["Verwaltung","Vertrieb","Werkstatt","Fahrzeuge","Einmalig"];
+const EST=()=>{const e=NF.get("einstellungen","einkauf")||{},g=e.grenzen||{};return{grenze:+e.grenze>0?+e.grenze:1000,rahmen:e.rahmen||"SKR03",
+ grenzen:{bedarf:+g.bedarf||0,bestellung:+g.bestellung||0,freigabe:+g.freigabe||0},
+ konten:Array.isArray(e.konten)&&e.konten.length?e.konten:[{nr:"3400",bez:"Wareneingang 19 % Vorsteuer"},{nr:"4530",bez:"Laufende Kfz-Betriebskosten"},{nr:"4805",bez:"Reparatur und Instandhaltung"},{nr:"4930",bez:"Bürobedarf"},{nr:"4985",bez:"Werkzeuge und Kleingeräte"},{nr:"4920",bez:"Telefon und IT"}]}};
+const ESTSpeichere=t=>{const e=EST();NF.setze("einstellungen","einkauf",Object.assign({grenze:e.grenze,rahmen:e.rahmen,konten:e.konten,grenzen:e.grenzen},t))};
+/** Kostenstellen: für Kosten, die zu keinem Auftrag, keiner Anlage und keinem Fahrzeug gehören. */
+const KSTL=()=>NF.liste("kostenstellen").filter(k=>k&&k.nr).sort((a,b)=>String(a.nr).localeCompare(String(b.nr)));
+const KSTAktiv=()=>{const L=KSTL().filter(k=>k.aktiv!==false);return L.length?L:KSTL()};
+const KSTText=nr=>{const k=KSTL().find(x=>String(x.nr)===String(nr));return k?k.nr+" "+k.bez:String(nr||"")};
 const BESTS=()=>NF.liste("bestellungen").filter(o=>o&&o.nr).sort((a,b)=>String(b.nr).localeCompare(String(a.nr)));
 const ERS=()=>NF.liste("eingangsrechnungen").filter(r=>r&&r.nr).sort((a,b)=>String(b.nr).localeCompare(String(a.nr)));
 const LIEF=()=>NF.liste("lieferanten").filter(l=>l&&l.id).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
@@ -1776,7 +1787,8 @@ const eBrutto=r=>r.brutto!=null?eZahl(r.brutto):eZahl(r.netto)+eZahl(r.mwst);
 const eKontSum=r=>Math.round((r.kontierung||[]).reduce((s,z)=>s+eZahl(z.netto),0)*100)/100;
 /** Offene Lieferungen und Rechnungen, die jemand anfassen muss (Zahl in der Seitenleiste) */
 function eOffenN(){if(!RECHTE.einkauf)return 0;
- return ERS().filter(r=>["neu","zug","pruef"].includes(r.status)).length+BESTS().filter(o=>o.status==="teil").length}
+ return ERS().filter(r=>["neu","zug","pruef"].includes(r.status)).length+BESTS().filter(o=>o.status==="teil").length+BEDS().filter(m=>m.status==="gemeldet").length}
+const BEDS=()=>NF.liste("bedarf").filter(m=>m&&m.nr).sort((a,b)=>String(b.nr).localeCompare(String(a.nr)));
 /** Wareneingang: was ist von welcher Position angekommen */
 function eGeliefert(o){const we=o.wareneingang||{},da=we.positionen||{},offen=[];
  (o.positionen||[]).forEach((p,i)=>{const soll=eZahl(p.menge),ist=we.am?eZahl(da[i]):soll;if(ist+0.0001<soll)offen.push({i,bez:p.bez,soll,ist})});
@@ -1795,21 +1807,61 @@ function eKontFehlt(r){const f=[],Z=r.kontierung||[];
  if(!(r.rechnerisch||{}).name)f.push("Vermerk „rechnerisch richtig“");
  return f}
 const eChip=s=>({entwurf:['','Entwurf'],gesendet:['bl','Bestellt'],bestaetigt:['or','Bestätigt'],geliefert:['ok','Geliefert'],teil:['wa','Teillieferung'],
- neu:['','Neu'],zug:['bl','Zugewiesen'],pruef:['or','In Prüfung'],frei:['ok','Freigegeben'],bezahlt:['ok','Bezahlt'],abgelehnt:['cr','Abgelehnt']}[s]||['','–']);
+ neu:['','Neu'],zug:['bl','Zugewiesen'],pruef:['or','In Prüfung'],frei:['ok','Freigegeben'],bezahlt:['ok','Bezahlt'],abgelehnt:['cr','Abgelehnt'],
+ offen:['','Entwurf'],gemeldet:['or','Gemeldet'],bestellt:['ok','Bestellt']}[s]||['','–']);
 const eC=s=>{const [k,t]=eChip(s);return`<span class="chip ${k}">${t}</span>`};
 
 function vEin(){
  if(!RECHTE.einkauf){top("Einkauf");$("#view").innerHTML=`<div class="pad"><div class="panel"><p>Dafür fehlt das Recht „Bestellungen und Eingangsrechnungen“.</p></div></div>`;return}
- const T=S.einTab||"er",o=S.einBest&&NF.get("bestellungen",S.einBest),r=S.einEr&&NF.get("eingangsrechnungen",S.einEr);
+ const T=S.einTab||"er",o=S.einBest&&NF.get("bestellungen",S.einBest),r=S.einEr&&NF.get("eingangsrechnungen",S.einEr),m=S.einBed&&NF.get("bedarf",S.einBed);
  if(T==="best1"&&!o){S.einTab="best";return vEin()}
  if(T==="er1"&&!r){S.einTab="er";return vEin()}
- const offenEr=ERS().filter(x=>["neu","zug","pruef"].includes(x.status)).length,offenB=BESTS().filter(x=>["gesendet","bestaetigt","teil"].includes(x.status)).length;
- top(T==="best1"?o.nr+" · "+((o.lieferant||{}).name||""):T==="er1"?r.nr+" · "+((r.lieferant||{}).name||""):T==="set"?"Einkauf · Einstellungen":"Einkauf",
-  T==="er"?`<button type="button" class="btn" data-erneu="1">+ Rechnung erfassen</button>`:T==="best"?`<button type="button" class="btn" data-bneu="1">+ Neue Bestellung</button>`:T==="er1"?eC(r.status):T==="best1"?eC(o.status):"");
- const tabs=[["er","Eingangsrechnungen"+(offenEr?` (${offenEr})`:"")],["best","Bestellungen"+(offenB?` (${offenB})`:"")],...(o&&T==="best1"?[["best1",o.nr]]:[]),...(r&&T==="er1"?[["er1",r.nr]]:[]),["set","Einstellungen"]];
+ if(T==="bed1"&&!m){S.einTab="bed";return vEin()}
+ const offenEr=ERS().filter(x=>["neu","zug","pruef"].includes(x.status)).length,offenB=BESTS().filter(x=>["gesendet","bestaetigt","teil"].includes(x.status)).length,
+  offenBm=BEDS().filter(x=>x.status==="gemeldet").length;
+ top(T==="best1"?o.nr+" · "+((o.lieferant||{}).name||""):T==="er1"?r.nr+" · "+((r.lieferant||{}).name||""):T==="bed1"?m.nr+" · "+esc(m.tech?tech(m.tech).name:"Lager"):T==="set"?"Einkauf · Einstellungen":"Einkauf",
+  T==="er"?`<button type="button" class="btn" data-erneu="1">+ Rechnung erfassen</button>`:T==="best"?`<button type="button" class="btn" data-bneu="1">+ Neue Bestellung</button>`:T==="er1"?eC(r.status):T==="best1"?eC(o.status):T==="bed1"?eC(m.status):"");
+ const tabs=[["er","Eingangsrechnungen"+(offenEr?` (${offenEr})`:"")],["best","Bestellungen"+(offenB?` (${offenB})`:"")],["bed","Bedarf"+(offenBm?` (${offenBm})`:"")],
+  ...(o&&T==="best1"?[["best1",o.nr]]:[]),...(r&&T==="er1"?[["er1",r.nr]]:[]),...(m&&T==="bed1"?[["bed1",m.nr]]:[]),["set","Einstellungen"]];
  const bar=`<div class="stabs" role="tablist">${tabs.map(([k,l])=>`<button type="button" role="tab" data-etab="${k}" aria-selected="${T===k}">${esc(l)}</button>`).join("")}</div>`;
- $("#view").innerHTML=`<div class="pad einv">${bar}${T==="best"?eBestListe():T==="best1"?eBest(o):T==="er"?eErListe():T==="er1"?eEr(r):eSet()}</div>`;
+ $("#view").innerHTML=`<div class="pad einv">${bar}${T==="best"?eBestListe():T==="best1"?eBest(o):T==="er"?eErListe():T==="er1"?eEr(r):T==="bed"?eBedListe():T==="bed1"?eBed(m):eSet()}</div>`;
 }
+
+/* ----- Bedarfsmeldungen ----- */
+function eBedListe(){const L=BEDS(),f=S.einMFilter||"offen";
+ const filt=L.filter(m=>f==="alle"||(f==="offen"?["offen","gemeldet"].includes(m.status):m.status==="bestellt"||m.status==="abgelehnt"));
+ return`<div class="row" style="gap:10px;flex-wrap:wrap"><div class="seg" role="group">${[["offen","Zu entscheiden"],["fertig","Erledigt"],["alle","Alle"]].map(([k,l])=>`<button type="button" data-emfilter="${k}" aria-pressed="${f===k}">${l}</button>`).join("")}</div></div>
+ <p class="hint" style="margin:0">Der Monteur meldet, was er braucht. Daraus wird hier eine Bestellung oder eine Kommission zum Abholen. Meldungen aus dem Fahrzeuglager kommen automatisch.</p>
+ <div class="panel" style="padding:6px 8px">${filt.length?`<div style="overflow-x:auto"><table class="tb"><thead><tr><th>Nummer</th><th>Von</th><th>Für</th><th>Positionen</th><th>Wunschlieferant</th><th style="text-align:right">Geschätzt</th><th>Status</th></tr></thead><tbody>
+ ${filt.map(m=>`<tr class="click" data-embopen="${esc(m.nr)}" tabindex="0"><td><b>${esc(m.nr)}</b>${m.quelle==="lager"?'<br><small>Fahrzeuglager</small>':""}</td>
+  <td>${esc(m.tech?tech(m.tech).name:"N-Flow")}</td><td>${esc((eZuText[m.art]||"")+" "+(m.art==="kosten"?KSTText(m.ref):m.ref||""))}</td>
+  <td>${(m.positionen||[]).length}</td><td>${esc((m.lieferant||{}).name||"–")}${m.abholung?' <span class="chip or">Abholung</span>':""}</td>
+  <td style="text-align:right;white-space:nowrap">${eZahl(m.schaetzung)>0?eur(eZahl(m.schaetzung)):"–"}</td>
+  <td>${eC(m.status)}${m.bestellung?" <small>"+esc(m.bestellung)+"</small>":""}</td></tr>`).join("")}</tbody></table></div>`:`<p style="padding:14px">Keine Bedarfsmeldungen in dieser Ansicht.</p>`}</div>`}
+
+function eBed(m){const zu=m.bestellung||m.status==="abgelehnt",lief=S.einBedL!=null?S.einBedL:((m.lieferant||{}).name||""),abh=S.einBedA!=null?S.einBedA:!!m.abholung,ent=m.entschieden||{};
+ return`<div class="kalk"><div class="kl">
+  <div class="panel"><h3>Meldung</h3>
+   <div class="f2"><div class="box"><b>Von</b><span>${esc(m.tech?tech(m.tech).name:"N-Flow Lager")} · ${fmt(iso((m.gemeldet||m.erstellt||{}).zeit))}</span></div>
+    <div class="box"><b>Für</b><span>${esc(eZuText[m.art]||"")} ${esc(m.art==="kosten"?KSTText(m.ref):m.ref||"")}</span></div></div>
+   ${m.bemerkung?`<div class="box"><b>Bemerkung</b><span>${esc(m.bemerkung)}</span></div>`:""}
+   ${eZahl(m.schaetzung)>0?`<div class="box"><b>Geschätzt</b><span>${eur(eZahl(m.schaetzung))} brutto${abh?" · will selbst abholen":""}</span></div>`:""}
+   <div style="overflow-x:auto"><table class="tb"><thead><tr><th>Menge</th><th>Artikel</th><th>Bezeichnung</th></tr></thead><tbody>
+   ${(m.positionen||[]).map(x=>`<tr><td>${de(eZahl(x.menge),eZahl(x.menge)%1?2:0)} ${esc(x.einheit||"Stk.")}</td><td>${esc(x.nr||"–")}</td><td>${esc(x.bez||"")}</td></tr>`).join("")||'<tr><td colspan="3" class="hint">Keine Position.</td></tr>'}</tbody></table></div></div>
+  </div><div class="kr">
+  <div class="panel"><h3>Nächster Schritt</h3><div class="kakt">
+   ${m.bestellung?`<div class="box erg"><b>Bestellung ${esc(m.bestellung)}</b><span>als Entwurf angelegt von ${esc(ent.name||"")}</span></div><button type="button" class="btn" data-ebopen="${esc(m.bestellung)}">Bestellung öffnen</button>`
+    :m.status==="abgelehnt"?`<div class="kwarte">Abgelehnt von ${esc(ent.name||"")}: ${esc(ent.grund||"")}</div>`
+    :m.status==="offen"?`<div class="kwarte">Der Monteur hat die Meldung noch nicht abgeschickt.</div>`
+    :`<label class="f">Lieferant<input type="text" list="eLief" data-embl="1" value="${esc(lief)}" placeholder="Großhändler"><datalist id="eLief">${LIEF().map(x=>`<option value="${esc(x.name)}"></option>`).join("")}</datalist></label>
+     <label class="f">Termin / Abholung ab<input type="date" id="embTermin" value="${esc(m.termin||addD(TODAY,1))}"></label>
+     <label class="sk"><input type="checkbox" data-emba="1" ${abh?"checked":""}>Als Kommission zum Abholen</label>
+     <p class="hint" style="margin:0">${abh?"Die Ware wird beim Großhändler an der Theke bereitgelegt. Der Kommissionsname entsteht aus Kürzel und Bestellnummer.":"Die Ware wird geliefert."}</p>
+     <button type="button" class="btn" data-embbest="1" ${String(lief).trim()?"":"disabled"}>Bestellentwurf anlegen</button>
+     <textarea class="kta" id="embGrund" rows="2" placeholder="Grund für eine Ablehnung"></textarea><button type="button" class="btn sec" data-embab="1">Ablehnen</button>`}
+  </div></div>
+  <div class="panel"><h3>Verlauf</h3><div class="list">${(m.verlauf||[]).slice(-8).reverse().map(v=>`<div class="li"><span>${esc(v.schritt)}</span><small>${esc(v.name||"")} · ${fmt(iso(v.zeit))}</small></div>`).join("")||'<p class="hint">Noch nichts.</p>'}</div></div>
+  </div></div>`}
 
 /* ----- Bestellungen ----- */
 function eBestListe(){const L=BESTS(),f=S.einBFilter||"offen";
@@ -1855,10 +1907,13 @@ function eBest(o){const dis=o.status!=="entwurf"?"disabled":"",l=o.lieferant||{}
    <div style="overflow-x:auto"><table class="tb"><thead><tr><th>Pos.</th><th>Bezeichnung</th><th>Art.-Nr.</th><th style="text-align:right">Menge</th><th style="text-align:right">EP</th><th style="text-align:right">Gesamt</th><th></th></tr></thead><tbody>${pos||'<tr><td colspan="7" class="hint">Noch keine Position.</td></tr>'}</tbody></table></div>
    ${dis?"":`<div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn sec sm" data-bplus="frei">+ Position</button>${S.mat&&S.mat.length?`<select id="bArt" class="f" style="max-width:260px"><option value="">Artikel aus dem Stamm …</option>${S.mat.slice(0,300).map(m=>`<option value="${esc(m._id)}">${esc(m.nr)} · ${esc(m.bez)}</option>`).join("")}</select><button type="button" class="btn sec sm" data-bplusart="1">Übernehmen</button>`:""}</div>`}</div>
   <div class="panel"><h3>Lieferung</h3>
-   <div class="f2"><label class="f">Lieferort<input type="text" data-bf="lieferort" value="${esc(o.lieferort||"")}" ${dis} placeholder="z. B. Servicewagen 1"></label>
-    <label class="f">Empfänger (quittiert in der App)<select data-bf="tech" ${dis}><option value="">– niemand –</option>${monteure.map(t=>`<option value="${esc(t.id)}" ${o.tech===t.id?"selected":""}>${esc(t.name)}</option>`).join("")}</select></label></div>
+   <div class="seg" role="group" style="margin-bottom:4px">${[["lieferung","Wird geliefert"],["kommission","Kommission zum Abholen"]].map(([k,l])=>`<button type="button" data-bart="${k}" aria-pressed="${(o.art||"lieferung")===k}" ${dis}>${l}</button>`).join("")}</div>
+   ${(o.art||"lieferung")==="kommission"?`<div class="box"><b>Kommission</b><span>${o.kommission&&o.kommission.name?esc(o.kommission.name)+" · Abholung durch "+esc(o.kommission.abholer||""):"Der Name entsteht beim Bestellen aus Kürzel und Bestellnummer, z. B. „NOVIS FT "+esc(o.nr)+"“."}</span>
+    <span class="hint">Der Großhändler legt die Ware an der Theke bereit. Der Monteur nennt dort diesen Namen und quittiert die Abholung in der App.</span></div>`:""}
+   <div class="f2"><label class="f">${(o.art||"lieferung")==="kommission"?"Abholort":"Lieferort"}<input type="text" data-bf="lieferort" value="${esc(o.lieferort||"")}" ${dis} placeholder="${(o.art||"lieferung")==="kommission"?"z. B. Abholung bei Richter+Frenzel Hanau":"z. B. Servicewagen 1"}"></label>
+    <label class="f">${(o.art||"lieferung")==="kommission"?"Holt ab (quittiert in der App)":"Empfänger (quittiert in der App)"}<select data-bf="tech" ${dis}><option value="">– niemand –</option>${monteure.map(t=>`<option value="${esc(t.id)}" ${o.tech===t.id?"selected":""}>${esc(t.name)}</option>`).join("")}</select></label></div>
    <div class="f2"><label class="f">Zuordnung<select data-bz="art" ${dis}>${Object.entries(eZuText).map(([k,v])=>`<option value="${k}" ${(o.zweck||{}).art===k?"selected":""}>${v}</option>`).join("")}</select></label>
-    <label class="f">Nummer / Kostenstelle<input type="text" data-bz="ref" value="${esc((o.zweck||{}).ref||"")}" ${dis} placeholder="A-2027-0118, NV-00061, Kennzeichen …"></label></div>
+    <label class="f">Nummer / Kostenstelle<input type="text" list="eKst" data-bz="ref" value="${esc((o.zweck||{}).ref||"")}" ${dis} placeholder="A-2027-0118, NV-00061, Kennzeichen …"><datalist id="eKst">${KSTAktiv().map(k=>`<option value="${esc(k.nr+" "+k.bez)}"></option>`).join("")}</datalist></label></div>
    ${b.hinweis?`<div class="box"><b>Hinweis aus der Bestätigung</b><span>${esc(b.hinweis)}</span></div>`:""}
    ${(b.abweichung||[]).length?`<div class="box" style="border:1.5px solid var(--warn)"><b>Abweichung in der Bestätigung</b>${b.abweichung.map(x=>`<span>${esc(x)}</span>`).join("")}</div>`:""}
    ${we.hinweis?`<div class="box"><b>Hinweis vom Wareneingang</b><span>${esc(we.hinweis)}</span>${(we.fotos||[]).map(f=>`<a href="/api/dateien/${esc(f)}" target="_blank" rel="noopener">Foto ansehen</a>`).join("")}</div>`:""}
@@ -1866,6 +1921,7 @@ function eBest(o){const dis=o.status!=="entwurf"?"disabled":"",l=o.lieferant||{}
   </div><div class="kr">
   <div class="panel"><h3>Ablauf</h3><ul class="kschr">${schritte.map(([st,t,s])=>`<li class="${st}"><span>${esc(t)}${s?`<small>${esc(s)}</small>`:""}</span></li>`).join("")}</ul></div>
   <div class="panel"><h3>Nächster Schritt</h3><div class="kakt">${akt}</div><p class="hint" id="bsp"></p></div>
+  ${o.bedarf?`<div class="panel"><h3>Herkunft</h3><button type="button" class="btn sec" data-embopen="${esc(o.bedarf)}">Bedarfsmeldung ${esc(o.bedarf)} ansehen</button></div>`:""}
   <div class="panel"><h3>Verlauf</h3><div class="list">${(o.verlauf||[]).slice(-8).reverse().map(v=>`<div class="li"><span>${esc(v.schritt)}</span><small>${esc(v.name||"")} · ${fmt(iso(v.zeit))}</small></div>`).join("")||'<p class="hint">Noch nichts.</p>'}</div></div>
   </div></div>`}
 
@@ -1885,7 +1941,7 @@ function eErListe(){const L=ERS(),f=S.einRFilter||"offen",heute=TODAY;
 function eEr(r){const E=EST(),gesperrt=["frei","bezahlt"].includes(r.status),dis=gesperrt?"disabled":"";
  const l=r.lieferant||{},Z=r.kontierung||[],fehlt=eKontFehlt(r),netto=eZahl(r.netto),rest=Math.round((netto-eKontSum(r))*100)/100;
  const monteure=(TECHS||[]).filter(t=>t.aktiv!==false);
- const refListe=z=>z.zu==="auftrag"?S.orders.slice(0,400).map(o=>o.id):z.zu==="anlage"?S.anl.filter(a=>!a.intern).map(a=>a.nv):z.zu==="vertrag"?S.anl.filter(a=>a.vertrag).map(a=>a.vertrag):z.zu==="fahrzeug"?NF.liste("fahrzeuge").map(f=>f.kennzeichen||f.id):E.kosten;
+ const refListe=z=>z.zu==="auftrag"?S.orders.slice(0,400).map(o=>o.id):z.zu==="anlage"?S.anl.filter(a=>!a.intern).map(a=>a.nv):z.zu==="vertrag"?S.anl.filter(a=>a.vertrag).map(a=>a.vertrag):z.zu==="fahrzeug"?NF.liste("fahrzeuge").map(f=>f.kennzeichen||f.id):KSTAktiv().map(k=>k.nr+" "+k.bez);
  const zeile=(z,i)=>`<tr><td>${i+1}</td>
   <td><select data-ek="${i}|zu" ${dis} aria-label="Zuordnung">${Object.entries(eZuText).map(([k,v])=>`<option value="${k}" ${z.zu===k?"selected":""}>${v}</option>`).join("")}</select></td>
   <td><input type="text" class="kin" list="eRef${i}" data-ek="${i}|ref" value="${esc(z.ref||"")}" ${dis} placeholder="${esc(eZuText[z.zu]||"Nummer")}" aria-label="${esc(eZuText[z.zu]||"Zuordnung")}">
@@ -1908,7 +1964,7 @@ function eEr(r){const E=EST(),gesperrt=["frei","bezahlt"].includes(r.status),dis
   ${(r.rechnerisch||{}).name?"":`<button type="button" class="btn sec" data-eaktion="er|rechnerisch">Rechnerisch richtig</button>`}
   ${(r.sachlich||{}).name?"":`<button type="button" class="btn sec" data-eaktion="er|sachlich">Sachlich richtig (selbst)</button>`}
   <div class="f2"><label class="f">Prüfen lassen von<select id="erAn">${monteure.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join("")}</select></label><label class="f">bis<input type="date" id="erBis" value="${esc(addD(TODAY,3))}"></label></div>
-  <button type="button" class="btn sec" data-eaktion="er|zuweisen">Zuweisen und benachrichtigen</button>
+  <button type="button" class="btn sec" data-eaktion="er|zuweisen">${(r.zuweisung||{}).name?"Anders zuweisen":"Zuweisen"} und benachrichtigen</button>
   <textarea class="kta" id="erGrund" rows="2" placeholder="Grund für eine Ablehnung"></textarea><button type="button" class="btn sec" data-eaktion="er|ablehnen">Ablehnen</button>`;
  const schritte=[["ok","Eingegangen",`${(r.erfasst||{}).name||""}${r.eingang?" · "+esc(r.eingang):""}`],
   [(r.zuweisung||{}).name?"ok":"","Zugewiesen",(r.zuweisung||{}).name||""],
@@ -1918,6 +1974,7 @@ function eEr(r){const E=EST(),gesperrt=["frei","bezahlt"].includes(r.status),dis
   [r.status==="bezahlt"?"ok":r.status==="frei"?"jetzt":"","Bezahlt",(r.bezahlt||{}).am?fmt((r.bezahlt||{}).am):""]];
  return`<div class="kalk"><div class="kl">
   ${r.rueckfrage?`<div class="kwarte">Rückfrage von ${esc(r.rueckfrage.name||"")}: ${esc(r.rueckfrage.text||"")}</div>`:""}
+  ${(r.zuweisung||{}).weitergeleitet?`<div class="kwarte">${esc(r.zuweisung.vorher||"Der vorige Prüfer")} hat weitergeleitet an ${esc(r.zuweisung.name||"")}: ${esc(r.zuweisung.grund||"")}</div>`:""}
   <div class="panel"><h3>Rechnung</h3>
    <div class="f2"><label class="f">Lieferant<input type="text" list="eLief" data-el="name" value="${esc(l.name||"")}" ${dis}><datalist id="eLief">${LIEF().map(x=>`<option value="${esc(x.name)}"></option>`).join("")}</datalist></label>
     <label class="f">Rechnungsnummer<input type="text" data-ef="reNr" value="${esc(r.reNr||"")}" ${dis}></label></div>
@@ -1950,11 +2007,27 @@ function eSet(){const E=EST();
    <div class="f2"><label class="f">Vier-Augen ab (brutto)<input class="knum kep" inputmode="decimal" data-es="grenze" value="${de(E.grenze,2)}"></label>
     <label class="f">Kontenrahmen<select data-es="rahmen"><option ${E.rahmen==="SKR03"?"selected":""}>SKR03</option><option ${E.rahmen==="SKR04"?"selected":""}>SKR04</option></select></label></div>
    <p class="hint" style="margin:0">Den Kontenrahmen und die Sachkonten gibt euer Steuerberater vor.</p></div>
-  <div class="panel"><h3>Kostenstellen</h3><textarea class="kta" rows="5" data-es="kosten">${esc(E.kosten.join("\n"))}</textarea><p class="hint" style="margin:0">Eine je Zeile.</p></div>
+  <div class="panel"><h3>Vorgaben für Obergrenzen</h3>
+   <div class="f2"><label class="f">Bedarf selbst abholen<input class="knum kep" inputmode="decimal" data-esg="bedarf" value="${de(E.grenzen.bedarf,2)}"></label>
+    <label class="f">Bestellung rausgeben<input class="knum kep" inputmode="decimal" data-esg="bestellung" value="${de(E.grenzen.bestellung,2)}"></label></div>
+   <label class="f">Rechnung freigeben<input class="knum kep" inputmode="decimal" data-esg="freigabe" value="${de(E.grenzen.freigabe,2)}"></label>
+   <p class="hint" style="margin:0">Gilt für alle, die keinen eigenen Wert haben (Administration › Mitarbeiter). 0 heißt: darf das gar nicht. Die Geschäftsführung ist nie begrenzt.</p></div>
   <div class="panel" style="grid-column:1/-1"><h3>Sachkonten</h3>
    <div style="overflow-x:auto"><table class="tb"><thead><tr><th>Konto</th><th>Bezeichnung</th><th></th></tr></thead><tbody>
    ${E.konten.map((k,i)=>`<tr><td><input type="text" class="knum kein" data-ekn="${i}|nr" value="${esc(k.nr)}" aria-label="Kontonummer"></td><td><input type="text" class="kin" data-ekn="${i}|bez" value="${esc(k.bez)}" aria-label="Bezeichnung"></td><td><button type="button" class="kx" data-ekndel="${i}" aria-label="Konto entfernen">${I.x}</button></td></tr>`).join("")}</tbody></table></div>
    <div><button type="button" class="btn sec sm" data-eknneu="1">+ Sachkonto</button></div></div>
+  <div class="panel" style="grid-column:1/-1"><h3>Kostenstellen <span class="hint">${KSTL().length} angelegt</span></h3>
+   <p class="hint" style="margin:0">Für Kosten ohne eigenen Vorgang. Alles, was zu einem Auftrag, einer Anlage oder einem Fahrzeug gehört, wird dort kontiert und braucht keine Kostenstelle.</p>
+   <div style="overflow-x:auto"><table class="tb"><thead><tr><th>Nummer</th><th>Bezeichnung</th><th>Art</th><th>Sachkonto</th><th>Aktiv</th><th></th></tr></thead><tbody>
+   ${KSTL().map(k=>`<tr><td><input type="text" class="knum kein" data-ekst="${esc(k.nr)}|nr" value="${esc(k.nr)}" aria-label="Nummer" disabled></td>
+    <td><input type="text" class="kin" data-ekst="${esc(k.nr)}|bez" value="${esc(k.bez||"")}" aria-label="Bezeichnung"></td>
+    <td><select data-ekst="${esc(k.nr)}|art" aria-label="Art">${KST_ARTEN.map(a=>`<option ${k.art===a?"selected":""}>${a}</option>`).join("")}</select></td>
+    <td><input type="text" class="knum kein" list="eKonten" data-ekst="${esc(k.nr)}|konto" value="${esc(k.konto||"")}" aria-label="Sachkonto"></td>
+    <td style="text-align:center"><input type="checkbox" data-ekstakt="${esc(k.nr)}" ${k.aktiv!==false?"checked":""} aria-label="Aktiv"></td>
+    <td><button type="button" class="kx" data-ekstdel="${esc(k.nr)}" aria-label="Kostenstelle entfernen">${I.x}</button></td></tr>`).join("")||'<tr><td colspan="6" class="hint">Noch keine Kostenstellen.</td></tr>'}</tbody></table></div>
+   <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap"><label class="f" style="max-width:120px">Neue Nummer<input type="text" id="kstNr" placeholder="z. B. 1120"></label>
+    <label class="f" style="max-width:260px">Bezeichnung<input type="text" id="kstBez" placeholder="z. B. Messeauftritt"></label>
+    <button type="button" class="btn sec sm" data-ekstneu="1">+ Kostenstelle</button></div></div>
   <div class="panel" style="grid-column:1/-1"><h3>Lieferanten</h3>
    <div style="overflow-x:auto"><table class="tb"><thead><tr><th>Name</th><th>Kundennummer</th><th>E-Mail</th><th>Sachkonto</th><th></th></tr></thead><tbody>
    ${LIEF().map(x=>`<tr><td><input type="text" class="kin" data-eli="${esc(x.id)}|name" value="${esc(x.name||"")}"></td><td><input type="text" class="knum kein" data-eli="${esc(x.id)}|kundennr" value="${esc(x.kundennr||"")}" aria-label="Kundennummer"></td>
@@ -1983,12 +2056,16 @@ document.addEventListener("click",async e=>{if(S.view!=="ein")return;const t=e.t
  if(d.erfilter){S.einRFilter=d.erfilter;save();render();return}
  if(d.ebopen){S.einBest=d.ebopen;S.einTab="best1";save();render();$("#view").scrollTop=0;return}
  if(d.eropen){S.einEr=d.eropen;S.einTab="er1";save();render();$("#view").scrollTop=0;return}
+ if(d.embopen){S.einBed=d.embopen;S.einTab="bed1";S.einBedL=null;S.einBedA=null;save();render();$("#view").scrollTop=0;return}
+ if(d.emfilter){S.einMFilter=d.emfilter;save();render();return}
+ if(d.emba){S.einBedA=t.checked;render();return}
  if(d.bneu){t.disabled=true;try{const o=await NF.anlegen("bestellungen",{lieferant:{},positionen:[],zweck:{art:"kosten",ref:"Allgemein"},lieferort:"",tech:null,termin:addD(TODAY,3)});
   S.einBest=o.nr;S.einTab="best1";save();render()}catch(x){toast(x.message);t.disabled=false}return}
  if(d.erneu){t.disabled=true;try{const r=await NF.anlegen("eingangsrechnungen",{lieferant:{},reNr:"",reDatum:TODAY,netto:0,mwst:0,brutto:0,faellig:addD(TODAY,14),kontierung:[],eingang:"erfasst"});
   S.einEr=r.nr;S.einTab="er1";save();render()}catch(x){toast(x.message);t.disabled=false}return}
  const o=S.einBest&&NF.get("bestellungen",S.einBest),r=S.einEr&&NF.get("eingangsrechnungen",S.einEr);
  /* Bestellung */
+ if(d.bart&&o){if(o.status!=="entwurf")return;eSpeichereB({art:d.bart});render();return}
  if(d.bplus&&o){eSpeichereB({positionen:[...(o.positionen||[]),{bez:"",nr:"",menge:1,einheit:"Stk.",ep:0}]});render();return}
  if(d.bplusart&&o){const id=($("#bArt")||{}).value,m=S.mat.find(x=>String(x._id)===id);if(!m){toast("Bitte einen Artikel wählen");return}
   eSpeichereB({positionen:[...(o.positionen||[]),{bez:m.bez||"",nr:m.nr||"",menge:1,einheit:m.einh||"Stk.",ep:eZahl(m.ek||m.ep)}]});render();return}
@@ -1996,6 +2073,22 @@ document.addEventListener("click",async e=>{if(S.view!=="ein")return;const t=e.t
  if(d.bloesch&&o){if(t.dataset.sicher!=="1"){t.dataset.sicher="1";t.textContent="Wirklich löschen?";return}NF.loesche("bestellungen",o.nr);S.einBest=null;S.einTab="best";save();render();toast("Entwurf gelöscht");return}
  if(d.bpdf&&o){for(let i=0;i<50&&NF.ausstehend("bestellungen",o.nr);i++){NF.senden();await new Promise(x=>setTimeout(x,100))}window.open("/api/druck/bestellung/"+encodeURIComponent(o.nr),"_blank","noopener");return}
  if(d.ebest2&&o){await eAktion("best","bestaetigung",{termin:o.termin||""});return}
+ /* Bedarfsmeldung entscheiden */
+ const bm=S.einBed&&NF.get("bedarf",S.einBed);
+ if(d.embbest&&bm){const lief=S.einBedL!=null?S.einBedL:((bm.lieferant||{}).name||"");
+  if(!String(lief).trim()){toast("Bitte einen Lieferanten eintragen");return}
+  const x=LIEF().find(l=>String(l.name).toLowerCase()===String(lief).trim().toLowerCase())||{};
+  t.disabled=true;
+  try{const d2=await NF.api(`/api/bedarf/${encodeURIComponent(bm.nr)}/bestellung`,{method:"POST",
+    body:{abholung:S.einBedA!=null?S.einBedA:!!bm.abholung,lieferant:{name:String(lief).trim(),mail:x.mail||"",kundennr:x.kundennr||""},termin:($("#embTermin")||{}).value||""}});
+   await NF.abholen();aufbauen();S.einBest=d2.bestellung;S.einTab="best1";S.einBedL=null;S.einBedA=null;save();render();
+   toast("Bestellentwurf "+d2.bestellung+" angelegt – jetzt prüfen und rausgeben")}
+  catch(e){toast(e.message);t.disabled=false}return}
+ if(d.embab&&bm){const g=($("#embGrund")||{}).value||"";if(g.trim().length<3){toast("Bitte einen Grund angeben");return}
+  t.disabled=true;
+  try{const d2=await NF.api(`/api/bedarf/${encodeURIComponent(bm.nr)}/ablehnen`,{method:"POST",body:{grund:g}});
+   const z=NF.store.bedarf&&NF.store.bedarf[bm.nr];if(z)z.daten=Object.assign({},d2);NF.abholen();render();toast("Abgelehnt, der Monteur ist informiert")}
+  catch(e){toast(e.message);t.disabled=false}return}
  if(d.ewe&&o){const pos={};(o.positionen||[]).forEach((p,i)=>{pos[i]=eZahl((($("#we"+i))||{}).value)});
   t.disabled=true;await eAktion("best","wareneingang",{positionen:pos,hinweis:(($("#weHinweis"))||{}).value||""});return}
  /* Eingangsrechnung */
@@ -2014,6 +2107,15 @@ document.addEventListener("click",async e=>{if(S.view!=="ein")return;const t=e.t
  /* Einstellungen */
  const E=EST();
  if(d.eknneu){ESTSpeichere({konten:[...E.konten,{nr:"",bez:"Neues Sachkonto"}]});render();return}
+ if(d.ekstneu){const nr=String(($("#kstNr")||{}).value||"").trim(),bez=String(($("#kstBez")||{}).value||"").trim();
+  if(!/^[0-9A-Za-z-]{2,10}$/.test(nr)){toast("Bitte eine Nummer eintragen, z. B. 1120");return}
+  if(KSTL().some(k=>String(k.nr)===nr)){toast("Diese Nummer gibt es schon");return}
+  if(bez.length<3){toast("Bitte eine Bezeichnung eintragen");return}
+  NF.setze("kostenstellen",nr,{nr,bez,art:"Verwaltung",konto:"",ab:TODAY,aktiv:true});render();toast("Kostenstelle "+nr+" angelegt");return}
+ if(d.ekstdel){const nr=d.ekstdel,benutzt=ERS().some(r=>(r.kontierung||[]).some(z=>z.zu==="kosten"&&String(z.ref||"").startsWith(nr)));
+  if(benutzt){NF.setze("kostenstellen",nr,{aktiv:false});render();toast("Die Kostenstelle ist schon kontiert worden und wurde nur deaktiviert");return}
+  if(t.dataset.sicher!=="1"){t.dataset.sicher="1";t.title="Wirklich löschen?";toast("Noch einmal tippen zum Löschen");return}
+  NF.loesche("kostenstellen",nr);render();toast("Kostenstelle gelöscht");return}
  if(d.ekndel){const k=[...E.konten];k.splice(+d.ekndel,1);ESTSpeichere({konten:k});render();return}
  if(d.elineu){await NF.anlegen("lieferanten",{id:neueId(),name:"Neuer Lieferant",kundennr:"",mail:"",konto:""});render();return}
  if(d.elidel){NF.loesche("lieferanten",d.elidel);render();return}
@@ -2029,12 +2131,16 @@ document.addEventListener("change",e=>{if(S.view!=="ein")return;const t=e.target
  if(d.ek&&r){const [i,k]=d.ek.split("|"),Z=(r.kontierung||[]).map(x=>Object.assign({},x));
   if(!Z[i])return;Z[i][k]=["netto","satz"].includes(k)?eZahl(t.value):t.value;if(k==="zu")Z[i].ref="";eSpeichereR({kontierung:Z});render();return}
  if(d.ekw!=null&&d.ekw!==""&&r){const Z=(r.kontierung||[]).map(x=>Object.assign({},x));if(Z[d.ekw]){Z[d.ekw].wb=t.checked;eSpeichereR({kontierung:Z})}return}
+ if(d.embl){S.einBedL=t.value;render();return}
  if(d.el&&r){eSpeichereR({lieferant:Object.assign({},r.lieferant,{[d.el]:t.value})});if(d.el==="name")eLieferantUebernehmen(t.value,"er");render();return}
  if(d.ef&&r){const num=["netto","mwst","brutto","skontoProzent"].includes(d.ef);const v=num?eZahl(t.value):t.value;const teil={[d.ef]:v};
   if(d.ef==="netto"||d.ef==="mwst"){const n=d.ef==="netto"?v:eZahl(r.netto),m=d.ef==="mwst"?v:eZahl(r.mwst);teil.brutto=Math.round((n+m)*100)/100}
   if(d.ef==="brutto"){const n=eZahl(r.netto);if(n>0)teil.mwst=Math.round((v-n)*100)/100}
   eSpeichereR(teil);render();return}
- if(d.es){const v=d.es==="grenze"?eZahl(t.value):d.es==="kosten"?t.value.split("\n").map(x=>x.trim()).filter(Boolean):t.value;ESTSpeichere({[d.es]:v});render();return}
+ if(d.es){ESTSpeichere({[d.es]:d.es==="grenze"?eZahl(t.value):t.value});render();return}
+ if(d.esg){const G=Object.assign({},EST().grenzen,{[d.esg]:eZahl(t.value)});ESTSpeichere({grenzen:G});render();return}
+ if(d.ekst){const [nr,k]=d.ekst.split("|");NF.setze("kostenstellen",nr,{[k]:t.value});if(k==="bez"||k==="art")render();return}
+ if(d.ekstakt){NF.setze("kostenstellen",d.ekstakt,{aktiv:t.checked});render();return}
  if(d.ekn){const [i,k]=d.ekn.split("|"),K=EST().konten.map(x=>Object.assign({},x));if(K[i]){K[i][k]=t.value;ESTSpeichere({konten:K})}return}
  if(d.eli){const [id,k]=d.eli.split("|");NF.setze("lieferanten",id,{[k]:t.value});return}
 });
@@ -2465,7 +2571,8 @@ document.addEventListener("click",e=>{
  if(t.id==="matAdd"){S.mat.push({_id:neueId(),nr:"",bez:"",her:"",ek:0});save();render();return}
  if(t.id==="amAdd"){S.am.push({_id:neueId(),bez:"Neues Arbeitsmittel",art:"Messgerät",sn:"",wer:"",pruef:"Kalibrierung",iv:12,letzte:TODAY});save();render();return}
  if(d.empnew){S.view="adm";S.admTab="user";const used=TECHS.map(t=>t.fi);S.emp={name:"",rolle:"Monteur",start:addD(TODAY,30),base:"Gelnhausen",region:"",std:40,mail:"",tel:"",kurz:"",skills:["Gas"],fi:([1,2,3,4,5,6].find(i=>!used.includes(i))||3),aktiv:true};save();render();const f=$("#empf");if(f&&f.scrollIntoView)f.scrollIntoView({block:"start"});return}
- if(d.empedit){S.view="adm";S.admTab="user";S.emp=JSON.parse(JSON.stringify(tech(d.empedit)));S.emp.skills=S.emp.skills||[];save();render();const f=$("#empf");if(f&&f.scrollIntoView)f.scrollIntoView({block:"start"});return}
+ if(d.empedit){S.view="adm";S.admTab="user";S.emp=JSON.parse(JSON.stringify(tech(d.empedit)));S.emp.skills=S.emp.skills||[];
+  {const g=S.emp.grenzen||{};S.emp.gBedarf=g.bedarf??"";S.emp.gBestellung=g.bestellung??"";S.emp.gFreigabe=g.freigabe??""}save();render();const f=$("#empf");if(f&&f.scrollIntoView)f.scrollIntoView({block:"start"});return}
  if(d.empx){S.emp=null;save();render();return}
  if(d.empfarbe){S.emp.fi=+d.empfarbe;save();render();return}
  if(t.id==="empSave"){const E=S.emp;if(E.name.trim().split(/\s+/).length<2){toast("Bitte Vor- und Nachnamen eintragen");return}
@@ -2473,6 +2580,8 @@ document.addEventListener("click",e=>{
   const body={name:E.name.trim(),email:E.mail.trim(),rolle:E.rolle,kuerzel:(E.kurz||initials(E.name)).toUpperCase(),telefon:E.tel||"",standort:E.base||"Biebergemünd",einsatzgebiet:E.region||"",
    wochenstunden:+E.std||40,qualifikationen:E.rolle==="Monteur"?E.skills:[],farbe:+E.fi||1,eintritt:E.start||null};
   if(E.id)body.aktiv=E.aktiv!==false;if(RECHTE.preise&&E.kosten!=null&&E.kosten!=="")body.selbstkosten=+E.kosten;
+  if(RECHTE.einkauf){const z=x=>{const v=String(x??"").trim();if(!v)return null;const n=parseFloat(v.replace(",","."));return isFinite(n)&&n>=0?n:null};
+   body.grenzen={bedarf:z(E.gBedarf),bestellung:z(E.gBestellung),freigabe:z(E.gFreigabe)}}
   NF.api(E.id?`/api/mitarbeiter/${E.id}`:"/api/mitarbeiter",{method:E.id?"PATCH":"POST",body}).then(teamNeu).then(()=>{S.emp=null;render();toast(E.id?E.name+" gespeichert":`${E.name} angelegt · Zugang über Microsoft mit ${E.mail}`)}).catch(e=>toast(e.message));return}
  if(t.id==="nfSave"){if(!nrBereit("A",1))return;const F=S.nf,intern=F.art==="Intern";
   if(!intern&&!F.nv){toast("Bitte eine Anlage wählen");return}if(!F.leistung.trim()){toast("Bitte die Leistung beschreiben");return}
@@ -2516,7 +2625,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&(S.drawer||S.sel||S
 (async()=>{
  $("#view").innerHTML='<div class="lade">N-Flow lädt …</div>';
  let ich=null;
- try{ich=await NF.start({sammlungen:["kunden","anlagen","auftraege","berichte","rechnungen","abwesenheiten","belege","zeiten","artikel","arbeitsmittel","einstellungen","fahrzeuge","mahnungen","angebote","bestellungen","eingangsrechnungen","lieferanten"],kurz:true,nummern:DRUCK?[]:["A","NV","K"]})}
+ try{ich=await NF.start({sammlungen:["kunden","anlagen","auftraege","berichte","rechnungen","abwesenheiten","belege","zeiten","artikel","arbeitsmittel","einstellungen","fahrzeuge","mahnungen","angebote","bestellungen","eingangsrechnungen","lieferanten","bedarf","kostenstellen"],kurz:true,nummern:DRUCK?[]:["A","NV","K"]})}
  catch(e){if(DRUCK){window.NF_DRUCK={fertig:true,fehler:e.message};return}$("#view").innerHTML=`<div class="lade">${esc(e.message)}</div>`;return}
  if(!ich){if(DRUCK)window.NF_DRUCK={fertig:true,fehler:"Druckmodus nicht angemeldet"};return}
  if(DRUCK){RECHTE=ich.rechte||{};S.voll={};aufbauen();drucken(DRUCK,DRUCK_Q.get("id")||"");return}
@@ -2525,7 +2634,8 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&(S.drawer||S.sel||S
  const ausLink=()=>{const h=location.hash,weg=()=>history.replaceState(null,"",location.pathname+location.search);
   let m=/^#angebot=(.+)$/.exec(h);if(m&&RECHTE.kalkulation){S.view="kalk";S.kalkTab="angebot";S.kalkId=decodeURIComponent(m[1]);S.drawer=null;weg();return}
   m=/^#best=(.+)$/.exec(h);if(m&&RECHTE.einkauf){S.view="ein";S.einTab="best1";S.einBest=decodeURIComponent(m[1]);S.drawer=null;weg();return}
-  m=/^#er=(.+)$/.exec(h);if(m&&RECHTE.einkauf){S.view="ein";S.einTab="er1";S.einEr=decodeURIComponent(m[1]);S.drawer=null;weg();return}};
+  m=/^#er=(.+)$/.exec(h);if(m&&RECHTE.einkauf){S.view="ein";S.einTab="er1";S.einEr=decodeURIComponent(m[1]);S.drawer=null;weg();return}
+  m=/^#bedarf=(.+)$/.exec(h);if(m&&RECHTE.einkauf){S.view="ein";S.einTab="bed1";S.einBed=decodeURIComponent(m[1]);S.einBedL=null;S.einBedA=null;S.drawer=null;weg();return}};
  ausLink();window.addEventListener("hashchange",()=>{ausLink();render()});
  S.voll={};aufbauen();render();adminLaden();
  const beschaeftigt=()=>S.drawer||S.emp||S.a4||S.rv||S.preview||/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||"");

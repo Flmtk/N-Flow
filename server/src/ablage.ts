@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { sql } from "./db.js";
 import { pdfErzeugen, type DruckArt } from "./druck.js";
 import { protokolliere } from "./protokoll.js";
+import type { Recht } from "./rechte.js";
 import { brauche } from "./sitzung.js";
 import { freischalten, hochladen, ordner, spEingerichtet, spStatus } from "./sharepoint.js";
 
@@ -21,7 +22,7 @@ import { freischalten, hochladen, ordner, spEingerichtet, spStatus } from "./sha
  * wird es später erneut versucht; nichts geht verloren.
  */
 
-export type AblageArt = "kunde" | "bericht" | "rechnung" | "beleg" | "unterlage" | "mahnung" | "belegliste" | "angebot";
+export type AblageArt = "kunde" | "bericht" | "rechnung" | "beleg" | "unterlage" | "mahnung" | "belegliste" | "angebot" | "bestellung" | "eingangsrechnung";
 type Daten = Record<string, unknown>;
 
 class Warten extends Error {}
@@ -60,6 +61,12 @@ export async function nachSpeichernAblage(s: string, id: string, alt: Daten | nu
       for (const d of new Set([String(neu.datum ?? ""), String(alt?.datum ?? "")])) if (/^\d{4}-\d{2}/.test(d)) await vormerken("belegliste", d.slice(0, 7), 300);
     } else if (s === "mahnungen") {
       await vormerken("mahnung", id, 20);
+    } else if (s === "bestellungen") {
+      // Bestellung, Bestätigung und Lieferschein liegen unter Einkauf › Bestellungen › Jahr
+      if (alt && neu.status !== "entwurf") await vormerken("bestellung", id, 30);
+    } else if (s === "eingangsrechnungen") {
+      // Das Original wird sofort abgelegt, die kontierte Fassung kommt mit der Freigabe dazu
+      if (neu.datei && (!alt || alt.datei !== neu.datei)) await vormerken("eingangsrechnung", id, 30);
     } else if (s === "kunden") {
       await vormerken("kunde", id);
     } else if (s === "anlagen") {
@@ -104,6 +111,9 @@ export async function dateiLaden(id: string): Promise<{ typ: string; inhalt: Buf
   return d ?? null;
 }
 const endung = (typ: string) => ({ "image/png": "png", "image/webp": "webp", "application/pdf": "pdf" }[typ] ?? "jpg");
+/** Name für SharePoint: ohne Zeichen, die dort nicht erlaubt sind */
+const rein = (x: unknown) => String(x ?? "").replace(/[\\/:*?"<>|#%]/g, " ").replace(/\s+/g, " ").trim().slice(0, 80);
+const MONAT = ["01 Januar", "02 Februar", "03 März", "04 April", "05 Mai", "06 Juni", "07 Juli", "08 August", "09 September", "10 Oktober", "11 November", "12 Dezember"];
 
 async function verarbeiten(art: AblageArt, ref: string): Promise<string | null> {
   if (art === "kunde") {
@@ -175,6 +185,55 @@ async function verarbeiten(art: AblageArt, ref: string): Promise<string | null> 
     const kn = String(k.name || "Ohne Namen").replace(/[\\/:*?"<>|#%]/g, " ").trim().slice(0, 80);
     return (await hochladen(w.id, ["Interessenten", kn, name], pdf, "application/pdf")).webUrl;
   }
+  if (art === "bestellung") {
+    // Einkauf/Bestellungen/2027/B-2027-0031 SHK-Großhandel/…
+    const o = await lade("bestellungen", ref);
+    if (!o || o.status === "entwurf") return null;
+    const l = (o.lieferant ?? {}) as Daten;
+    const jahr = ref.split("-")[1] || String(new Date().getFullYear());
+    const w = await ordner("wurzel:Einkauf", null, "Einkauf");
+    const name = `${ref} ${rein(l.name)}`.trim();
+    const e = await hochladen(w.id, ["Bestellungen", jahr, name, `${ref} Bestellung.pdf`], await pdfErzeugen("bestellung", ref), "application/pdf");
+    const best = (o.bestaetigung ?? {}) as Daten;
+    if (best.datei) {
+      const d = await dateiLaden(String(best.datei));
+      if (!d) throw new Warten("Die Bestellbestätigung ist noch nicht hochgeladen.");
+      await hochladen(w.id, ["Bestellungen", jahr, name, `${ref} Bestellbestaetigung.${endung(d.typ)}`], d.inhalt, d.typ);
+    }
+    const we = (o.wareneingang ?? {}) as Daten;
+    if (we.lieferschein) {
+      const d = await dateiLaden(String(we.lieferschein));
+      if (!d) throw new Warten("Der Lieferschein ist noch nicht vom Handy hochgeladen.");
+      await hochladen(w.id, ["Bestellungen", jahr, name, `${ref} Lieferschein.${endung(d.typ)}`], d.inhalt, d.typ);
+    }
+    for (const [i, fid] of ((we.fotos ?? []) as string[]).entries()) {
+      const d = await dateiLaden(String(fid));
+      if (d) await hochladen(w.id, ["Bestellungen", jahr, name, `${ref} Wareneingang Foto ${i + 1}.${endung(d.typ)}`], d.inhalt, d.typ);
+    }
+    return e.webUrl;
+  }
+  if (art === "eingangsrechnung") {
+    // Steuerberater/2027/03 März/Eingangsrechnungen & Belege/…
+    // Das Original bleibt unverändert; der Kontierungsstempel kommt als eigenes Deckblatt dazu.
+    const r = await lade("eingangsrechnungen", ref);
+    if (!r) return null;
+    const l = (r.lieferant ?? {}) as Daten;
+    const d = String(r.reDatum ?? "").slice(0, 10) || new Date().toISOString().slice(0, 10);
+    const pfad = ["Steuerberater", d.slice(0, 4), MONAT[Number(d.slice(5, 7)) - 1] ?? d.slice(5, 7), "Eingangsrechnungen & Belege"];
+    const w = await ordner("wurzel:Steuerberater", null, "Steuerberater");
+    const basis = `${ref} ${rein(l.name)} ${d}`.replace(/\s+/g, " ").trim();
+    let url: string | null = null;
+    if (r.datei) {
+      const f = await dateiLaden(String(r.datei));
+      if (!f) throw new Warten("Die Rechnung ist noch nicht hochgeladen.");
+      url = (await hochladen(w.id, [...pfad.slice(1), `${basis}.${endung(f.typ)}`], f.inhalt, f.typ)).webUrl;
+    }
+    if (["frei", "bezahlt"].includes(String(r.status))) {
+      const k = await hochladen(w.id, [...pfad.slice(1), `${basis} Kontierung.pdf`], await pdfErzeugen("kontierung", ref), "application/pdf");
+      url ??= k.webUrl;
+    }
+    return url;
+  }
   if (art === "unterlage") {
     const [nv, dateiId] = ref.split("|");
     const a = await lade("anlagen", nv);
@@ -239,7 +298,7 @@ export function ablageStarten(): void {
   setInterval(() => void abarbeiten(), 20_000);
 }
 
-const DRUCK_RECHT = { bericht: "berichte_pruefen", rechnung: "rechnungen", kunde: "planung", mahnung: "rechnungen", belegliste: "rechnungen", angebot: "kalkulation" } as const;
+const DRUCK_RECHT: Partial<Record<DruckArt, Recht>> = { bericht: "berichte_pruefen", rechnung: "rechnungen", kunde: "planung", mahnung: "rechnungen", belegliste: "rechnungen", angebot: "kalkulation", bestellung: "einkauf", kontierung: "einkauf" };
 
 export async function ablageRouten(app: FastifyInstance): Promise<void> {
   app.get("/api/ablage", { preHandler: brauche("admin") }, async () => {

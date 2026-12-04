@@ -32,7 +32,7 @@ export async function graphToken(): Promise<string> {
 }
 
 interface Anhang { name: string; typ: string; inhalt: string | Buffer }
-interface Mail { von: string; an: string; betreff: string; html: string; anhaenge?: Anhang[] }
+interface Mail { von: string; an: string; kopie?: string; betreff: string; html: string; anhaenge?: Anhang[] }
 
 /** Sendet eine HTML-Mail aus dem angegebenen Postfach (info@ oder rechnung@), mit Logo als eingebettetem Bild. */
 export async function mailSenden(m: Mail): Promise<void> {
@@ -49,7 +49,12 @@ export async function mailSenden(m: Mail): Promise<void> {
     method: "POST",
     headers: { authorization: `Bearer ${await graphToken()}`, "content-type": "application/json" },
     body: JSON.stringify({
-      message: { subject: m.betreff, body: { contentType: "HTML", content: m.html }, toRecipients: [{ emailAddress: { address: m.an } }], attachments: anlagen },
+      message: {
+        subject: m.betreff, body: { contentType: "HTML", content: m.html },
+        toRecipients: [{ emailAddress: { address: m.an } }],
+        ...(m.kopie ? { ccRecipients: [{ emailAddress: { address: m.kopie } }] } : {}),
+        attachments: anlagen,
+      },
       saveToSentItems: true,
     }),
   });

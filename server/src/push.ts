@@ -17,7 +17,9 @@ export const ARTEN = {
   system: "Wartung und Updates von N-Flow",
   stoerung: "Neue Störmeldung über QR-Aufkleber (Büro)",
   info: "Neue Infos vom Büro (Bereich Info)",
-  freigabe: "Angebote zur Freigabe (Geschäftsführung)",
+  freigabe: "Angebote und Rechnungen zur Freigabe (Geschäftsführung)",
+  lieferung: "Lieferungen: erwartet und quittiert",
+  pruefung: "Rechnungen, die du prüfen sollst",
 } as const;
 export type Art = keyof typeof ARTEN;
 

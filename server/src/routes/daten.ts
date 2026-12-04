@@ -9,6 +9,7 @@ import { nachSpeichernAblage } from "../ablage.js";
 import { nachSpeichernLager } from "../lager.js";
 import { nachSpeichernWissen } from "../einsatzhilfe.js";
 import { ANGEBOT_GESCHUETZT } from "../angebote.js";
+import { BESTELLUNG_GESCHUETZT, ER_GESCHUETZT } from "../einkauf.js";
 
 /**
  * Gemeinsamer Datenspeicher für Büro und Monteur-App.
@@ -17,7 +18,7 @@ import { ANGEBOT_GESCHUETZT } from "../angebote.js";
  */
 
 type Daten = Record<string, unknown>;
-export type Kreis = "A" | "SB" | "RE" | "NV" | "K" | "ANG" | "W";
+export type Kreis = "A" | "SB" | "RE" | "NV" | "K" | "ANG" | "W" | "B" | "ER";
 
 interface Regel {
   lesen: Recht;
@@ -45,6 +46,11 @@ export const SAMMLUNGEN: Record<string, Regel> = {
   kontakte: { lesen: "eigene", schreiben: "eigene", loeschen: "eigene" },
   einstellungen: { lesen: "eigene", schreiben: "admin", loeschen: "admin" },
   angebote: { lesen: "kalkulation", schreiben: "kalkulation", loeschen: "kalkulation", kreis: "ANG", schluessel: "nr" },
+  // Einkauf: Bestellungen sieht der Monteur, dem die Lieferung gehört (tech = Empfänger).
+  // Eingangsrechnungen bleiben beim Büro; der Monteur sieht die ihm zugewiesenen über /api/einkauf/meins.
+  lieferanten: { lesen: "eigene", schreiben: "einkauf", loeschen: "einkauf", schluessel: "id" },
+  bestellungen: { lesen: "eigene", schreiben: "eigene", loeschen: "einkauf", eigen: true, kreis: "B", schluessel: "nr" },
+  eingangsrechnungen: { lesen: "einkauf", schreiben: "einkauf", loeschen: "admin", kreis: "ER", schluessel: "nr" },
 };
 
 /** Einstellungen: „preise“ (Preise, Warnungen) nur mit Recht „preise“, „allgemein“ für alle lesbar. */
@@ -67,8 +73,10 @@ const FORMAT: Record<Kreis, (n: number, jahr: number) => string> = {
   K: (n) => `K-${10000 + n}`,
   ANG: (n, j) => `ANG-${j}-${String(n).padStart(4, "0")}`,
   W: (n, j) => `W-${j}-${String(n).padStart(3, "0")}`,
+  B: (n, j) => `B-${j}-${String(n).padStart(4, "0")}`,
+  ER: (n, j) => `ER-${j}-${String(n).padStart(4, "0")}`,
 };
-const MIT_JAHR: Record<Kreis, boolean> = { A: true, SB: true, RE: true, NV: false, K: false, ANG: true, W: true };
+const MIT_JAHR: Record<Kreis, boolean> = { A: true, SB: true, RE: true, NV: false, K: false, ANG: true, W: true, B: true, ER: true };
 
 /** Zieht fortlaufende Nummern. Rechnungsnummern nur einzeln beim Anlegen (lückenlos). */
 export async function nummernZiehen(kreis: Kreis, anzahl: number, db: typeof sql = sql): Promise<string[]> {
@@ -120,6 +128,27 @@ function pruefe(s: string, b: Benutzer, r: Rechte, alt: Daten | null, neu: Daten
     } else {
       for (const k of ANGEBOT_GESCHUETZT) delete neu[k];
       Object.assign(neu, { status: "entwurf", rev: 1, erstellt: { von: b.id, name: b.name, zeit: new Date().toISOString() }, verlauf: [] });
+    }
+  }
+  if (s === "bestellungen") {
+    // Bestellen, Bestätigung und Wareneingang laufen nur über die Routen in einkauf.ts
+    if (!r.einkauf) return "Bestellungen pflegt das Büro. Die Lieferung quittierst du in der App.";
+    if (alt) {
+      if (alt.status !== "entwurf") return "Diese Bestellung ist schon raus und kann nicht mehr geändert werden.";
+      for (const k of BESTELLUNG_GESCHUETZT) neu[k] = alt[k];
+    } else {
+      for (const k of BESTELLUNG_GESCHUETZT) delete neu[k];
+      Object.assign(neu, { status: "entwurf", erstellt: { von: b.id, name: b.name, zeit: new Date().toISOString() }, verlauf: [] });
+    }
+  }
+  if (s === "eingangsrechnungen") {
+    // Zuweisen, Prüfvermerke, Freigabe und Zahlung laufen nur über die Routen in einkauf.ts
+    if (alt) {
+      if (["frei", "bezahlt"].includes(String(alt.status))) return "Freigegebene Rechnungen sind gesperrt. Änderungen nur über einen Storno-Vermerk.";
+      for (const k of ER_GESCHUETZT) neu[k] = alt[k];
+    } else {
+      for (const k of ER_GESCHUETZT) delete neu[k];
+      Object.assign(neu, { status: "neu", erfasst: { von: b.id, name: b.name, zeit: new Date().toISOString() }, verlauf: [] });
     }
   }
   if (s === "anlagen" && !r.planung && alt) {

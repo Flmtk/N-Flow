@@ -639,6 +639,7 @@ function vHeute(){
   ${nx?`<button type="button" class="naechst" data-job="${esc(nx.id)}"><span class="nz">${esc(nx.zeit)}</span><span class="nd"><b>${esc(na.kunde.name1)}</b><span>${esc(na.kunde.str)}, ${esc(na.kunde.ort)}</span><span>${esc(geraetTxt(na))}</span></span></button>`:""}
   ${offen.length?`<div class="sekt"><span>Tour · ${offen.length} offen</span>${erledigt?`<span>${erledigt} erledigt</span>`:""}</div>
   <div class="liste">${offen.map(j=>zeileHeute(j,st(j.id))).join("")}</div>`:`<p class="empty">Alle Einsätze für heute erledigt. Feierabend in Sicht.</p>`}
+  ${ekCard()}
   ${poolCard()}
   ${isDesk()?"":`<button type="button" class="btn sec" data-tab="scan">${I.scan.replace('<svg','<svg width="20" height="20"')} Anlage per QR scannen</button>`}
  </div>`;
@@ -1451,6 +1452,99 @@ function poolStat(p){const pl=poolPlan(p),t=Math.round((new Date(p.due+"T12:00")
  if(t<0)return{k:"over",c:"cr",l:`überfällig seit ${-t} Tagen`,t};
  if(t<=60)return{k:"due",c:"wa",l:`fällig in ${t} Tagen`,t};
  return{k:"later",c:"",l:`fällig ${fmt(p.due+"T12:00")}`,t}}
+/* ---------- Lieferungen und Rechnungen ----------
+   Lieferung: Das Büro bestellt, der Lieferant bestätigt, danach quittiert der Empfänger hier das Paket.
+   Rechnung:  Das Büro weist eine Eingangsrechnung zu, hier wird nur „sachlich richtig“ bestätigt oder eine Rückfrage gestellt.
+   Die Rechnungen kommen über /api/einkauf/meins, weil Monteure die Sammlung selbst nicht lesen dürfen. */
+const EK={rechnungen:null,fehler:null,laedt:false};
+const ekEur=x=>(Math.round(x*100)/100).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' \u20ac';
+const ekZeit=t=>t?new Date(t).toLocaleDateString('de-DE'):'';
+const ekZahl=x=>{const n=parseFloat(String(x==null?0:x).replace(/\s/g,"").replace(",","."));return isFinite(n)?n:0};
+const LIEFERUNGEN=()=>NF.liste("bestellungen").filter(o=>o&&o.nr&&["bestaetigt","teil"].includes(o.status)&&String(o.tech||"")===TECH.id)
+ .sort((a,b)=>String(a.termin||"9999").localeCompare(String(b.termin||"9999")));
+const EKRECH=()=>(EK.rechnungen||[]).filter(r=>r&&r.nr);
+async function ekLaden(){if(EK.laedt)return;EK.laedt=true;
+ try{const d=await NF.api("/api/einkauf/meins");EK.rechnungen=d.rechnungen||[];EK.fehler=null}
+ catch(e){EK.fehler=e.message;if(!EK.rechnungen)EK.rechnungen=[]}
+ EK.laedt=false;if(["heute","lieferung","rechnung"].includes(S.view))render()}
+const ekZuText={auftrag:"Auftrag",anlage:"Anlage",vertrag:"Wartungsvertrag",fahrzeug:"Fahrzeug",kosten:"Kostenstelle"};
+/** Kachel auf „Heute“ – nur wenn es wirklich etwas zu tun gibt */
+function ekCard(){const L=LIEFERUNGEN(),R2=EKRECH().filter(r=>!r.sachlich);if(!L.length&&!R2.length)return"";
+ return`<div class="sekt"><span>Einkauf</span></div><div class="liste">
+ ${L.map(o=>{const l=o.lieferant||{},teil=o.status==="teil";
+  return`<button type="button" class="zk" data-eklief="${esc(o.nr)}"><span class="zi">${I.senden}</span>
+   <span class="zm"><b>${esc(l.name||"Lieferung")}</b><small>${esc(o.nr)} · ${(o.positionen||[]).length} Position(en)${o.lieferort?" · "+esc(o.lieferort):""}</small>
+   <small class="zs ${teil?"or":"ok"}">${teil?"Fehlmenge gemeldet – bitte nachtragen":"Paket quittieren, wenn es da ist"}</small></span>
+   <span class="zt"><b>${o.termin?fmt(o.termin):"–"}</b><small>Termin</small></span></button>`}).join("")}
+ ${R2.map(r=>`<button type="button" class="zk" data-ekre="${esc(r.nr)}"><span class="zi">${I.pdf}</span>
+   <span class="zm"><b>${esc(r.lieferant||"Rechnung")}</b><small>${esc(r.nr)}${r.reNr?" · "+esc(r.reNr):""}${r.bestellung?" · zu "+esc(r.bestellung):""}</small>
+   <small class="zs or">${r.rueckfrage?"Rückfrage offen":"Stimmt das, was geliefert wurde?"}</small></span>
+   <span class="zt"><b>${ekEur(ekZahl(r.brutto))}</b><small>${r.bis?"bis "+fmt(r.bis):"brutto"}</small></span></button>`).join("")}
+ </div>`}
+
+function vLieferung(){const o=S.ekLief&&NF.get("bestellungen",S.ekLief);if(!o){go("heute");return}
+ const l=o.lieferant||{},P=o.positionen||[],we=o.wareneingang||{},da=we.positionen||{},st=S.ekWe&&S.ekWe.nr===o.nr?S.ekWe:(S.ekWe={nr:o.nr,mengen:{},hinweis:"",fotos:[],schein:null,alles:true});
+ P.forEach((p,i)=>{if(st.mengen[i]==null)st.mengen[i]=we.am||we.name?ekZahl(da[i]):ekZahl(p.menge)});
+ const voll=P.every((p,i)=>ekZahl(st.mengen[i])+0.0001>=ekZahl(p.menge));
+ header("Lieferung quittieren","heute");
+ main.innerHTML=`<div class="pad">
+  <div class="panel" style="gap:6px"><span class="hint">Bestellung</span><b>${esc(o.nr)} · ${esc(l.name||"")}</b>
+   <span class="hint">${o.termin?"Angekündigt für "+fmt(o.termin):"Kein Termin genannt"}${o.lieferort?" · "+esc(o.lieferort):""}</span>
+   ${(o.bestaetigung||{}).hinweis?`<span class="hint">Hinweis des Lieferanten: ${esc(o.bestaetigung.hinweis)}</span>`:""}</div>
+  <div class="panel"><h4>Ist alles da?</h4>
+   <div class="seg" role="group"><button type="button" data-ekalles="1" aria-pressed="${st.alles}">Ja, alles komplett</button><button type="button" data-ekalles="0" aria-pressed="${!st.alles}">Nein, es fehlt etwas</button></div>
+   ${st.alles?`<p class="hint" style="margin:0">Damit bestätigst du, dass alle ${P.length} Position(en) vollständig und unbeschädigt angekommen sind.</p>`:""}</div>
+  <div class="panel"><h4>Positionen</h4>
+   ${P.map((p,i)=>`<div class="check" style="justify-content:space-between;align-items:center">
+    <span style="min-width:0"><b>${esc(p.bez||"Position "+(i+1))}</b><br><span class="hint">${p.nr?esc(p.nr)+" · ":""}bestellt ${de(ekZahl(p.menge),ekZahl(p.menge)%1?2:0)} ${esc(p.einheit||"Stk.")}</span></span>
+    ${st.alles?`<span class="chip ok">komplett</span>`:`<span class="unit"><input type="text" inputmode="decimal" class="num" data-ekm="${i}" value="${de(ekZahl(st.mengen[i]),ekZahl(st.mengen[i])%1?2:0)}" aria-label="Gelieferte Menge ${esc(p.bez||"")}"><em>${esc(p.einheit||"Stk.")}</em></span>`}</div>`).join("")||'<p class="hint">Keine Position hinterlegt.</p>'}</div>
+  <div class="panel"><h4>Lieferschein und Fotos</h4>
+   <label class="btn sec" for="ekSchein">${st.schein?"✓ Lieferschein fotografiert":"Lieferschein fotografieren"}</label><input id="ekSchein" type="file" accept="image/*,application/pdf" hidden>
+   <label class="btn sec" for="ekFoto">${st.fotos.length?"✓ "+st.fotos.length+" Foto(s) angehängt":"Schaden oder Paket fotografieren"}</label><input id="ekFoto" type="file" accept="image/*" multiple hidden>
+   <label class="f"><span>Hinweis fürs Büro${st.alles?" (freiwillig)":""}</span><textarea data-ekhin="1" placeholder="${st.alles?"z. B. Karton leicht gedrückt, Ware in Ordnung":"Was fehlt oder was ist beschädigt?"}">${esc(st.hinweis)}</textarea></label></div>
+  ${we.name?`<p class="hint">Schon quittiert von ${esc(we.name)} am ${ekZeit(we.zeit)}. Ein neuer Eintrag ersetzt den alten.</p>`:""}
+ </div>`;
+ foot.innerHTML=`<div class="foot"><button class="btn sec" type="button" data-back="heute" style="flex:0 0 32%">Später</button>
+  <button class="btn" type="button" id="ekSave">${st.alles||voll?"Vollständig angekommen":"Fehlmenge melden"}</button></div>`;
+}
+async function ekQuittieren(){const o=NF.get("bestellungen",S.ekLief),st=S.ekWe;if(!o||!st)return;
+ const P=o.positionen||[],mengen={};
+ P.forEach((p,i)=>{mengen[i]=st.alles?ekZahl(p.menge):ekZahl(st.mengen[i])});
+ if(!st.alles&&!String(st.hinweis||"").trim()&&P.some((p,i)=>mengen[i]+0.0001<ekZahl(p.menge))){toast("Bitte kurz schreiben, was fehlt");return}
+ const b=$("#ekSave");if(b)b.disabled=true;
+ try{const d=await NF.api(`/api/bestellungen/${encodeURIComponent(o.nr)}/wareneingang`,{method:"POST",body:{positionen:mengen,hinweis:st.hinweis||"",lieferschein:st.schein,fotos:st.fotos}});
+  const z=NF.store.bestellungen&&NF.store.bestellungen[o.nr];if(z)z.daten=Object.assign({},d);
+  NF.abholen();S.ekWe=null;toast(d.status==="geliefert"?"Danke, Lieferung ist quittiert":"Fehlmenge ist beim Büro gemeldet");go("heute")}
+ catch(e){toast(e.message);if(b)b.disabled=false}}
+
+function vRechnung(){const r=EKRECH().find(x=>x.nr===S.ekRe);
+ if(!r){if(EK.rechnungen===null){header("Rechnung prüfen","heute");main.innerHTML='<div class="pad"><p class="hint">wird geladen …</p></div>';foot.innerHTML="";ekLaden();return}go("heute");return}
+ const st=S.ekRf&&S.ekRf.nr===r.nr?S.ekRf:(S.ekRf={nr:r.nr,text:"",frage:false});
+ header("Rechnung prüfen","heute");
+ main.innerHTML=`<div class="pad">
+  <div class="panel" style="gap:6px"><span class="hint">Eingangsrechnung</span><b>${esc(r.lieferant||"")} · ${ekEur(ekZahl(r.brutto))} brutto</b>
+   <span class="hint">${esc(r.nr)}${r.reNr?" · Rechnung "+esc(r.reNr):""}${r.reDatum?" vom "+fmt(r.reDatum):""}${r.bestellung?" · zu Bestellung "+esc(r.bestellung):""}</span>
+   ${r.bis?`<span class="hint">Das Büro bittet um Antwort bis ${fmt(r.bis)}.</span>`:""}</div>
+  <p class="hint">Du prüfst nur, ob Leistung und Material so geliefert wurden, wie sie berechnet sind. Um Beträge, Konten und die Zahlung kümmert sich das Büro.</p>
+  ${r.datei?`<a class="btn sec" href="/api/dateien/${esc(r.datei)}" target="_blank" rel="noopener">Rechnung ansehen</a>`:""}
+  ${(r.positionen||[]).length?`<div class="panel"><h4>Berechnet</h4>${r.positionen.map(p=>`<div class="check" style="justify-content:space-between"><span style="min-width:0">${esc(p.bez||"")}</span><span class="hint">${p.menge!=null?de(ekZahl(p.menge),ekZahl(p.menge)%1?2:0)+" "+esc(p.einheit||""):""}</span></div>`).join("")}</div>`:""}
+  ${(r.kontierung||[]).length?`<div class="panel"><h4>Gehört zu</h4>${r.kontierung.map(z=>`<div class="check"><span>${esc(ekZuText[z.zu]||"")} ${esc(z.ref||"")}</span></div>`).join("")}</div>`:""}
+  ${r.rueckfrage?`<div class="alert">Deine Rückfrage vom ${ekZeit(r.rueckfrage.zeit)} ist beim Büro: ${esc(r.rueckfrage.text||"")}</div>`:""}
+  ${r.sachlich?`<div class="panel"><b>Schon bestätigt</b><span class="hint">${esc(r.sachlich.name||"")} · ${ekZeit(r.sachlich.zeit)}${r.sachlich.anmerkung?" · "+esc(r.sachlich.anmerkung):""}</span></div>`:
+  `<div class="panel"><h4>${st.frage?"Was stimmt nicht?":"Anmerkung (freiwillig)"}</h4>
+   <label class="f"><textarea data-ekrt="1" placeholder="${st.frage?"z. B. nur 2 von 3 Pumpen geliefert":"z. B. passt, Ware war am 12. da"}">${esc(st.text)}</textarea></label>
+   <button type="button" class="btn sec" data-ekfrage="${st.frage?"0":"1"}">${st.frage?"Doch alles in Ordnung":"Etwas stimmt nicht"}</button></div>`}
+ </div>`;
+ foot.innerHTML=r.sachlich?`<div class="foot"><button class="btn sec" type="button" data-back="heute">Zurück</button></div>`
+  :`<div class="foot">${st.frage?`<button class="btn" type="button" id="ekFrage">Rückfrage ans Büro</button>`
+   :`<button class="btn sec" type="button" data-back="heute" style="flex:0 0 32%">Später</button><button class="btn" type="button" id="ekOk">Passt so, sachlich richtig</button>`}</div>`;
+}
+async function ekRechnung(was){const r=EKRECH().find(x=>x.nr===S.ekRe),st=S.ekRf;if(!r||!st)return;
+ if(was==="rueckfrage"&&String(st.text||"").trim().length<4){toast("Bitte kurz schreiben, worum es geht");return}
+ const b=$("#ekOk")||$("#ekFrage");if(b)b.disabled=true;
+ try{await NF.api(`/api/eingangsrechnungen/${encodeURIComponent(r.nr)}/${was}`,{method:"POST",body:was==="sachlich"?{anmerkung:st.text||""}:{text:st.text||""}});
+  S.ekRf=null;EK.rechnungen=null;ekLaden();toast(was==="sachlich"?"Danke, das Büro übernimmt den Rest":"Rückfrage ist beim Büro");go("heute")}
+ catch(e){toast(e.message);if(b)b.disabled=false}}
 function poolCard(){const st=POOL.map(poolStat),ue=st.filter(x=>x.k==="over").length,f=st.filter(x=>x.k==="due").length,ok=st.filter(x=>x.k==="done"||x.k==="plan").length;
  return`<button type="button" class="poolcard" data-go="pool"><span class="pc-t"><b>Mein Wartungspool</b><span>${ok} von ${POOL.length} Anlagen erledigt oder geplant</span></span>
   <span class="chips">${ue?`<span class="chip cr">${ue} überfällig</span>`:""}${f?`<span class="chip wa">${f} fällig in 60 Tagen</span>`:""}${!ue&&!f?'<span class="chip ok">alles im Plan</span>':""}</span>
@@ -1634,7 +1728,7 @@ function render(){
  if(S.view==="anlage"&&!ANLAGEN[S.q])S.view="heute";
  if(S.view==="neu"&&!S.neu)S.view="scan";
  if(panelModus()){vAnlage();const m=main.innerHTML,f=foot.innerHTML;vHeute();dpanelZeigen(m,f)}
- else{dpanelWeg();({heute:vHeute,scan:vScan,anlage:vAnlage,einsatz:vEinsatz,fertig:vFertig,berichte:vBerichte,ich:vIch,suche:vSuche,neu:vNeu,pool:vPool,info:vInfo,intra:vInfo,fehl:vFehl,folge:vFolge}[S.view]||vHeute)()}
+ else{dpanelWeg();({heute:vHeute,scan:vScan,anlage:vAnlage,einsatz:vEinsatz,fertig:vFertig,berichte:vBerichte,ich:vIch,suche:vSuche,neu:vNeu,pool:vPool,info:vInfo,intra:vInfo,fehl:vFehl,folge:vFolge,lieferung:vLieferung,rechnung:vRechnung}[S.view]||vHeute)()}
  fotoVorschau();
 }
 
@@ -1645,6 +1739,9 @@ document.addEventListener("input",e=>{
  if(t.id==="msearch")matSearch(t.value);
  if(t.dataset.mv&&S.view==="einsatz"&&R()){const[sd,i,c]=t.dataset.mv.split("|");R().mess[sd].rows[+i][c]=t.value;save();mSum();refreshFoot();return}
  if(t.id==="iq"){S.intraQ=t.value;save();INFO.treffer=null;infoSuchen(t.value);const pos=t.selectionStart;render();const n2=$("#iq");if(n2){n2.focus();try{n2.setSelectionRange(pos,pos)}catch(e){}}}
+ if(t.dataset.ekm&&S.ekWe){S.ekWe.mengen[t.dataset.ekm]=t.value;save();return}
+ if(t.dataset.ekhin&&S.ekWe){S.ekWe.hinweis=t.value;save();return}
+ if(t.dataset.ekrt&&S.ekRf){S.ekRf.text=t.value;save();return}
  if(t.dataset.fat&&S.fa){S.fa[t.dataset.fat]=t.value;save()}
  if(t.dataset.fd&&S.fd){S.fd[t.dataset.fd]=t.value;save()}
  if(t.id==="fdsearch"){const q=t.value.trim().toLowerCase(),box=$("#fdres");box.innerHTML=q?KATALOG.filter(k=>(k.join(" ")).toLowerCase().includes(q)).slice(0,6).map(k=>`<button type="button" data-fdmat="${esc(k[0])}">+ ${esc(k[1])}</button>`).join(""):""}
@@ -1669,6 +1766,8 @@ document.addEventListener("change",e=>{
  if(t.dataset.nchk&&S.neu){S.neu[t.dataset.nchk]=t.checked;save()}
  if(t.id==="schemaNeu"&&S.neu&&t.files[0]){const nm=t.files[0].name;hochladen(t.files,ids=>{S.neu.schema=ids[0];S.neu.schemaName=nm;save();render();toast("Anlagenschema angehängt")})}
  if(t.id==="unterDatei"&&t.files[0]){unterlagenHinzu(t.files);return}
+ if(t.id==="ekSchein"&&S.ekWe&&t.files[0]){hochladen(t.files,ids=>{S.ekWe.schein=ids[0];save();render();toast("Lieferschein angehängt")});return}
+ if(t.id==="ekFoto"&&S.ekWe&&t.files[0]){hochladen(t.files,ids=>{S.ekWe.fotos=(S.ekWe.fotos||[]).concat(ids).slice(0,10);save();render();toast("Foto angehängt")});return}
  if(t.id==="schemaAnl"&&t.files[0]){const nv=ANLAGEN[S.q].nv;hochladen(t.files,ids=>{NF.setze("anlagen",nv,{schema:ids[0]});render();toast("Anlagenschema abgelegt")})}
  if(t.id==="tsFoto"&&S.neu&&t.files[0]){const fdat=t.files[0];hochladen(t.files,ids=>{S.neu.typenschild=ids[0];save();tsLesen(fdat)})}
  if(t.id==="aufFoto"&&S.neu&&t.files[0]){const nn=t.files.length;hochladen(t.files,ids=>{S.neu.fotos=(S.neu.fotos||[]).concat(ids);save();render();toast(nn+" Foto(s) angehängt")})}
@@ -1682,7 +1781,7 @@ document.addEventListener("change",e=>{
  if(t.dataset.flag&&r){r[t.dataset.flag]=t.checked;save();if(t.dataset.flag==="nichtVorOrt"||t.dataset.flag==="papier")render();else refreshFoot()}
  if(t.dataset.kfz&&r){r.material[+t.dataset.kfz].kfz=t.checked;save()}
 });
-document.addEventListener("click",e=>{
+document.addEventListener("click",async e=>{
  const tr=e.target.closest("tr[data-nach]");if(tr){if(tr.dataset.nach>=isoD()){toast("Heute bitte oben stempeln");return}S.nachDatum=tr.dataset.nach;save();render();const np=$("#nachPanel");if(np&&np.scrollIntoView)np.scrollIntoView({block:"start",behavior:"smooth"});return}
  const t=e.target.closest("button,[data-q],[data-hwzu]");if(!t)return;const d=t.dataset,r=S.view==="einsatz"&&R();
 
@@ -1769,6 +1868,14 @@ document.addEventListener("click",e=>{
  if(d.back==="info"){RICHTUNG="zurueck";if(S.infoBeitrag)S.infoBeitrag=null;else if(S.infoPfad){const p=S.infoPfad.split("/");p.pop();S.infoPfad=p.length?p.join("/"):null}go("info");return}
  if(d.back){RICHTUNG="zurueck";if(d.back==="anlage"){go("anlage");return}go(d.back);return}
   if(d.job){const j=JOBS.find(x=>x.id===d.job);if(!isDesk())RICHTUNG="vor";go("anlage",{q:j.q,from:"heute"});return}
+ /* Einkauf: Lieferung quittieren, zugewiesene Rechnung prüfen */
+ if(d.eklief){RICHTUNG="vor";S.ekWe=null;go("lieferung",{ekLief:d.eklief});return}
+ if(d.ekre){RICHTUNG="vor";S.ekRf=null;go("rechnung",{ekRe:d.ekre});return}
+ if(d.ekalles&&S.ekWe){S.ekWe.alles=d.ekalles==="1";save();render();return}
+ if(d.ekfrage&&S.ekRf){S.ekRf.frage=d.ekfrage==="1";save();render();return}
+ if(t.id==="ekSave"){await ekQuittieren();return}
+ if(t.id==="ekOk"){await ekRechnung("sachlich");return}
+ if(t.id==="ekFrage"){await ekRechnung("rueckfrage");return}
  if(d.q&&t.classList.contains("sticker")){toast("Aufkleber erkannt: "+ANLAGEN[d.q].nv);go("anlage",{q:d.q,from:"scan"});return}
  if(t.id==="startE"){let j=JOBS.find(x=>x.q===S.q);if(!j){j=adhocJob(S.q,"Störung","Ungeplanter Einsatz / Notdienst")}if(!j)return;if(!S.reports[j.id])S.reports[j.id]=newReport(j);go("einsatz",{cur:j.id});return}
  if(d.resume){S.cur=d.resume;S.q=S.reports[d.resume].q;go("einsatz");return}
@@ -1829,15 +1936,19 @@ let belegDatei=null;
 (async()=>{
  main.innerHTML='<div class="lade">N-Flow lädt …</div>';
  let ich=null;
- try{ich=await NF.start({sammlungen:["kunden","anlagen","auftraege","berichte","abwesenheiten","belege","zeiten","artikel","kontakte","bestaetigungen","einstellungen","fahrzeuge"],kurz:true,nummern:["A","SB","NV","K"]})}
+ try{ich=await NF.start({sammlungen:["kunden","anlagen","auftraege","berichte","abwesenheiten","belege","zeiten","artikel","kontakte","bestaetigungen","einstellungen","fahrzeuge","bestellungen"],kurz:true,nummern:["A","SB","NV","K"]})}
  catch(e){main.innerHTML=`<div class="lade">${esc(e.message)}</div>`;return}
  if(!ich)return;
  RECHTE=ich.rechte||{};uiLaden();if(!S.reports)S.reports={};
  // Die App startet immer auf „Heute“, nie mitten in einer Ansicht. Angefangene Berichte bleiben als „In Arbeit“ erhalten.
  Object.assign(S,{view:"heute",tab:"heute",infoPfad:null,infoBeitrag:null});save();
  const h=location.hash.match(/a=([A-Za-z0-9]+)/);
- const sprung=()=>{if(location.hash==="#info"){history.replaceState(null,"",location.pathname);S.tab="info";S.infoPfad=null;S.infoBeitrag=null;S._infoGeladen=false;go("info")}};
- render();lastDk=isDesk();sprung();
+ const sprung=()=>{if(location.hash==="#info"){history.replaceState(null,"",location.pathname);S.tab="info";S.infoPfad=null;S.infoBeitrag=null;S._infoGeladen=false;go("info");return}
+  let m=/^#lieferung=(.+)$/.exec(location.hash);
+  if(m){history.replaceState(null,"",location.pathname);S.tab="heute";S.ekWe=null;go("lieferung",{ekLief:decodeURIComponent(m[1])});return}
+  m=/^#rechnung=(.+)$/.exec(location.hash);
+  if(m){history.replaceState(null,"",location.pathname);S.tab="heute";S.ekRf=null;go("rechnung",{ekRe:decodeURIComponent(m[1])});ekLaden()}};
+ render();lastDk=isDesk();sprung();ekLaden();
  if(h){history.replaceState(null,"",location.pathname);kennungOeffnen(h[1])}
  window.addEventListener("hashchange",()=>{const x=location.hash.match(/a=([A-Za-z0-9]+)/);if(x){history.replaceState(null,"",location.pathname);kennungOeffnen(x[1])}sprung()});
  setTimeout(()=>vorladen().catch(()=>{}),6000);

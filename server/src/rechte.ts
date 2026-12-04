@@ -12,6 +12,7 @@ export const RECHTE = {
   mitarbeiter: "Mitarbeiter verwalten",
   admin: "Administration, Datenbank, Updates",
   kalkulation: "Kalkulation und Angebote",
+  einkauf: "Bestellungen und Eingangsrechnungen",
 } as const;
 export type Recht = keyof typeof RECHTE;
 

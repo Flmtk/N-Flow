@@ -4,7 +4,7 @@ Einspielen: `cd /docker/n-flow-test && sh ops/update.sh`. Keine Migration. App-C
 
 **Richtpreis überschlagen**
 - [x] Unter Kalkulation › Anlagenaufnahme rechnet das Planungsfeld jetzt mit: Anlagentyp, Leistung, Geräteanzahl und Ort ergeben die Pauschale nach K-01, mit Stunden, Zone und Jahreswert. Für das Gespräch mit dem Kunden, bevor jemand hinfährt.
-- [x] Der Ort kommt aus dem gewählten Kunden und ist überschreibbar. Steht der Ort nicht in der Entfernungstabelle, sagt N-Flow es und rechnet sichtbar mit 30 km.
+- [x] Die Postleitzahl kommt aus dem gewählten Kunden und ist überschreibbar; N-Flow zeigt den dazugehörigen Ort zur Kontrolle. Unbekannte Postleitzahl: Hinweis statt stiller Annahme.
 - [x] Der Weg selbst bleibt wie besprochen: Aufnahme vor Ort, dann das Angebot. Der Richtpreis ist ausdrücklich unverbindlich.
 
 **K-01 nach Anlagentyp — wichtig**
@@ -13,12 +13,19 @@ Einspielen: `cd /docker/n-flow-test && sh ops/update.sh`. Keine Migration. App-C
 - [x] Die App erfasst die **Bauart** jetzt mit; bisher ging sie beim Speichern verloren. Bei Anlagen ohne Bauart rät N-Flow aus Energieart und Gerätebezeichnung und zeigt „geraten" an — in der Liste „Bereit für das Angebot" lässt sich der Typ je Anlage umstellen.
 - [x] Die Proben in den Einstellungen rechnen beide Blätter nach, damit eine falsche Zeit sofort auffällt.
 
-**Entfernungstabelle — betrifft auch Rechnungen**
+**Anreisezone an der Postleitzahl — betrifft auch Rechnungen**
+- [x] Die Zone hing am **Ortsnamen**, und die Suche verglich nur das erste Wort. „Bad Nauheim" landete auf Bad Orb: 7 km statt 58, Anreise Zone 1 mit 55 € statt Zone 3 mit 130 €. Dasselbe bei „Groß-Gerau" (Großkrotzenburg) und „Bad Soden am Taunus". Das lief in die Anfahrtspauschale auf echten Rechnungen.
+- [x] Jetzt entscheidet die **Postleitzahl**. `web/js/plz.js` enthält 1.190 Postleitzahl-Mittelpunkte im Umkreis von 150 km um Biebergemünd; alles darüber ist nach deiner Zonentabelle ohnehin Zone 3. Erzeugt mit `ops/plz-tabelle.js` aus OpenStreetMap-Daten (über suche-postleitzahl.org), neu erzeugbar.
+- [x] Geprüft gegen die 45 bisher handgepflegten Orte: größte Abweichung 4,6 km, und das sind Flächengemeinden, wo Ortsmitte und Postleitzahl-Schwerpunkt auseinanderliegen. Biebergemünd selbst jetzt 0 km statt 13.
+- [x] Der Ortsname bleibt als Rückfall für Datensätze ohne Postleitzahl, und ist dafür um 36 Orte ergänzt (westliches Rhein-Main, Taunus, Wetterau, Gießen, Fulda, Maintal). Fehlt beides, rechnet N-Flow mit 30 km und **sagt das auch**, statt es stillschweigend anzunehmen.
+- [x] Die Ortssuche selbst nimmt nur noch ganze Namen oder eindeutige Anfänge („Frankfurt" → „Frankfurt am Main"). Mehrdeutiges gilt als nicht gefunden — lieber kein Treffer als ein falscher.
+
+**Alte Fassung dieses Abschnitts (ersetzt)**
 - [x] Die Ortssuche verglich nur das **erste Wort**. „Bad Nauheim" landete auf Bad Orb: 7 km statt 58, Anreise Zone 1 mit 55 € statt Zone 3 mit 130 €. Dasselbe bei „Groß-Gerau" (Großkrotzenburg) und „Bad Soden am Taunus". Das lief in die Anfahrtspauschale auf echten Rechnungen.
 - [x] Jetzt zählt nur noch der ganze Name oder ein eindeutiger Anfang („Frankfurt" → „Frankfurt am Main"). Mehrdeutiges gilt als nicht gefunden — lieber kein Treffer als ein falscher.
 - [x] 36 Orte ergänzt: westliches Rhein-Main (Wiesbaden, Mainz, Flörsheim, Rüsselsheim, Hofheim, Groß-Gerau), Taunus, Wetterau, dazu Gießen, Fulda und das Maintal bis Gemünden. Eine Postleitzahl vor dem Ort wird abgeschnitten.
 
-**Zum Nachrechnen:** Flörsheim am Main liegt 85 km von Biebergemünd, also Zone 3 mit 130 €. Das K-01-Blatt vom 30.09. hat dort Zone 2 mit 85 € angesetzt. Mit der richtigen Zone kostet dieselbe Anlage 500 € statt 445 €.
+**Zum Nachrechnen:** Flörsheim (65439) liegt 85 km von Biebergemünd, also Zone 3 mit 130 €. Das K-01-Blatt vom 30.09. hat dort Zone 2 mit 85 € angesetzt. Mit der richtigen Zone kostet dieselbe Anlage 500 € statt 445 €.
 
 # N-Flow · Liste der Updates
 

@@ -6,7 +6,8 @@ Grundsatz: **eine Fahrt ist eine Fahrt.** Die Anreise gehört der Tour, nicht de
 
 **Angebot: Anreise je Objekt, nicht je Anlage**
 - [x] Ein Angebot aus der Aufnahme machte je Anlage eine Position, und jede trug die **volle** Anreisepauschale. Drei Kessel in einem Heizraum in Hanau: 293 € Anreise im Angebot, gefahren wird einmal für 98 €.
-- [x] Jetzt teilen Anlagen unter derselben Postleitzahl die Anfahrt, so wie es Formular K-01 mit „Anreise aufteilen auf Anlagen" vorsieht. Die Anreise bleibt bei 98 €, egal ob eine oder vier Anlagen. Zwei Objekte eines Kunden an verschiedenen Postleitzahlen bekommen weiter je eine eigene Fahrt.
+- [x] Jetzt teilen Anlagen unter derselben Postleitzahl die An- und Abfahrt, so wie es Formular K-01 mit „Anreise aufteilen auf Anlagen" vorsieht. Zwei Objekte eines Kunden an verschiedenen Postleitzahlen bekommen weiter je eine eigene Fahrt.
+- [x] **Mehr als ein Tag heißt mehr als eine Anfahrt.** Aus der Grundzeit aller Anlagen und der Fahrzeit rechnet N-Flow, wie viele Tage das Objekt braucht, und teilt entsprechend. Drei Thermen in Hanau: 6,2 h Arbeit, 1,1 h Fahrt, ein Tag, eine Anfahrt für 85 €. Vier Thermen: 8,3 h, zwei Tage, zwei Anfahrten. Dieselben drei Thermen in Flörsheim: 2,4 h Fahrzeit lassen nur 5,6 h Arbeit am Tag, also auch zwei Tage. Die Arbeitszeit je Tag steht unter Kalkulation › Einstellungen › Interne Kosten.
 - [x] Im Positionstext steht, dass die Anfahrt geteilt ist — der Kunde sieht, warum die zweite Anlage günstiger ist.
 - [x] Im Richtpreis gibt es dafür das Feld „Anlagen mit einer Anfahrt".
 

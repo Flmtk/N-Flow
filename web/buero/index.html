@@ -2259,7 +2259,7 @@ const KDEF={
   /* --- Sonstiges --- */
   {id:"so-beratung",sparte:"sonstiges",art:"beratung",bez:"Beratung und Begehung",text:"",einheit:"Std.",ep:120,std:1,material:[]},
   {id:"std",sparte:"sonstiges",art:"stoerung",bez:"Zusätzliche Leistungen nach Zeitaufwand",text:"",einheit:"Std.",ep:120,std:1,material:[]}],
- kmPersonal:1.10,kmFahrzeug:0.85,messTag:60,nacht:150,intStd:75,intKm:0.45,tempo:70,intNacht:110,intMess:25,margeMin:25,mwst:19,gueltig:30,ziel:14,
+ kmPersonal:1.10,kmFahrzeug:0.85,messTag:60,nacht:150,intStd:75,intKm:0.45,tempo:70,intNacht:110,intMess:25,margeMin:25,tagStd:8,mwst:19,gueltig:30,ziel:14,
  /* Praemie fuer vermittelte Wartungsvertraege: zaehlt in der internen Rechnung als Kosten. */
  praemieSatz:5,praemieMax:250,praemieMonate:24,laufzeit:24,
  bausteine:[
@@ -2458,7 +2458,7 @@ function kSet(){const P=KP(),dis=RECHTE.kalkulation?"":"disabled",F=(k,l,e,d=2)=
    <div class="row"><button type="button" class="btn sec sm" data-kcneu="1">+ Leistung</button></div>
    <p class="hint" style="margin:0">Das Material kommt aus dem Artikelstamm unter Einstellungen › Preise und Material. Preise und Nummern gelten immer in der dort hinterlegten Fassung; der Verkaufspreis entsteht aus dem EK plus dem Materialaufschlag (${de(S.cfg.preise.matAuf,0)} %).</p></div>
   <div class="panel"><h3>Nebenkosten</h3><div class="f3">${F("kmPersonal","Personal","€/km")}${F("kmFahrzeug","Fahrzeug","€/km")}${F("messTag","Messgerät","€/Tag")}${F("nacht","Übernachtung","€/Nacht")}</div></div>
-  <div class="panel"><h3>Interne Kosten</h3><div class="f3">${F("intStd","Stundensatz","€/Std.")}${F("intKm","Fahrzeug","€/km")}${F("tempo","Reisetempo","km/h",0)}${F("intNacht","Übernachtung","€/Nacht")}${F("intMess","Messgerät","€/Tag")}${F("margeMin","Mindestmarge","%",0)}</div></div>
+  <div class="panel"><h3>Interne Kosten</h3><div class="f3">${F("intStd","Stundensatz","€/Std.")}${F("intKm","Fahrzeug","€/km")}${F("tempo","Reisetempo","km/h",0)}${F("tagStd","Arbeitszeit je Tag","Std.",1)}${F("intNacht","Übernachtung","€/Nacht")}${F("intMess","Messgerät","€/Tag")}${F("margeMin","Mindestmarge","%",0)}</div></div>
   <div class="panel"><h3>Angebot</h3><div class="f3">${F("mwst","MwSt.","%",0)}${F("gueltig","Gültig","Tage",0)}${F("ziel","Zahlungsziel","Tage",0)}</div></div>
   <div class="panel"><h3>Prämie für Wartungsverträge</h3><div class="f3">${F("praemieSatz","Satz","% vom Jahreswert",0)}${F("praemieMax","Höchstbetrag","€",0)}${F("praemieMonate","Mindestlaufzeit","Monate",0)}${F("laufzeit","Laufzeit neuer Verträge","Monate",0)}</div>
    <p class="hint" style="margin:0">Der Monteur bekommt sie nach der ersten bezahlten Wartung. In der Kalkulation zählt sie als einmalige Kosten, damit die Marge den tatsächlichen Gewinn zeigt — und nicht einen, der die Prämie vergisst.</p></div>
@@ -2629,12 +2629,21 @@ function kAufPlanen(){const F=S.kauf,neu=F.art==="neu";let knr="";
 
 async function kAngebotAusAufnahme(knr,btn){const P=KP(),k=NF.get("kunden",knr)||{},anl=kAufBereit().filter(a=>a.knr===knr);if(!anl.length)return;
  let bs=P.bausteine;if(!bs.some(b=>b.id==="wv")){bs=[...bs,WV_BAUSTEIN];kSetSpeichere({bausteine:bs})}
- // Anlagen unter derselben Postleitzahl werden mit einer Anfahrt bedient
- const jePlz={};anl.forEach(x=>{const a=kAnl(x),k=String(a.plz||a.ort||"?");jePlz[k]=(jePlz[k]||0)+1});
- const pos=anl.map(x=>{const a=kAnl(x),tl=jePlz[String(a.plz||a.ort||"?")]||1,r=k01(a,tl);
+ /* Anlagen an derselben Postleitzahl werden an einem Tag bedient und teilen die An- und
+  * Abfahrt. Was an einem Tag nicht zu schaffen ist, braucht eine zweite Fahrt: aus der
+  * Grundzeit aller Anlagen und der Fahrzeit ergibt sich die Zahl der Tage, und damit der
+  * Teiler Anlagen je Anfahrt. Sechs Thermen an einem Ort sind zwei Tage, also zwei Anfahrten. */
+ const grp={};anl.forEach(x=>{const a=kAnl(x),k=String(a.plz||a.ort||"?");(grp[k]=grp[k]||[]).push(a)});
+ const teilerJe={};
+ for(const k of Object.keys(grp)){
+  const g=grp[k],std=g.reduce((s,a)=>s+k01(a).h,0),fz=2*entfVon(g[0]).km/(+P.tempo||70);
+  const nutzbar=Math.max(1,(+P.tagStd||8)-fz),tage=Math.max(1,Math.ceil(std/nutzbar));
+  teilerJe[k]=g.length/tage;
+ }
+ const pos=anl.map(x=>{const a=kAnl(x),k=String(a.plz||a.ort||"?"),tl=teilerJe[k]||1,r=k01(a,tl);
   return{typ:"k01",nv:a.nv,bez:`Wartungspauschale ${a.ger&&a.ger!=="–"?a.ger:"Heizungsanlage"}, ${de(+a.kw||0,0)} kW`,
    text:`Anlage ${a.nv}, ${kAdr(a)}\n${+a.zyk===24?"Wartung alle zwei Jahre":"Jährliche Wartung"} nach Herstellervorgaben einschließlich Anfahrt, Abgasmessung und Wartungsmaterial.`
-    +(r.teiler>1?`\nDie Anfahrt ist auf die ${r.teiler} Anlagen dieses Objekts aufgeteilt.`:""),
+    +(r.teiler>1?`\nDie An- und Abfahrt ist auf die ${grp[k].length} Anlagen dieses Objekts aufgeteilt${grp[k].length/r.teiler>1.01?` (${Math.round(grp[k].length/r.teiler)} Anfahrten)`:""}.`:""),
    menge:1,einheit:"Wartung",ep:r.p,std:Math.round(r.h*100)/100,km:entfVon(a).km,teiler:r.teiler,
    k01:{h:Math.round(r.h*100)/100,zone:r.zone,p:r.p,teiler:r.teiler}}});
  if(btn)btn.disabled=true;

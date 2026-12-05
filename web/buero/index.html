@@ -2160,22 +2160,83 @@ document.addEventListener("change",async e=>{const t=e.target,d=t.dataset||{};
 /* ---------- Kalkulation und Angebote (Geschäftsführung) ----------
  * Daten: Sammlung „angebote“ (Nummer ANG-JJJJ-NNNN vom Server), Einstellungen in einstellungen/kalkulation.
  * Status ändern nur die Routen /api/angebote/:id/… (Vier-Augen-Prinzip, PDF, SharePoint, Mail an rechnung@). */
+/* Sparten und Leistungsarten: jede Katalogposition traegt beides, die Oberflaeche filtert danach. */
+const SPARTEN=[["waermepumpe","Wärmepumpe"],["brenner","Brenner"],["heizsystem","Heizsystem"],["gas","Gas"],["sonstiges","Sonstiges"]];
+const ARTEN=[["inbetriebnahme","Inbetriebnahme"],["wartung","Wartung"],["stoerung","Störung"],["messung","Messung und Prüfung"],["umbau","Umbau und Montage"],["beratung","Beratung"]];
+const SPTEXT=k=>(SPARTEN.find(x=>x[0]===k)||["","–"])[1], ARTTEXT=k=>(ARTEN.find(x=>x[0]===k)||["","–"])[1];
+/* Zuschlaege wirken auf die internen Stunden, nicht auf den Angebotspreis. */
+const ZUSCHLAG=[["zugang","Zugänglichkeit",25],["alt","Altanlage, Zustand unbekannt",25],["zweit","Zweiter Monteur",100],["not","Notdienst",50],["we","Wochenende und Feiertag",100]];
 const KDEF={
  katalog:[
-  {id:"gdra1",bez:"1- und 2-schienige Schrankanlagen (MOP ≤ 16 bar)",text:"Der Preis versteht sich je Anlage des beschriebenen Anlagentyps und zzgl. Reisekosten.",einheit:"Anl.",ep:300,std:2.5},
-  {id:"gdra2",bez:"1- und 2-schienige Gebäudestationen (MOP ≤ 16 bar)",text:"Der Preis versteht sich je Anlage des beschriebenen Anlagentyps und zzgl. Reisekosten.",einheit:"Anl.",ep:375,std:3},
-  {id:"gdra3",bez:"3- und 4-schienige Gebäudestationen (MOP > 16 bar)",text:"Der Preis versteht sich je Anlage des beschriebenen Anlagentyps und zzgl. Reisekosten.",einheit:"Anl.",ep:900,std:7},
-  {id:"std",bez:"Zusätzliche Leistungen nach Zeitaufwand",text:"",einheit:"Std.",ep:120,std:1}],
+  /* --- Wärmepumpe --- */
+  {id:"wp-ibn-lw",sparte:"waermepumpe",art:"inbetriebnahme",bez:"Inbetriebnahme Luft/Wasser bis 12 kW",text:"Einregulierung, Heizkurve, Funktions- und Sicherheitsprüfung, Einweisung des Betreibers.",einheit:"Anl.",ep:480,std:4,material:[]},
+  {id:"wp-ibn-sw",sparte:"waermepumpe",art:"inbetriebnahme",bez:"Inbetriebnahme Sole/Wasser bis 17 kW",text:"Einregulierung, Soledruck und Frostschutz, Heizkurve, Funktions- und Sicherheitsprüfung, Einweisung.",einheit:"Anl.",ep:600,std:5,material:[]},
+  {id:"wp-wart-lw",sparte:"waermepumpe",art:"wartung",bez:"Wartung Wärmepumpe Luft/Wasser",text:"Verdampfer und Luftwege reinigen, Kondensatablauf, Drücke und Temperaturen, Sicherheitseinrichtungen, Protokoll.",einheit:"Anl.",ep:180,std:1.5,material:[]},
+  {id:"wp-wart-sw",sparte:"waermepumpe",art:"wartung",bez:"Wartung Wärmepumpe Sole/Wasser",text:"Soledruck und Frostschutz prüfen, Drücke und Temperaturen, Sicherheitseinrichtungen, Protokoll.",einheit:"Anl.",ep:180,std:1.5,material:[]},
+  {id:"wp-fgas",sparte:"waermepumpe",art:"messung",bez:"Dichtheitsprüfung nach F-Gase-Verordnung",text:"Prüfung durch zertifiziertes Personal, Eintrag ins Anlagenlogbuch.",einheit:"Anl.",ep:90,std:0.75,material:[]},
+  {id:"wp-abgleich",sparte:"waermepumpe",art:"umbau",bez:"Heizkurve einregulieren, hydraulischer Abgleich",text:"Abgleich der Heizkreise, Einstellung der Heizkurve, Dokumentation.",einheit:"Anl.",ep:240,std:2,material:[]},
+  {id:"wp-stoer",sparte:"waermepumpe",art:"stoerung",bez:"Störungssuche Wärmepumpe",text:"Abrechnung nach Zeitaufwand.",einheit:"Std.",ep:120,std:1,material:[]},
+  /* --- Brenner --- */
+  {id:"br-wart-gas",sparte:"brenner",art:"wartung",bez:"Wartung Gasgebläsebrenner bis 120 kW",text:"Brennerkopf und Mischeinrichtung reinigen, Zündelektroden, Gasarmatur, Einstellung und Abgasmessung.",einheit:"Anl.",ep:180,std:1.5,material:[]},
+  {id:"br-wart-oel",sparte:"brenner",art:"wartung",bez:"Wartung Ölgebläsebrenner bis 120 kW",text:"Düse und Elektroden erneuern, Ölfilter, Pumpendruck, Einstellung und Abgasmessung.",einheit:"Anl.",ep:240,std:2,material:[]},
+  {id:"br-wart-gross",sparte:"brenner",art:"wartung",bez:"Wartung Brenner 120 bis 400 kW",text:"Wartung nach Herstellervorgabe, Einstellung über den gesamten Lastbereich, Abgasmessung.",einheit:"Anl.",ep:360,std:3,material:[]},
+  {id:"br-duese",sparte:"brenner",art:"umbau",bez:"Düse und Elektroden wechseln",text:"",einheit:"Anl.",ep:60,std:0.5,material:[]},
+  {id:"br-messung",sparte:"brenner",art:"messung",bez:"Abgasmessung nach 1. BImSchV",text:"Messung des Abgasverlustes und des CO-Gehalts, Messprotokoll.",einheit:"Anl.",ep:60,std:0.5,material:[]},
+  {id:"br-ibn",sparte:"brenner",art:"inbetriebnahme",bez:"Inbetriebnahme und Einregulierung Brenner",text:"Einstellung über den Lastbereich, Sicherheitskette, Messprotokoll, Einweisung.",einheit:"Anl.",ep:300,std:2.5,material:[]},
+  {id:"br-stoer",sparte:"brenner",art:"stoerung",bez:"Störungsbehebung Brenner",text:"Abrechnung nach Zeitaufwand.",einheit:"Std.",ep:120,std:1,material:[]},
+  /* --- Heizsysteme --- */
+  {id:"hz-wart-wand",sparte:"heizsystem",art:"wartung",bez:"Wartung Gas-Brennwertgerät, wandhängend",text:"Brennkammer und Wärmetauscher reinigen, Siphon, Dichtungen, Einstellung und Abgasmessung.",einheit:"Anl.",ep:150,std:1.25,material:[]},
+  {id:"hz-wart-boden",sparte:"heizsystem",art:"wartung",bez:"Wartung Gas-Brennwertkessel, bodenstehend",text:"Wärmetauscher reinigen, Siphon und Kondensatführung, Einstellung und Abgasmessung.",einheit:"Anl.",ep:210,std:1.75,material:[]},
+  {id:"hz-wart-oel",sparte:"heizsystem",art:"wartung",bez:"Wartung Öl-Brennwertkessel",text:"Kessel reinigen, Brenner warten, Ölfilter, Einstellung und Abgasmessung.",einheit:"Anl.",ep:240,std:2,material:[]},
+  {id:"hz-wart-pellet",sparte:"heizsystem",art:"wartung",bez:"Wartung Pelletkessel",text:"Brennteller und Wärmetauscher reinigen, Asche entnehmen, Förderung prüfen, Einstellung.",einheit:"Anl.",ep:300,std:2.5,material:[]},
+  {id:"hz-fwst",sparte:"heizsystem",art:"wartung",bez:"Frischwasser- oder Trinkwasserstation",text:"Wärmetauscher und Regelung prüfen, Trinkwasserhygiene beachten.",einheit:"Anl.",ep:120,std:1,material:[]},
+  {id:"hz-ibn",sparte:"heizsystem",art:"inbetriebnahme",bez:"Inbetriebnahme Heizsystem",text:"Befüllen und Entlüften, Regelung einstellen, Sicherheitseinrichtungen, Einweisung.",einheit:"Anl.",ep:360,std:3,material:[]},
+  {id:"hz-spuelen",sparte:"heizsystem",art:"umbau",bez:"Anlage spülen und befüllen",text:"Abrechnung nach Zeitaufwand, Füllwasser nach Herstellervorgabe.",einheit:"Std.",ep:120,std:1,material:[]},
+  /* --- Gas (Netz, GDRA) --- */
+  {id:"gdra1",sparte:"gas",art:"wartung",bez:"1- und 2-schienige Schrankanlagen (MOP ≤ 16 bar)",text:"Der Preis versteht sich je Anlage des beschriebenen Anlagentyps und zzgl. Reisekosten.",einheit:"Anl.",ep:300,std:2.5,material:[]},
+  {id:"gdra2",sparte:"gas",art:"wartung",bez:"1- und 2-schienige Gebäudestationen (MOP ≤ 16 bar)",text:"Der Preis versteht sich je Anlage des beschriebenen Anlagentyps und zzgl. Reisekosten.",einheit:"Anl.",ep:375,std:3,material:[]},
+  {id:"gdra3",sparte:"gas",art:"wartung",bez:"3- und 4-schienige Gebäudestationen (MOP > 16 bar)",text:"Der Preis versteht sich je Anlage des beschriebenen Anlagentyps und zzgl. Reisekosten.",einheit:"Anl.",ep:900,std:7,material:[]},
+  /* --- Sonstiges --- */
+  {id:"so-beratung",sparte:"sonstiges",art:"beratung",bez:"Beratung und Begehung",text:"",einheit:"Std.",ep:120,std:1,material:[]},
+  {id:"std",sparte:"sonstiges",art:"stoerung",bez:"Zusätzliche Leistungen nach Zeitaufwand",text:"",einheit:"Std.",ep:120,std:1,material:[]}],
  kmPersonal:1.10,kmFahrzeug:0.85,messTag:60,nacht:150,intStd:75,intKm:0.45,tempo:70,intNacht:110,intMess:25,margeMin:25,mwst:19,gueltig:30,ziel:14,
+ /* Praemie fuer vermittelte Wartungsvertraege: zaehlt in der internen Rechnung als Kosten. */
+ praemieSatz:5,praemieMax:250,praemieMonate:24,laufzeit:24,
  bausteine:[
-  {id:"aufwand",titel:"Aufwandskalkulation",text:"Die Kalkulation des Zeitaufwandes beruht auf den uns zur Verfügung gestellten Unterlagen und Informationen. Sollten während der Auftragsabwicklung Abweichungen auftreten oder von uns festgestellt werden, behalten wir uns eine Preisanpassung bzw. die Berechnung von entstandenen Mehrkosten vor.",std:true},
-  {id:"zugang",titel:"Freier Zugang",text:"Der freie Zugang zu den Anlagen und den zu erfassenden Betriebsmitteln muss ungehindert und ohne Wartezeiten möglich sein. Uns entstehende Wartezeiten berechtigen uns zur Berechnung der entstandenen Kosten.",std:true},
-  {id:"personal",titel:"Auftragsabwicklung",text:"Zur Auftragsabwicklung wird ausschließlich eigenes Personal eingesetzt. Unsere Mitarbeiter sind als Sachkundige nach den DVGW-Arbeitsblättern G 491, G 459-2, G 492, G 280, G 498, G 499 und G 495 qualifiziert und beauftragt.",std:true},
-  {id:"zusatz",titel:"Zusätzliche Leistungen",text:"Leistungen, die über den beschriebenen Umfang hinausgehen, werden entsprechend dem Zeitaufwand zu unseren aktuellen Stundensätzen berechnet.",std:true},
-  {id:"zeiten",titel:"Liefer- und Ausführungszeiten",text:"Von uns genannte Liefer- und Ausführungszeiten im Angebotsstadium sind zum Zeitpunkt der Angebotserstellung ermittelt. Eine verbindliche Aussage kann erst zum Zeitpunkt der Auftragsvergabe vorgenommen werden.",std:true},
-  {id:"daten",titel:"Vertraulichkeit und Datenschutz",text:"Wir bestätigen die Einhaltung der geltenden Datenschutzbestimmungen.",std:true}]};
-KDEF.bausteine.push({id:"wv",titel:"Wartungsvertrag",text:"Die Wartungspauschale gilt je Anlage und Wartung und umfasst Arbeitszeit, Anfahrt, Abgasmessung und das übliche Wartungsmaterial. Ersatzteile und Arbeiten, die über die Wartung hinausgehen, berechnen wir nach Aufwand zu unseren aktuellen Sätzen. Der Vertrag läuft ein Jahr und verlängert sich jeweils um ein weiteres Jahr, wenn er nicht drei Monate vor Ablauf gekündigt wird. Die Termine stimmen wir rechtzeitig mit Ihnen ab.",std:false});
-function KP(){const g=NF.get("einstellungen","kalkulation")||{};return Object.assign({},KDEF,g,{katalog:Array.isArray(g.katalog)?g.katalog:KDEF.katalog,bausteine:Array.isArray(g.bausteine)?g.bausteine:KDEF.bausteine})}
+  {id:"aufwand",sparte:"",titel:"Aufwandskalkulation",text:"Die Kalkulation des Zeitaufwandes beruht auf den uns zur Verfügung gestellten Unterlagen und Informationen. Sollten während der Auftragsabwicklung Abweichungen auftreten oder von uns festgestellt werden, behalten wir uns eine Preisanpassung bzw. die Berechnung von entstandenen Mehrkosten vor.",std:true},
+  {id:"zugang",sparte:"",titel:"Freier Zugang",text:"Der freie Zugang zu den Anlagen und den zu erfassenden Betriebsmitteln muss ungehindert und ohne Wartezeiten möglich sein. Uns entstehende Wartezeiten berechtigen uns zur Berechnung der entstandenen Kosten.",std:true},
+  {id:"personal",sparte:"gas",titel:"Auftragsabwicklung",text:"Zur Auftragsabwicklung wird ausschließlich eigenes Personal eingesetzt. Unsere Mitarbeiter sind als Sachkundige nach den DVGW-Arbeitsblättern G 491, G 459-2, G 492, G 280, G 498, G 499 und G 495 qualifiziert und beauftragt.",std:true},
+  {id:"zusatz",sparte:"",titel:"Zusätzliche Leistungen",text:"Leistungen, die über den beschriebenen Umfang hinausgehen, werden entsprechend dem Zeitaufwand zu unseren aktuellen Stundensätzen berechnet.",std:true},
+  {id:"zeiten",sparte:"",titel:"Liefer- und Ausführungszeiten",text:"Von uns genannte Liefer- und Ausführungszeiten im Angebotsstadium sind zum Zeitpunkt der Angebotserstellung ermittelt. Eine verbindliche Aussage kann erst zum Zeitpunkt der Auftragsvergabe vorgenommen werden.",std:true},
+  {id:"daten",sparte:"",titel:"Vertraulichkeit und Datenschutz",text:"Wir bestätigen die Einhaltung der geltenden Datenschutzbestimmungen.",std:true},
+  {id:"wp-fgase",sparte:"waermepumpe",titel:"Kältemittel und Dichtheitsprüfung",text:"Arbeiten am Kältekreis führt ausschließlich zertifiziertes Personal nach der F-Gase-Verordnung aus. Die wiederkehrende Dichtheitsprüfung richtet sich nach dem CO₂-Äquivalent der Füllmenge und wird im Anlagenlogbuch dokumentiert.",std:false},
+  {id:"wp-strom",sparte:"waermepumpe",titel:"Elektroanschluss und Aufstellort",text:"Der elektrische Anschluss einschließlich Zählerkonzept und Sperrzeiten ist bauseits bereitzustellen. Für den Aufstellort gelten die Angaben des Herstellers zu Schallschutz, Abständen und Kondensatableitung.",std:false},
+  {id:"br-bimsch",sparte:"brenner",titel:"Abgasmessung und Grenzwerte",text:"Die Einstellung erfolgt nach Herstellervorgabe unter Einhaltung der Grenzwerte der 1. BImSchV. Das Messprotokoll ist Bestandteil unserer Leistung. Für Ersatzteile verwenden wir ausschließlich vom Hersteller freigegebene Teile.",std:false},
+  {id:"hz-geg",sparte:"heizsystem",titel:"Hydraulischer Abgleich und Trinkwasser",text:"Ein hydraulischer Abgleich nach den Anforderungen des Gebäudeenergiegesetzes ist nicht Bestandteil dieses Angebots, sofern nicht gesondert ausgewiesen. Bei Arbeiten an trinkwasserführenden Teilen beachten wir die Anforderungen der Trinkwasserhygiene.",std:false},
+  {id:"wv",sparte:"",titel:"Wartungsvertrag",text:"Die Wartungspauschale gilt je Anlage und Wartung und umfasst Arbeitszeit, Anfahrt, Abgasmessung und das übliche Wartungsmaterial. Ersatzteile und Arbeiten, die über die Wartung hinausgehen, berechnen wir nach Aufwand zu unseren aktuellen Sätzen. Der Vertrag läuft zwei Jahre und verlängert sich jeweils um ein weiteres Jahr, wenn er nicht drei Monate vor Ablauf gekündigt wird. Die Termine stimmen wir rechtzeitig mit Ihnen ab.",std:false}]};
+function KP(){const g=NF.get("einstellungen","kalkulation")||{};
+ const P=Object.assign({},KDEF,g,{katalog:Array.isArray(g.katalog)?g.katalog:KDEF.katalog,bausteine:Array.isArray(g.bausteine)?g.bausteine:KDEF.bausteine});
+ // Positionen aus aelteren Staenden kennen Sparte und Art noch nicht
+ P.katalog=P.katalog.map(c=>Object.assign({sparte:"gas",art:"wartung",material:[]},c));
+ P.bausteine=P.bausteine.map(b=>Object.assign({sparte:""},b));
+ return P}
+/** Material einer Katalogposition, Preise aus dem Artikelstamm. */
+function kMaterial(liste){const aus=(liste||[]).map(m=>{const pr=matPreis(m.nr),me=+m.menge||1;
+  const a=S.mat.find(x=>x.nr===m.nr)||{};
+  return{nr:m.nr,bez:a.bez||m.bez||"",menge:me,ek:pr.ek,vk:pr.vk,da:pr.da,sumEK:Math.round(pr.ek*me*100)/100,sumVK:Math.round(pr.vk*me*100)/100}});
+ return{zeilen:aus,ek:Math.round(aus.reduce((s,x)=>s+x.sumEK,0)*100)/100,vk:Math.round(aus.reduce((s,x)=>s+x.sumVK,0)*100)/100,fehlt:aus.filter(x=>!x.da).length}}
+/** Zuschlaege einer Position: Faktor auf die internen Stunden. */
+const kZuschlagFaktor=p=>1+ZUSCHLAG.filter(z=>(p.zuschlaege||[]).includes(z[0])).reduce((s,z)=>s+z[2],0)/100;
+/** Praemie je Wartungsvertrag: Satz vom Netto-Jahreswert, gedeckelt, erst ab Mindestlaufzeit. */
+function kPraemie(a,P){P=P||KP();
+ const monate=+a.laufzeit||P.laufzeit||24;
+ const pos=(a.positionen||[]).filter(p=>p.typ==="k01");
+ if(!pos.length||monate<(+P.praemieMonate||24))return{betrag:0,monate,zeilen:[],grund:pos.length?`Laufzeit ${monate} Monate liegt unter ${P.praemieMonate} Monaten`:""};
+ const zeilen=pos.map(p=>{const an=S.anl.find(x=>x.nv===p.nv)||{},zyk=+an.zyk||12,proJahr=12/(zyk||12);
+   const jahr=Math.round((+p.ep||0)*(+p.menge||1)*proJahr*100)/100;
+   const roh=Math.round(jahr*(+P.praemieSatz||0))/100;
+   return{nv:p.nv||"–",jahr,betrag:Math.min(roh,+P.praemieMax||0)}});
+ return{betrag:Math.round(zeilen.reduce((s,z)=>s+z.betrag,0)*100)/100,monate,zeilen,grund:""}}
 const KST={entwurf:["","Entwurf"],pruef:["wa","Zur Freigabe"],frei:["ok","Freigegeben"],vers:["or","Versendet"],angenommen:["ok","Angenommen"],abgelehnt:["cr","Abgelehnt"]};
 const kChip=s=>{const x=KST[s]||KST.entwurf;return`<span class="chip ${x[0]}">${x[1]}</span>`};
 const ANGS=()=>NF.liste("angebote").filter(a=>a&&a.nr).sort((a,b)=>String(b.nr).localeCompare(String(a.nr)));
@@ -2186,9 +2247,17 @@ function kRechnen(a,P){P=P||KP();const pos=a.positionen||[],nb=a.neben||[],g=k=>
  const leist=pos.reduce((s,p)=>s+(+p.menge||0)*(+p.ep||0),0),nebenSum=nb.reduce((s,n)=>s+(+n.menge||0)*(+n.ep||0),0);
  const rb=a.rabatt||{},rw=Math.max(0,+rb.wert||0),rab=Math.round((rb.art==="eur"?Math.min(rw,leist):leist*Math.min(rw,100)/100)*100)/100,netto=leist-rab+nebenSum;
  const fk=pos.filter(p=>p.typ==="k01").reduce((s,p)=>s+2*(+p.km||0)*(+p.menge||0),0),kmG=g("km")+fk;
- const mw=+(a.mwst??P.mwst),mwst=netto*mw/100,std=pos.reduce((s,p)=>s+(+p.menge||0)*(+p.std||0),0),fahrt=kmG/(+P.tempo||1);
+ const mw=+(a.mwst??P.mwst),mwst=netto*mw/100,std=pos.reduce((s,p)=>s+(+p.menge||0)*(+p.std||0)*kZuschlagFaktor(p),0),fahrt=kmG/(+P.tempo||1);
+ const matEK=pos.reduce((s,p)=>s+(+p.matEK||0)*(+p.menge||0),0);
+ const pr=kPraemie(a,P);
  const kosten=[["Arbeitszeit",std*P.intStd],["Fahrzeit",fahrt*P.intStd],["Fahrzeug",kmG*P.intKm],["Messgerät",g("tage")*P.intMess],["Übernachtung",g("naechte")*P.intNacht]];
- const ks=kosten.reduce((s,k)=>s+k[1],0),db=netto-ks;return{leist,rab,rabTxt:rab>0?(rb.art==="eur"?"Rabatt auf Leistungen":`Rabatt ${de(rw,rw%1?1:0)} % auf Leistungen`):"",nebenSum,netto,mw,mwst,brutto:netto+mwst,kosten,db,marge:netto?db/netto*100:0}}
+ if(matEK>0)kosten.push(["Material zum EK",matEK]);
+ if(pr.betrag>0)kosten.push(["Prämie Monteur (einmalig)",pr.betrag]);
+ const ks=kosten.reduce((s,k)=>s+k[1],0),db=netto-ks;
+ // Ohne die einmalige Praemie: so sieht es ab dem zweiten Vertragsjahr aus
+ const dbFolge=db+pr.betrag;
+ return{leist,rab,rabTxt:rab>0?(rb.art==="eur"?"Rabatt auf Leistungen":`Rabatt ${de(rw,rw%1?1:0)} % auf Leistungen`):"",nebenSum,netto,mw,mwst,brutto:netto+mwst,kosten,db,marge:netto?db/netto*100:0,
+  matEK,praemie:pr,dbFolge,margeFolge:netto?dbFolge/netto*100:0,std}}
 /* Was vor dem Einreichen fehlt */
 function kFehlt(a){const k=a.kunde||{},pos=a.positionen||[],f=[];
  if(!String(k.name||"").trim())f.push("Auftraggeber");if(!String(k.anschrift||"").trim())f.push("Anschrift");if(!String(a.betreff||"").trim()||a.betreff==="Neues Angebot")f.push("Betreff");
@@ -2229,6 +2298,8 @@ function kAngebot(a){const P=KP(),dis=a.status!=="entwurf"?"disabled":"",k=a.kun
    <td style="text-align:right;white-space:nowrap"><b id="kz-${i}">${eur((+p.menge||0)*(+p.ep||0))}</b></td>
    <td>${dis?"":`<button type="button" class="kx" data-kdel="${i}" aria-label="Position entfernen">${I.x}</button>`}</td></tr>
   <tr class="ktext"><td></td><td colspan="5"><textarea class="kta" rows="${Math.min(6,Math.max(1,String(p.text||"").split("\n").length))}" data-kp="${i}|text" placeholder="Freitext zur Position" ${dis}>${esc(p.text||"")}</textarea>${p.typ==="k01"&&p.k01?`<small class="kk01">K-01 · ${de(p.k01.h,2)} h · Zone ${p.k01.zone} · ${eur(p.k01.p)}${Math.abs((+p.ep||0)-p.k01.p)>0.005?` · <b>Preis angepasst</b>`:""}</small>`:""}
+   ${p.typ==="leistung"?`<small class="kk01">${esc(SPTEXT(p.sparte))} · ${esc(ARTTEXT(p.art))} · ${de((+p.std||0)*kZuschlagFaktor(p),2)} Std. intern${+p.matEK>0?` · Material ${eur(+p.matEK)} EK / ${eur(+p.matVK||0)} VK`:""}</small>
+    ${dis?((p.zuschlaege||[]).length?`<small class="kk01">Zuschläge: ${esc((p.zuschlaege||[]).map(z=>(ZUSCHLAG.find(x=>x[0]===z)||["","?"])[1]).join(", "))}</small>`:""):`<div class="row" style="gap:10px;flex-wrap:wrap;margin-top:4px">${ZUSCHLAG.map(([id,bez,pz])=>`<label class="sk" style="font-size:12.5px"><input type="checkbox" data-kzus="${i}|${id}" ${(p.zuschlaege||[]).includes(id)?"checked":""}>${esc(bez)} +${pz} %</label>`).join("")}</div>`}`:""}
    ${p.typ==="frei"?`<label class="kstd">Zeit intern <input class="knum" inputmode="decimal" data-kp="${i}|std" value="${de(p.std||0,1)}" ${dis}> Std. je Einheit</label>`:""}</td></tr>`;
  const nbZeile=(n,i)=>`<tr class="kpos"><td>${pos.length+i+1}</td><td><b>${esc(n.bez)}</b> <span class="kst">*</span></td>
    <td style="text-align:right;white-space:nowrap"><input class="knum" inputmode="decimal" data-kn="${i}|menge" value="${de(n.menge||0,0)}" ${dis} aria-label="${esc(n.bez)} Menge"> <span class="kein0">${esc(n.einheit)}</span></td>
@@ -2263,10 +2334,17 @@ function kAngebot(a){const P=KP(),dis=a.status!=="entwurf"?"disabled":"",k=a.kun
 
   <div class="panel"><h3>Positionen</h3><div style="overflow-x:auto"><table class="tb ktab"><thead><tr><th>Pos.</th><th>Bezeichnung</th><th style="text-align:right">Menge</th><th style="text-align:right">E-Preis</th><th style="text-align:right">Gesamt</th><th></th></tr></thead>
    <tbody>${pos.map(posZeile).join("")}${nb.map(nbZeile).join("")}</tbody></table></div>
-   ${dis?"":`<div class="row" style="gap:8px;flex-wrap:wrap">${P.katalog.map(c=>`<button type="button" class="btn sec sm" data-kplus="${esc(c.id)}">+ ${esc(c.bez)}</button>`).join("")}<button type="button" class="btn sec sm" data-kplus="__frei">+ Freie Position</button></div>`}
+   ${dis?"":`<div class="seg" role="group" style="flex-wrap:wrap;margin-bottom:6px">${[["","Alle"],...SPARTEN].map(([k,l])=>`<button type="button" data-ksparte="${k}" aria-pressed="${(S.kSparte||"")===k}">${esc(l)}</button>`).join("")}</div>
+   <div class="row" style="gap:8px;flex-wrap:wrap">${P.katalog.filter(c=>!S.kSparte||c.sparte===S.kSparte).map(c=>{const m=kMaterial(c.material);
+    return `<button type="button" class="btn sec sm" data-kplus="${esc(c.id)}" title="${esc(ARTTEXT(c.art)+" · "+de(c.std,2)+" Std."+(m.zeilen.length?" · Material "+eur(m.vk):""))}">+ ${esc(c.bez)}</button>`}).join("")||'<span class="hint">Für diese Sparte ist noch nichts im Katalog.</span>'}<button type="button" class="btn sec sm" data-kplus="__frei">+ Freie Position</button></div>`}
    <p style="margin:0;font-size:12.5px;color:var(--muted)"><span class="kst">*</span> geschätzter Wert, wird nach tatsächlichem Aufwand abgerechnet.</p></div>
 
-  <div class="panel"><h3>Rahmenbedingungen</h3><div class="krb">${P.bausteine.map(b=>`<label><input type="checkbox" data-krb="${esc(b.id)}" ${(a.rb||[]).includes(b.id)?"checked":""} ${dis}><span><b>${esc(b.titel)}</b><small>${esc(b.text)}</small></span></label>`).join("")}</div></div>
+  <div class="panel"><h3>Rahmenbedingungen</h3>
+   <p class="hint" style="margin:0">Vorgeschlagen werden die allgemeinen Texte und die zu den Sparten im Angebot. Mit „Alle anzeigen" kommst du an die übrigen.</p>
+   <div class="krb">${(()=>{const sp=new Set((a.positionen||[]).map(x=>x.sparte).filter(Boolean));
+    const zeig=P.bausteine.filter(b=>S.kAlleRb||!b.sparte||sp.has(b.sparte)||(a.rb||[]).includes(b.id));
+    return zeig.map(b=>`<label><input type="checkbox" data-krb="${esc(b.id)}" ${(a.rb||[]).includes(b.id)?"checked":""} ${dis}><span><b>${esc(b.titel)}${b.sparte?` <span class="chip">${esc(SPTEXT(b.sparte))}</span>`:""}</b><small>${esc(b.text)}</small></span></label>`).join("")})()}</div>
+   <button type="button" class="btn ghost sm" data-krball="1">${S.kAlleRb?"Nur passende anzeigen":"Alle anzeigen"}</button></div>
  </div>
  <div class="kr">
   <div class="panel"><h3>Summe</h3><div class="ksum"><div><span>Leistungen</span><span id="ks-l">${eur(r.leist)}</span></div><div class="krab"><span>Rabatt</span><span class="krabin"><input class="knum" inputmode="decimal" data-krab="wert" value="${(a.rabatt||{}).wert?de(+a.rabatt.wert,(+a.rabatt.wert)%1?2:0):""}" placeholder="0" ${dis} aria-label="Rabatt">
@@ -2275,7 +2353,11 @@ function kAngebot(a){const P=KP(),dis=a.status!=="entwurf"?"disabled":"",k=a.kun
    <div><span>Nebenkosten <span class="kst">*</span></span><span id="ks-n">${eur(r.nebenSum)}</span></div>
    <div class="kn"><span>Netto</span><b id="ks-net">${eur(r.netto)}</b></div><div><span>MwSt. ${de(r.mw,0)} %</span><span id="ks-mw">${eur(r.mwst)}</span></div><div class="kb"><span>Brutto</span><span id="ks-br">${eur(r.brutto)}</span></div></div></div>
   <div class="panel"><h3>Intern <span style="margin-left:auto;font-size:28px;font-weight:700;font-variant-numeric:tabular-nums" id="km">${de(r.marge,1)} %</span></h3>
-   <div class="kbal" id="kbal"><i></i><b style="left:${Math.max(0,Math.min(100,P.margeMin))}%"></b></div><div class="kint" id="kint"></div></div>
+   <div class="kbal" id="kbal"><i></i><b style="left:${Math.max(0,Math.min(100,P.margeMin))}%"></b></div><div class="kint" id="kint"></div>
+   <p class="hint" id="kprae" style="margin:0"></p></div>
+  ${(a.positionen||[]).some(p=>p.typ==="k01")?`<div class="panel"><h3>Vertragslaufzeit</h3>
+   <label class="f">Laufzeit in Monaten<input class="knum" inputmode="numeric" data-kf="laufzeit" value="${esc(a.laufzeit??P.laufzeit)}" ${dis}></label>
+   <p class="hint" style="margin:0">Ab ${P.praemieMonate} Monaten bekommt der Monteur die Prämie: ${de(P.praemieSatz,0)} % vom Netto-Jahreswert je Vertrag, höchstens ${eur(P.praemieMax)}. Sie steht oben als Kostenblock, damit die Marge den echten Gewinn zeigt.</p></div>`:""}
   <div class="panel"><h3>Freigabe</h3><ul class="kschr">${schritte.map(([c,t,s])=>`<li class="${c}"><span>${esc(t)}${s?`<small>${esc(s)}</small>`:""}</span></li>`).join("")}</ul><div class="kakt">${akt}</div>
    ${verlauf.length?`<details class="kverl"><summary>Verlauf</summary>${verlauf.map(v=>`<div><time>${new Date(v.zeit).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</time><span>${esc(v.schritt)} · ${esc(v.name||"")}</span></div>`).join("")}</details>`:""}</div>
  </div></div>`}
@@ -2288,19 +2370,36 @@ function kWerte(){const a=NF.get("angebote",S.kalkId);if(!a)return;
  set("ks-l",eur(r.leist));set("ks-r","− "+eur(r.rab));const rz=document.querySelector(".krz");if(rz)rz.hidden=!(r.rab>0);set("ks-n",eur(r.nebenSum));set("ks-net",eur(r.netto));set("ks-mw",eur(r.mwst));set("ks-br",eur(r.brutto));set("km",de(r.marge,1)+" %");
  const b=$("#kbal");if(b){b.classList.toggle("wa",r.marge<P.margeMin);const i=b.querySelector("i");KBAL=KBAL&&KBAL.el===i?KBAL:{el:i,f:new NFB.Feder(r.marge,m=>{i.style.transform=`scaleX(${Math.max(0,Math.min(100,m))/100})`})};
   if(KBAL.f.x===r.marge)KBAL.f.setze(r.marge);else KBAL.f.zu(r.marge,{antwort:.4})}
- const ki=$("#kint");if(ki)ki.innerHTML=r.kosten.map(k=>`<div><span>${k[0]}</span><span>${eur(k[1])}</span></div>`).join("")+`<div class="kdb"><span>Deckungsbeitrag</span><span>${eur(r.db)}</span></div>`}
+ const ki=$("#kint");if(ki)ki.innerHTML=r.kosten.map(k=>`<div><span>${k[0]}</span><span>${eur(k[1])}</span></div>`).join("")+`<div class="kdb"><span>Deckungsbeitrag</span><span>${eur(r.db)}</span></div>`;
+ const kp=$("#kprae");if(kp){const pr=r.praemie||{betrag:0};
+  kp.innerHTML=pr.betrag>0
+   ? `Prämie ${eur(pr.betrag)} einmalig bei ${pr.zeilen.length} Vertrag/Verträgen. Ab dem zweiten Jahr ohne sie: Deckungsbeitrag ${eur(r.dbFolge)}, Marge ${de(r.margeFolge,1)} %.`
+   : (pr.grund?`Keine Prämie: ${esc(pr.grund)}.`:"");}}
 
 function kSet(){const P=KP(),dis=RECHTE.kalkulation?"":"disabled",F=(k,l,e,d=2)=>`<label class="f">${l}<span class="kein1"><input type="text" inputmode="decimal" data-ks="${k}" value="${de(P[k],d)}" ${dis}><em>${e}</em></span></label>`;
  return`<div class="grid2">
-  <div class="panel" style="grid-column:1/-1"><h3>Leistungen</h3><div style="overflow-x:auto"><table class="tb ktab"><thead><tr><th>Bezeichnung</th><th>Einheit</th><th style="text-align:right">Preis</th><th style="text-align:right">Zeit intern</th><th></th></tr></thead><tbody>
-   ${P.katalog.map((c,i)=>`<tr class="kpos"><td><input type="text" class="kin" data-kc="${i}|bez" value="${esc(c.bez)}"></td><td><input class="knum kein" data-kc="${i}|einheit" value="${esc(c.einheit)}"></td>
+  <div class="panel" style="grid-column:1/-1"><h3>Leistungen <span class="hint">${P.katalog.length} Positionen</span></h3>
+   <div class="seg" role="group" style="flex-wrap:wrap">${[["","Alle"],...SPARTEN].map(([k,l])=>`<button type="button" data-kcsp="${k}" aria-pressed="${(S.kSetSparte||"")===k}">${esc(l)}</button>`).join("")}</div>
+   <div style="overflow-x:auto"><table class="tb ktab"><thead><tr><th>Bezeichnung</th><th>Sparte</th><th>Art</th><th>Einheit</th><th style="text-align:right">Preis</th><th style="text-align:right">Zeit intern</th><th></th></tr></thead><tbody>
+   ${P.katalog.map((c,i)=>({c,i})).filter(x=>!S.kSetSparte||x.c.sparte===S.kSetSparte).map(({c,i})=>{const m=kMaterial(c.material);
+    return `<tr class="kpos"><td><input type="text" class="kin" data-kc="${i}|bez" value="${esc(c.bez)}"></td>
+    <td><select data-kc="${i}|sparte">${SPARTEN.map(([k,l])=>`<option value="${k}" ${c.sparte===k?"selected":""}>${esc(l)}</option>`).join("")}</select></td>
+    <td><select data-kc="${i}|art">${ARTEN.map(([k,l])=>`<option value="${k}" ${c.art===k?"selected":""}>${esc(l)}</option>`).join("")}</select></td>
+    <td><input class="knum kein" data-kc="${i}|einheit" value="${esc(c.einheit)}"></td>
     <td style="text-align:right;white-space:nowrap"><input class="knum kep" inputmode="decimal" data-kc="${i}|ep" value="${de(c.ep,2)}"> €</td><td style="text-align:right;white-space:nowrap"><input class="knum" inputmode="decimal" data-kc="${i}|std" value="${de(c.std,1)}"> Std.</td>
     <td><button type="button" class="kx" data-kcdel="${i}" aria-label="Leistung entfernen">${I.x}</button></td></tr>
-    <tr class="ktext"><td colspan="5"><textarea class="kta" rows="1" data-kc="${i}|text" placeholder="Standard-Freitext">${esc(c.text||"")}</textarea></td></tr>`).join("")}</tbody></table></div>
-   <div class="row"><button type="button" class="btn sec sm" data-kcneu="1">+ Leistung</button></div></div>
+    <tr class="ktext"><td colspan="7"><textarea class="kta" rows="1" data-kc="${i}|text" placeholder="Standard-Freitext">${esc(c.text||"")}</textarea>
+     <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;margin-top:4px">
+      <small class="kk01">Material: ${m.zeilen.length?m.zeilen.map(z=>esc(z.menge+"× "+(z.bez||z.nr)+(z.da?"":" (nicht im Stamm)"))).join(", ")+` · ${eur(m.ek)} EK / ${eur(m.vk)} VK`:"keins"}</small>
+      ${S.mat&&S.mat.length?`<select data-kcmat="${i}" style="max-width:280px"><option value="">Artikel hinzufügen …</option>${S.mat.slice(0,400).map(x=>`<option value="${esc(x.nr)}">${esc(x.nr)} · ${esc(x.bez)}</option>`).join("")}</select>`:'<small class="hint">Artikelstamm ist noch leer.</small>'}
+      ${m.zeilen.length?`<button type="button" class="btn ghost sm" data-kcmatx="${i}">Material leeren</button>`:""}</div></td></tr>`}).join("")}</tbody></table></div>
+   <div class="row"><button type="button" class="btn sec sm" data-kcneu="1">+ Leistung</button></div>
+   <p class="hint" style="margin:0">Das Material kommt aus dem Artikelstamm unter Einstellungen › Preise und Material. Preise und Nummern gelten immer in der dort hinterlegten Fassung; der Verkaufspreis entsteht aus dem EK plus dem Materialaufschlag (${de(S.cfg.preise.matAuf,0)} %).</p></div>
   <div class="panel"><h3>Nebenkosten</h3><div class="f3">${F("kmPersonal","Personal","€/km")}${F("kmFahrzeug","Fahrzeug","€/km")}${F("messTag","Messgerät","€/Tag")}${F("nacht","Übernachtung","€/Nacht")}</div></div>
   <div class="panel"><h3>Interne Kosten</h3><div class="f3">${F("intStd","Stundensatz","€/Std.")}${F("intKm","Fahrzeug","€/km")}${F("tempo","Reisetempo","km/h",0)}${F("intNacht","Übernachtung","€/Nacht")}${F("intMess","Messgerät","€/Tag")}${F("margeMin","Mindestmarge","%",0)}</div></div>
   <div class="panel"><h3>Angebot</h3><div class="f3">${F("mwst","MwSt.","%",0)}${F("gueltig","Gültig","Tage",0)}${F("ziel","Zahlungsziel","Tage",0)}</div></div>
+  <div class="panel"><h3>Prämie für Wartungsverträge</h3><div class="f3">${F("praemieSatz","Satz","% vom Jahreswert",0)}${F("praemieMax","Höchstbetrag","€",0)}${F("praemieMonate","Mindestlaufzeit","Monate",0)}${F("laufzeit","Laufzeit neuer Verträge","Monate",0)}</div>
+   <p class="hint" style="margin:0">Der Monteur bekommt sie nach der ersten bezahlten Wartung. In der Kalkulation zählt sie als einmalige Kosten, damit die Marge den tatsächlichen Gewinn zeigt — und nicht einen, der die Prämie vergisst.</p></div>
   <div class="panel"><h3>Freigabe und Versand</h3><div class="kreg"><div><span>Freigabe</span><b>Vier-Augen-Prinzip, immer</b></div><div><span>Ablage</span><b>SharePoint › Kunden › Angebote</b></div><div><span>Mail</span><b>info@ → rechnung@</b></div></div></div>
   <div class="panel" style="grid-column:1/-1"><h3>Rahmenbedingungen</h3><div class="krb">${P.bausteine.map((b,i)=>`<div class="kbs"><label><input type="checkbox" data-kbstd="${i}" ${b.std?"checked":""}> im Angebot vorausgewählt</label>
     <input type="text" class="kin" data-kb="${i}|titel" value="${esc(b.titel)}"><textarea class="kta" rows="2" data-kb="${i}|text">${esc(b.text)}</textarea><button type="button" class="btn sec sm" data-kbdel="${i}">Entfernen</button></div>`).join("")}</div>
@@ -2331,7 +2430,14 @@ document.addEventListener("click",async e=>{if(S.view!=="kalk")return;const t=e.
    S.kalkId=a.nr;S.kalkTab="angebot";save();render()}catch(x){toast(x.message);t.disabled=false}return}
  const a=S.kalkId&&NF.get("angebote",S.kalkId);
  if(d.kplus&&a){const P=KP(),c=P.katalog.find(x=>x.id===d.kplus),pos=[...(a.positionen||[])];
-  pos.push(c?{typ:"leistung",k:c.id,bez:c.bez,text:c.text||"",menge:1,einheit:c.einheit,ep:c.ep,std:c.std}:{typ:"frei",bez:"",text:"",menge:1,einheit:"Stk.",ep:0,std:0});kSpeichere({positionen:pos});render();return}
+  const m=c?kMaterial(c.material):{vk:0,ek:0,zeilen:[]};
+  pos.push(c?{typ:"leistung",k:c.id,sparte:c.sparte,art:c.art,bez:c.bez,text:c.text||"",menge:1,einheit:c.einheit,
+    ep:Math.round((c.ep+m.vk)*100)/100,std:c.std,matEK:m.ek,matVK:m.vk,material:(c.material||[]).map(x=>Object.assign({},x)),zuschlaege:[]}
+   :{typ:"frei",bez:"",text:"",menge:1,einheit:"Stk.",ep:0,std:0,matEK:0,zuschlaege:[]});
+  kSpeichere({positionen:pos});render();
+  if(c&&m.fehlt)toast(m.fehlt+" Artikel der Position stehen nicht im Stamm – Preis prüfen");return}
+ if(d.ksparte!=null&&t.dataset.ksparte!==undefined){S.kSparte=d.ksparte;save();render();return}
+ if(d.krball){S.kAlleRb=!S.kAlleRb;save();render();return}
  if(d.kdel&&a){const pos=[...(a.positionen||[])];pos.splice(+d.kdel,1);kSpeichere({positionen:pos});render();return}
  if(d.kart&&a){kSpeichere({interessent:d.kart==="1"});render();return}
  if(d.krabart&&a){kSpeichere({rabatt:{art:d.krabart,wert:+((a.rabatt||{}).wert)||0}});render();return}
@@ -2341,8 +2447,10 @@ document.addEventListener("click",async e=>{if(S.view!=="kalk")return;const t=e.
  if(d.kerg&&a){await kAktion("ergebnis",{angenommen:d.kerg==="1"});return}
  // Einstellungen
  const P=KP();
- if(d.kcneu){kSetSpeichere({katalog:[...P.katalog,{id:"l"+Date.now().toString(36),bez:"Neue Leistung",text:"",einheit:"Stk.",ep:0,std:0}]});render();return}
+ if(d.kcneu){kSetSpeichere({katalog:[...P.katalog,{id:"l"+Date.now().toString(36),sparte:S.kSetSparte||"sonstiges",art:"wartung",bez:"Neue Leistung",text:"",einheit:"Stk.",ep:0,std:0,material:[]}]});render();return}
  if(d.kcdel){const k=[...P.katalog];k.splice(+d.kcdel,1);kSetSpeichere({katalog:k});render();return}
+ if(d.kcsp!=null&&t.dataset.kcsp!==undefined){S.kSetSparte=d.kcsp;save();render();return}
+ if(d.kcmatx){const k=P.katalog.map(x=>Object.assign({},x));k[+d.kcmatx].material=[];kSetSpeichere({katalog:k});render();return}
  if(d.kbneu){kSetSpeichere({bausteine:[...P.bausteine,{id:"b"+Date.now().toString(36),titel:"Neuer Textbaustein",text:"",std:false}]});render();return}
  if(d.kbdel){const b=[...P.bausteine];b.splice(+d.kbdel,1);kSetSpeichere({bausteine:b});render();return}
 });
@@ -2359,7 +2467,13 @@ function kFeld(t,speichern){const a=S.kalkId&&NF.get("angebote",S.kalkId),d=t.da
  if(d.ka&&a&&speichern){kSpeichere({[d.ka]:t.value.trim()});if(d.ka==="betreff")$("#top h1").textContent=t.value.trim()||a.nr;return true}
  const P=KP();
  if(d.ks&&speichern){kSetSpeichere({[d.ks]:kZ(t.value)});return true}
- if(d.kc&&speichern){const[i,f]=d.kc.split("|"),k=P.katalog.map(x=>Object.assign({},x));k[+i][f]=["ep","std"].includes(f)?kZ(t.value):t.value;kSetSpeichere({katalog:k});return true}
+ if(d.kc&&speichern){const[i,f]=d.kc.split("|"),k=P.katalog.map(x=>Object.assign({},x));k[+i][f]=["ep","std"].includes(f)?kZ(t.value):t.value;kSetSpeichere({katalog:k});
+  if(["sparte","art"].includes(f))render();return true}
+ if(d.kcmat&&speichern){const nr=t.value;t.value="";if(!nr)return true;
+  const k=P.katalog.map(x=>Object.assign({},x,{material:(x.material||[]).map(m=>Object.assign({},m))})),c=k[+d.kcmat];
+  const da=c.material.find(m=>m.nr===nr);if(da)da.menge=(+da.menge||1)+1;else c.material.push({nr,menge:1});
+  kSetSpeichere({katalog:k});render();return true}
+ if(d.kf&&a&&speichern){kSpeichere({[d.kf]:kZ(t.value)});render();return true}
  if(d.kb&&speichern){const[i,f]=d.kb.split("|"),b=P.bausteine.map(x=>Object.assign({},x));b[+i][f]=t.value;kSetSpeichere({bausteine:b});return true}}
 document.addEventListener("input",e=>{if(S.view!=="kalk")return;const t=e.target;if(t.classList.contains("kta"))kHoehe(t);if(t.type!=="checkbox")kFeld(t,false)});
 document.addEventListener("change",e=>{if(S.view!=="kalk")return;const t=e.target,d=t.dataset,a=S.kalkId&&NF.get("angebote",S.kalkId);
@@ -2367,6 +2481,9 @@ document.addEventListener("change",e=>{if(S.view!=="kalk")return;const t=e.targe
   kSpeichere({kunde:{knr:nr,name:[k.name1,k.name2].filter(Boolean).join(", "),anschrift:[k.str,[k.plz,k.ort].filter(Boolean).join(" ")].filter(Boolean).join(", "),mail:k.mail||"",ansprech:(a.kunde||{}).ansprech||""}});render();return}
  if(d.krb&&a){const rb=new Set(a.rb||[]);t.checked?rb.add(d.krb):rb.delete(d.krb);kSpeichere({rb:[...rb]});return}
  if(d.kbstd){const P=KP(),b=P.bausteine.map(x=>Object.assign({},x));b[+d.kbstd].std=t.checked;kSetSpeichere({bausteine:b});return}
+ if(d.kzus&&a){const[i,z]=d.kzus.split("|"),pos=(a.positionen||[]).map(x=>Object.assign({},x));
+  if(!pos[+i])return;const L=new Set(pos[+i].zuschlaege||[]);t.checked?L.add(z):L.delete(z);pos[+i].zuschlaege=[...L];
+  kSpeichere({positionen:pos});render();return}
  if(kFeld(t,true))kWerte()});
 
 /* ---------- Anlagenaufnahme: Büro plant, Monteur erfasst vor Ort, daraus das Angebot zum Wartungsvertrag (K-01) ----------

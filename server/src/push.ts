@@ -16,7 +16,7 @@ export const ARTEN = {
   genehmigung: "Urlaub und Block genehmigt oder abgelehnt",
   system: "Wartung und Updates von N-Flow",
   stoerung: "Neue Störmeldung über QR-Aufkleber (Büro)",
-  info: "Neue Infos vom Büro (Bereich Info)",
+  info: "Intranet: Neuigkeiten und neue Unterlagen",
   freigabe: "Angebote und Rechnungen zur Freigabe (Geschäftsführung)",
   lieferung: "Lieferungen: erwartet und quittiert",
   pruefung: "Rechnungen, die du prüfen sollst",

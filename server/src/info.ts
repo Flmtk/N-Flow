@@ -50,6 +50,24 @@ async function ordnerInhalt(pfad: string): Promise<Datei[]> {
   }
 }
 
+/**
+ * Alle Dateien unter „Intranet", rekursiv. Begrenzt auf 6 Ebenen und 800 Einträge,
+ * damit der Abgleich auch bei einer gewachsenen Ablage schnell bleibt.
+ */
+async function alleDateien(): Promise<Datei[]> {
+  const aus: Datei[] = [];
+  const offen: { pfad: string; tiefe: number }[] = [{ pfad: "", tiefe: 0 }];
+  while (offen.length && aus.length < 800) {
+    const o = offen.shift()!;
+    const inhalt = await ordnerInhalt(o.pfad);
+    for (const d of inhalt) {
+      if (d.ordner) { if (o.tiefe < 6) offen.push({ pfad: o.pfad ? `${o.pfad}/${d.name}` : d.name, tiefe: o.tiefe + 1 }); }
+      else aus.push(d);
+    }
+  }
+  return aus;
+}
+
 /** Neuigkeitenbeiträge der Website */
 async function neuigkeiten() {
   const z = await zielLaden();
@@ -171,23 +189,61 @@ export async function infoRouten(app: FastifyInstance): Promise<void> {
   });
 }
 
-/** Alle 10 Minuten: neue Neuigkeiten als Mitteilung an alle aktiven Mitarbeiter */
+/** Wer soll Mitteilungen aus dem Intranet bekommen */
+async function empfaenger(): Promise<string[]> {
+  const alle = await sql<{ id: string }[]>`select id from mitarbeiter where aktiv and not gesperrt`;
+  return alle.map((x) => x.id);
+}
+
+/** Neue oder geänderte Neuigkeitenbeiträge melden */
+async function newsPruefen(): Promise<void> {
+  merke.delete("news");
+  const liste = await zwischen("news", 300, neuigkeiten);
+  const [g] = await sql<{ wert: string[] }[]>`select wert from einstellungen where schluessel = 'info_gesehen'`;
+  const gesehen = new Set(g?.wert ?? []);
+  const neu = liste.filter((n) => !gesehen.has(n.id));
+  await sql`insert into einstellungen (schluessel, wert) values ('info_gesehen', ${sql.json(liste.map((n) => n.id))})
+    on conflict (schluessel) do update set wert = excluded.wert, geaendert_am = now()`;
+  if (!g || !neu.length) return; // beim ersten Mal nur merken
+  const an = await empfaenger();
+  for (const n of neu.slice(0, 3)) await senden(an, "info", n.titel, n.text || "Neue Info vom Büro", "/app/#info");
+}
+
+/**
+ * Neue und geänderte Unterlagen im Intranet melden.
+ * Gemerkt wird je Datei der Stand der letzten Änderung; damit fällt auch auf,
+ * wenn das Büro ein Formular durch eine neue Fassung ersetzt.
+ */
+async function dateienPruefen(): Promise<void> {
+  const liste = await alleDateien();
+  if (!liste.length) return;
+  const [g] = await sql<{ wert: Record<string, string> }[]>`select wert from einstellungen where schluessel = 'info_dateien'`;
+  const alt = g?.wert ?? {};
+  const jetztStand: Record<string, string> = {};
+  for (const d of liste) jetztStand[d.id] = d.geaendert;
+  await sql`insert into einstellungen (schluessel, wert) values ('info_dateien', ${sql.json(jetztStand as never)})
+    on conflict (schluessel) do update set wert = excluded.wert, geaendert_am = now()`;
+  if (!g) return; // beim ersten Mal nur merken, sonst meldet er die ganze Ablage
+  const neu = liste.filter((d) => !alt[d.id]);
+  const geaendert = liste.filter((d) => alt[d.id] && alt[d.id] !== d.geaendert);
+  if (!neu.length && !geaendert.length) return;
+  const an = await empfaenger();
+  const ordner = (d: Datei) => (d.pfad ?? "").replace(/^Intranet\/?/, "") || "Intranet";
+  // Einzeln melden, solange es wenige sind; sonst eine Sammelmeldung, damit das Handy nicht glüht
+  if (neu.length + geaendert.length <= 3) {
+    for (const d of neu) await senden(an, "info", `Neu im Intranet: ${d.name}`, ordner(d), "/app/#info");
+    for (const d of geaendert) await senden(an, "info", `Aktualisiert: ${d.name}`, ordner(d), "/app/#info");
+  } else {
+    const teile = [neu.length ? `${neu.length} neue` : "", geaendert.length ? `${geaendert.length} aktualisierte` : ""].filter(Boolean).join(" und ");
+    await senden(an, "info", "Neue Unterlagen im Intranet", `${teile} Dateien, zuletzt ${neu[0]?.name ?? geaendert[0]?.name ?? ""}`, "/app/#info");
+  }
+}
+
+/** Alle 10 Minuten: Neuigkeiten und neue Unterlagen aus dem Intranet melden */
 export function infoBeobachten(): void {
   setInterval(async () => {
     if (!spEingerichtet()) return;
-    try {
-      merke.delete("news");
-      const liste = await zwischen("news", 300, neuigkeiten);
-      const [g] = await sql<{ wert: string[] }[]>`select wert from einstellungen where schluessel = 'info_gesehen'`;
-      const gesehen = new Set(g?.wert ?? []);
-      const neu = liste.filter((n) => !gesehen.has(n.id));
-      await sql`insert into einstellungen (schluessel, wert) values ('info_gesehen', ${sql.json(liste.map((n) => n.id))})
-        on conflict (schluessel) do update set wert = excluded.wert, geaendert_am = now()`;
-      if (!g || !neu.length) return; // beim ersten Mal nur merken
-      const alle = await sql<{ id: string }[]>`select id from mitarbeiter where aktiv and not gesperrt`;
-      for (const n of neu.slice(0, 3)) await senden(alle.map((x) => x.id), "info", n.titel, n.text || "Neue Info vom Büro", "/app/#info");
-    } catch (e) {
-      console.error("Info-Abruf fehlgeschlagen", (e as Error).message);
-    }
+    try { await newsPruefen(); } catch (e) { console.error("Info-Abruf fehlgeschlagen", (e as Error).message); }
+    try { await dateienPruefen(); } catch (e) { console.error("Intranet-Dateien fehlgeschlagen", (e as Error).message); }
   }, 10 * 60_000);
 }

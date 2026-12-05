@@ -2169,33 +2169,33 @@ const ZUSCHLAG=[["zugang","Zugänglichkeit",25],["alt","Altanlage, Zustand unbek
 const KDEF={
  katalog:[
   /* --- Wärmepumpe --- */
-  {id:"wp-ibn-lw",sparte:"waermepumpe",art:"inbetriebnahme",bez:"Inbetriebnahme Luft/Wasser bis 12 kW",text:"Einregulierung, Heizkurve, Funktions- und Sicherheitsprüfung, Einweisung des Betreibers.",einheit:"Anl.",ep:480,std:4,material:[]},
-  {id:"wp-ibn-sw",sparte:"waermepumpe",art:"inbetriebnahme",bez:"Inbetriebnahme Sole/Wasser bis 17 kW",text:"Einregulierung, Soledruck und Frostschutz, Heizkurve, Funktions- und Sicherheitsprüfung, Einweisung.",einheit:"Anl.",ep:600,std:5,material:[]},
-  {id:"wp-wart-lw",sparte:"waermepumpe",art:"wartung",bez:"Wartung Wärmepumpe Luft/Wasser",text:"Verdampfer und Luftwege reinigen, Kondensatablauf, Drücke und Temperaturen, Sicherheitseinrichtungen, Protokoll.",einheit:"Anl.",ep:180,std:1.5,material:[]},
-  {id:"wp-wart-sw",sparte:"waermepumpe",art:"wartung",bez:"Wartung Wärmepumpe Sole/Wasser",text:"Soledruck und Frostschutz prüfen, Drücke und Temperaturen, Sicherheitseinrichtungen, Protokoll.",einheit:"Anl.",ep:180,std:1.5,material:[]},
-  {id:"wp-fgas",sparte:"waermepumpe",art:"messung",bez:"Dichtheitsprüfung nach F-Gase-Verordnung",text:"Prüfung durch zertifiziertes Personal, Eintrag ins Anlagenlogbuch.",einheit:"Anl.",ep:90,std:0.75,material:[]},
-  {id:"wp-abgleich",sparte:"waermepumpe",art:"umbau",bez:"Heizkurve einregulieren, hydraulischer Abgleich",text:"Abgleich der Heizkreise, Einstellung der Heizkurve, Dokumentation.",einheit:"Anl.",ep:240,std:2,material:[]},
+  {id:"wp-ibn-lw",sparte:"waermepumpe",art:"inbetriebnahme",bez:"Inbetriebnahme Luft/Wasser bis 12 kW",text:"Einregulierung, Heizkurve, Funktions- und Sicherheitsprüfung, Einweisung des Betreibers.",einheit:"Anl.",ep:480,std:1,material:[]},
+  {id:"wp-ibn-sw",sparte:"waermepumpe",art:"inbetriebnahme",bez:"Inbetriebnahme Sole/Wasser bis 17 kW",text:"Einregulierung, Soledruck und Frostschutz, Heizkurve, Funktions- und Sicherheitsprüfung, Einweisung.",einheit:"Anl.",ep:600,std:1,material:[]},
+  {id:"wp-wart-lw",sparte:"waermepumpe",art:"wartung",bez:"Wartung Wärmepumpe Luft/Wasser",text:"Verdampfer und Luftwege reinigen, Kondensatablauf, Drücke und Temperaturen, Sicherheitseinrichtungen, Protokoll.",einheit:"Anl.",ep:180,std:1,material:[]},
+  {id:"wp-wart-sw",sparte:"waermepumpe",art:"wartung",bez:"Wartung Wärmepumpe Sole/Wasser",text:"Soledruck und Frostschutz prüfen, Drücke und Temperaturen, Sicherheitseinrichtungen, Protokoll.",einheit:"Anl.",ep:180,std:1,material:[]},
+  {id:"wp-fgas",sparte:"waermepumpe",art:"messung",bez:"Dichtheitsprüfung nach F-Gase-Verordnung",text:"Prüfung durch zertifiziertes Personal, Eintrag ins Anlagenlogbuch.",einheit:"Anl.",ep:90,std:1,material:[]},
+  {id:"wp-abgleich",sparte:"waermepumpe",art:"umbau",bez:"Heizkurve einregulieren, hydraulischer Abgleich",text:"Abgleich der Heizkreise, Einstellung der Heizkurve, Dokumentation.",einheit:"Anl.",ep:240,std:1,material:[]},
   {id:"wp-stoer",sparte:"waermepumpe",art:"stoerung",bez:"Störungssuche Wärmepumpe",text:"Abrechnung nach Zeitaufwand.",einheit:"Std.",ep:120,std:1,material:[]},
   /* --- Brenner --- */
-  {id:"br-wart-gas",sparte:"brenner",art:"wartung",bez:"Wartung Gasgebläsebrenner bis 120 kW",text:"Brennerkopf und Mischeinrichtung reinigen, Zündelektroden, Gasarmatur, Einstellung und Abgasmessung.",einheit:"Anl.",ep:180,std:1.5,material:[]},
-  {id:"br-wart-oel",sparte:"brenner",art:"wartung",bez:"Wartung Ölgebläsebrenner bis 120 kW",text:"Düse und Elektroden erneuern, Ölfilter, Pumpendruck, Einstellung und Abgasmessung.",einheit:"Anl.",ep:240,std:2,material:[]},
-  {id:"br-wart-gross",sparte:"brenner",art:"wartung",bez:"Wartung Brenner 120 bis 400 kW",text:"Wartung nach Herstellervorgabe, Einstellung über den gesamten Lastbereich, Abgasmessung.",einheit:"Anl.",ep:360,std:3,material:[]},
-  {id:"br-duese",sparte:"brenner",art:"umbau",bez:"Düse und Elektroden wechseln",text:"",einheit:"Anl.",ep:60,std:0.5,material:[]},
-  {id:"br-messung",sparte:"brenner",art:"messung",bez:"Abgasmessung nach 1. BImSchV",text:"Messung des Abgasverlustes und des CO-Gehalts, Messprotokoll.",einheit:"Anl.",ep:60,std:0.5,material:[]},
-  {id:"br-ibn",sparte:"brenner",art:"inbetriebnahme",bez:"Inbetriebnahme und Einregulierung Brenner",text:"Einstellung über den Lastbereich, Sicherheitskette, Messprotokoll, Einweisung.",einheit:"Anl.",ep:300,std:2.5,material:[]},
+  {id:"br-wart-gas",sparte:"brenner",art:"wartung",bez:"Wartung Gasgebläsebrenner bis 120 kW",text:"Brennerkopf und Mischeinrichtung reinigen, Zündelektroden, Gasarmatur, Einstellung und Abgasmessung.",einheit:"Anl.",ep:180,std:1,material:[]},
+  {id:"br-wart-oel",sparte:"brenner",art:"wartung",bez:"Wartung Ölgebläsebrenner bis 120 kW",text:"Düse und Elektroden erneuern, Ölfilter, Pumpendruck, Einstellung und Abgasmessung.",einheit:"Anl.",ep:240,std:1,material:[]},
+  {id:"br-wart-gross",sparte:"brenner",art:"wartung",bez:"Wartung Brenner 120 bis 400 kW",text:"Wartung nach Herstellervorgabe, Einstellung über den gesamten Lastbereich, Abgasmessung.",einheit:"Anl.",ep:360,std:1,material:[]},
+  {id:"br-duese",sparte:"brenner",art:"umbau",bez:"Düse und Elektroden wechseln",text:"",einheit:"Anl.",ep:60,std:1,material:[]},
+  {id:"br-messung",sparte:"brenner",art:"messung",bez:"Abgasmessung nach 1. BImSchV",text:"Messung des Abgasverlustes und des CO-Gehalts, Messprotokoll.",einheit:"Anl.",ep:60,std:1,material:[]},
+  {id:"br-ibn",sparte:"brenner",art:"inbetriebnahme",bez:"Inbetriebnahme und Einregulierung Brenner",text:"Einstellung über den Lastbereich, Sicherheitskette, Messprotokoll, Einweisung.",einheit:"Anl.",ep:300,std:1,material:[]},
   {id:"br-stoer",sparte:"brenner",art:"stoerung",bez:"Störungsbehebung Brenner",text:"Abrechnung nach Zeitaufwand.",einheit:"Std.",ep:120,std:1,material:[]},
   /* --- Heizsysteme --- */
-  {id:"hz-wart-wand",sparte:"heizsystem",art:"wartung",bez:"Wartung Gas-Brennwertgerät, wandhängend",text:"Brennkammer und Wärmetauscher reinigen, Siphon, Dichtungen, Einstellung und Abgasmessung.",einheit:"Anl.",ep:150,std:1.25,material:[]},
-  {id:"hz-wart-boden",sparte:"heizsystem",art:"wartung",bez:"Wartung Gas-Brennwertkessel, bodenstehend",text:"Wärmetauscher reinigen, Siphon und Kondensatführung, Einstellung und Abgasmessung.",einheit:"Anl.",ep:210,std:1.75,material:[]},
-  {id:"hz-wart-oel",sparte:"heizsystem",art:"wartung",bez:"Wartung Öl-Brennwertkessel",text:"Kessel reinigen, Brenner warten, Ölfilter, Einstellung und Abgasmessung.",einheit:"Anl.",ep:240,std:2,material:[]},
-  {id:"hz-wart-pellet",sparte:"heizsystem",art:"wartung",bez:"Wartung Pelletkessel",text:"Brennteller und Wärmetauscher reinigen, Asche entnehmen, Förderung prüfen, Einstellung.",einheit:"Anl.",ep:300,std:2.5,material:[]},
+  {id:"hz-wart-wand",sparte:"heizsystem",art:"wartung",bez:"Wartung Gas-Brennwertgerät, wandhängend",text:"Brennkammer und Wärmetauscher reinigen, Siphon, Dichtungen, Einstellung und Abgasmessung.",einheit:"Anl.",ep:150,std:1,material:[]},
+  {id:"hz-wart-boden",sparte:"heizsystem",art:"wartung",bez:"Wartung Gas-Brennwertkessel, bodenstehend",text:"Wärmetauscher reinigen, Siphon und Kondensatführung, Einstellung und Abgasmessung.",einheit:"Anl.",ep:210,std:1,material:[]},
+  {id:"hz-wart-oel",sparte:"heizsystem",art:"wartung",bez:"Wartung Öl-Brennwertkessel",text:"Kessel reinigen, Brenner warten, Ölfilter, Einstellung und Abgasmessung.",einheit:"Anl.",ep:240,std:1,material:[]},
+  {id:"hz-wart-pellet",sparte:"heizsystem",art:"wartung",bez:"Wartung Pelletkessel",text:"Brennteller und Wärmetauscher reinigen, Asche entnehmen, Förderung prüfen, Einstellung.",einheit:"Anl.",ep:300,std:1,material:[]},
   {id:"hz-fwst",sparte:"heizsystem",art:"wartung",bez:"Frischwasser- oder Trinkwasserstation",text:"Wärmetauscher und Regelung prüfen, Trinkwasserhygiene beachten.",einheit:"Anl.",ep:120,std:1,material:[]},
-  {id:"hz-ibn",sparte:"heizsystem",art:"inbetriebnahme",bez:"Inbetriebnahme Heizsystem",text:"Befüllen und Entlüften, Regelung einstellen, Sicherheitseinrichtungen, Einweisung.",einheit:"Anl.",ep:360,std:3,material:[]},
+  {id:"hz-ibn",sparte:"heizsystem",art:"inbetriebnahme",bez:"Inbetriebnahme Heizsystem",text:"Befüllen und Entlüften, Regelung einstellen, Sicherheitseinrichtungen, Einweisung.",einheit:"Anl.",ep:360,std:1,material:[]},
   {id:"hz-spuelen",sparte:"heizsystem",art:"umbau",bez:"Anlage spülen und befüllen",text:"Abrechnung nach Zeitaufwand, Füllwasser nach Herstellervorgabe.",einheit:"Std.",ep:120,std:1,material:[]},
   /* --- Gas (Netz, GDRA) --- */
-  {id:"gdra1",sparte:"gas",art:"wartung",bez:"1- und 2-schienige Schrankanlagen (MOP ≤ 16 bar)",text:"Der Preis versteht sich je Anlage des beschriebenen Anlagentyps und zzgl. Reisekosten.",einheit:"Anl.",ep:300,std:2.5,material:[]},
-  {id:"gdra2",sparte:"gas",art:"wartung",bez:"1- und 2-schienige Gebäudestationen (MOP ≤ 16 bar)",text:"Der Preis versteht sich je Anlage des beschriebenen Anlagentyps und zzgl. Reisekosten.",einheit:"Anl.",ep:375,std:3,material:[]},
-  {id:"gdra3",sparte:"gas",art:"wartung",bez:"3- und 4-schienige Gebäudestationen (MOP > 16 bar)",text:"Der Preis versteht sich je Anlage des beschriebenen Anlagentyps und zzgl. Reisekosten.",einheit:"Anl.",ep:900,std:7,material:[]},
+  {id:"gdra1",sparte:"gas",art:"wartung",bez:"1- und 2-schienige Schrankanlagen (MOP ≤ 16 bar)",text:"Der Preis versteht sich je Anlage des beschriebenen Anlagentyps und zzgl. Reisekosten.",einheit:"Anl.",ep:300,std:1,material:[]},
+  {id:"gdra2",sparte:"gas",art:"wartung",bez:"1- und 2-schienige Gebäudestationen (MOP ≤ 16 bar)",text:"Der Preis versteht sich je Anlage des beschriebenen Anlagentyps und zzgl. Reisekosten.",einheit:"Anl.",ep:375,std:1,material:[]},
+  {id:"gdra3",sparte:"gas",art:"wartung",bez:"3- und 4-schienige Gebäudestationen (MOP > 16 bar)",text:"Der Preis versteht sich je Anlage des beschriebenen Anlagentyps und zzgl. Reisekosten.",einheit:"Anl.",ep:900,std:1,material:[]},
   /* --- Sonstiges --- */
   {id:"so-beratung",sparte:"sonstiges",art:"beratung",bez:"Beratung und Begehung",text:"",einheit:"Std.",ep:120,std:1,material:[]},
   {id:"std",sparte:"sonstiges",art:"stoerung",bez:"Zusätzliche Leistungen nach Zeitaufwand",text:"",einheit:"Std.",ep:120,std:1,material:[]}],
@@ -2379,6 +2379,7 @@ function kWerte(){const a=NF.get("angebote",S.kalkId);if(!a)return;
 function kSet(){const P=KP(),dis=RECHTE.kalkulation?"":"disabled",F=(k,l,e,d=2)=>`<label class="f">${l}<span class="kein1"><input type="text" inputmode="decimal" data-ks="${k}" value="${de(P[k],d)}" ${dis}><em>${e}</em></span></label>`;
  return`<div class="grid2">
   <div class="panel" style="grid-column:1/-1"><h3>Leistungen <span class="hint">${P.katalog.length} Positionen</span></h3>
+   <div class="hint" style="margin:-2px 0 10px">Die Zeiten stehen pauschal auf 1,0 h. Trag ein, was ein Einsatz wirklich dauert — sie gehen in die Marge, nicht in den Angebotspreis.</div>
    <div class="seg" role="group" style="flex-wrap:wrap">${[["","Alle"],...SPARTEN].map(([k,l])=>`<button type="button" data-kcsp="${k}" aria-pressed="${(S.kSetSparte||"")===k}">${esc(l)}</button>`).join("")}</div>
    <div style="overflow-x:auto"><table class="tb ktab"><thead><tr><th>Bezeichnung</th><th>Sparte</th><th>Art</th><th>Einheit</th><th style="text-align:right">Preis</th><th style="text-align:right">Zeit intern</th><th></th></tr></thead><tbody>
    ${P.katalog.map((c,i)=>({c,i})).filter(x=>!S.kSetSparte||x.c.sparte===S.kSetSparte).map(({c,i})=>{const m=kMaterial(c.material);

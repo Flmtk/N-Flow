@@ -6,11 +6,12 @@ Einspielen: `cd /docker/n-flow-test && sh ops/update.sh`. Keine neuen Einträge 
 
 **Nach dem Einspielen:**
 - Büro neu laden. Am Handy N-Flow einmal ganz schließen und neu öffnen (App-Cache v20).
-- Unter Kalkulation › Einstellungen den Katalog durchgehen. **Die Richtstunden sind Schätzwerte von mir** — jede Zeile, die du nicht korrigierst, geht so in die Angebote.
+- Unter Kalkulation › Einstellungen die Zeiten im Katalog füllen. Sie stehen **pauschal auf 1,0 h** — geschätzt habe ich bewusst nichts, das werden deine Erfahrungswerte. Bis dahin stimmt der Angebotspreis, nur die Marge rechnet mit 1,0 h.
 - Dort ebenfalls die Prämienwerte prüfen: Satz, Höchstbetrag, Mindestlaufzeit, Laufzeit neuer Verträge.
 
 **Kalkulation**
 - [x] Der Katalog hatte vier Positionen, alle aus dem Gasnetz. Jetzt **26 Positionen über fünf Sparten**: Wärmepumpe, Brenner, Heizsystem, Gas und Sonstiges.
+- [x] Die Zeiten je Position stehen **pauschal auf 1,0 h** und sind von dir zu füllen — erfundene Richtwerte sähen belastbar aus, wären es aber nicht.
 - [x] Jede Position trägt eine **Sparte** und eine **Leistungsart** (Inbetriebnahme, Wartung, Störung, Messung, Umbau, Beratung). Über dem Katalog wählst du die Sparte, die Knöpfe filtern sich — dasselbe in den Einstellungen.
 - [x] **Zuschläge je Position**: Zugänglichkeit und Altanlage je 25 %, zweiter Monteur und Wochenende je 100 %, Notdienst 50 %. Sie wirken auf die internen Stunden, nicht auf den Angebotspreis — der Kunde sieht sie nicht, deine Marge schon.
 - [x] **Rahmenbedingungen nach Sparte.** Die DVGW-Texte erscheinen nur noch bei Gas. Neu dazu: F-Gase und Dichtheitsprüfung sowie Elektroanschluss und Aufstellort bei der Wärmepumpe, Abgasmessung nach 1. BImSchV beim Brenner, hydraulischer Abgleich und Trinkwasserhygiene beim Heizsystem. Vorgeschlagen wird, was zu den Positionen im Angebot passt; „Alle anzeigen" holt den Rest.
@@ -29,6 +30,7 @@ Einspielen: `cd /docker/n-flow-test && sh ops/update.sh`. Keine neuen Einträge 
 - [x] Der Monteur bekommt jetzt auch eine Mitteilung, wenn **neue Unterlagen im Intranet abgelegt** oder vorhandene ersetzt werden — bisher nur bei Neuigkeiten. Bis zu drei Änderungen kommen einzeln, darüber als eine Sammelmeldung.
 
 **Noch offen:**
+- [ ] Die Zeiten im Leistungskatalog: 26 Positionen, alle auf 1,0 h.
 - [ ] Der Monteur sieht seine Prämie noch nicht in der App — bisher steht sie nur im Intranet und in der Kalkulation.
 - [ ] Artikelstamm per DATANORM: braucht ein Großhändlerkonto mit DATANORM-Zugang.
 

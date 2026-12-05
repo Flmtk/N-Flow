@@ -25,6 +25,10 @@ services:
         condition: service_healthy
     labels:
       - traefik.enable=true
+      # Ohne diese Zeile findet Traefik den Container nicht und baut keine Route:
+      # die Seite ist dann von außen tot, obwohl innen alles gesund aussieht.
+      # Die Firmenwebsite auf derselben Maschine setzt sie genauso.
+      - traefik.docker.network=nflow-${INSTANZ:-test}_default
       - traefik.http.routers.nflow-${INSTANZ:-test}.rule=Host(`${DOMAIN}`)
       - traefik.http.routers.nflow-${INSTANZ:-test}.entrypoints=websecure
       - traefik.http.routers.nflow-${INSTANZ:-test}.tls.certresolver=letsencrypt

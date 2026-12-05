@@ -4,7 +4,7 @@ import { pdfErzeugen, type DruckArt } from "./druck.js";
 import { protokolliere } from "./protokoll.js";
 import type { Recht } from "./rechte.js";
 import { brauche } from "./sitzung.js";
-import { freischalten, hochladen, ordner, spEingerichtet, spStatus } from "./sharepoint.js";
+import { freischalten, hochladen, ordner, spEingerichtet, spStatus, ablageWurzel } from "./sharepoint.js";
 
 /**
  * Automatische Ablage in SharePoint, Aufbau nach Kunde:
@@ -93,14 +93,14 @@ const geraet = (a: Daten) => String(a.ger || [a.hersteller, a.typ].filter(Boolea
 async function kundenOrdner(nr: string) {
   const k = await lade("kunden", nr);
   if (!k) throw new Error(`Kunde ${nr} nicht gefunden.`);
-  const wurzel = await ordner("wurzel:Kunden", null, "Kunden");
+  const wurzel = await ordner("wurzel:Kunden", await ablageWurzel(), "Kunden");
   return ordner(`kunde:${nr}`, wurzel.id, `${nr} ${kundeName(k)}`);
 }
 
 /** Ordner der Anlage, oder „Intern“ für Einsätze ohne Kundenanlage */
 export async function anlagenOrdner(nv: unknown) {
   const a = nv && nv !== "INTERN" ? await lade("anlagen", String(nv)) : null;
-  if (!a || !a.knr) return ordner("wurzel:Intern", null, "Intern");
+  if (!a || !a.knr) return ordner("wurzel:Intern", await ablageWurzel(), "Intern");
   const k = await kundenOrdner(String(a.knr));
   return ordner(`anlage:${nv}`, k.id, `${nv} ${geraet(a)} (${[a.str, a.ort].filter(Boolean).join(", ")})`);
 }
@@ -144,13 +144,13 @@ async function verarbeiten(art: AblageArt, ref: string): Promise<string | null> 
     const r = await lade("rechnungen", ref);
     if (!r) return null;
     const a = await lade("anlagen", String(r.nv ?? ""));
-    const o = a?.knr ? await kundenOrdner(String(a.knr)) : await ordner("wurzel:Intern", null, "Intern");
+    const o = a?.knr ? await kundenOrdner(String(a.knr)) : await ordner("wurzel:Intern", await ablageWurzel(), "Intern");
     const e = await hochladen(o.id, ["Rechnungen", `${ref} ${r.datum ?? ""}.pdf`], await pdfErzeugen("rechnung", ref), "application/pdf");
     return e.webUrl;
   }
   if (art === "belegliste") {
     if (!/^\d{4}-\d{2}$/.test(ref)) return null;
-    const w = await ordner("wurzel:Belege", null, "Belege");
+    const w = await ordner("wurzel:Belege", await ablageWurzel(), "Belege");
     const pdf = await hochladen(w.id, [ref.slice(0, 4), ref, `Belegliste ${ref}.pdf`], await pdfErzeugen("belegliste", ref), "application/pdf");
     // dieselbe Liste als Tabelle (Excel öffnet CSV mit Semikolon und UTF-8-BOM direkt)
     const B = await sql<{ d: Daten; name: string | null }[]>`
@@ -166,7 +166,7 @@ async function verarbeiten(art: AblageArt, ref: string): Promise<string | null> 
     const m = await lade("mahnungen", ref);
     if (!m) return null;
     const a = await lade("anlagen", String(m.nv ?? ""));
-    const o = a?.knr ? await kundenOrdner(String(a.knr)) : await ordner("wurzel:Intern", null, "Intern");
+    const o = a?.knr ? await kundenOrdner(String(a.knr)) : await ordner("wurzel:Intern", await ablageWurzel(), "Intern");
     const e = await hochladen(o.id, ["Rechnungen", `${m.re} ${m.name ?? "Mahnung"} ${m.datum ?? ""}.pdf`], await pdfErzeugen("mahnung", ref), "application/pdf");
     return e.webUrl;
   }
@@ -181,7 +181,7 @@ async function verarbeiten(art: AblageArt, ref: string): Promise<string | null> 
       const o = await kundenOrdner(String(k.knr));
       return (await hochladen(o.id, ["Angebote", name], pdf, "application/pdf")).webUrl;
     }
-    const w = await ordner("wurzel:Angebote", null, "Angebote");
+    const w = await ordner("wurzel:Angebote", await ablageWurzel(), "Angebote");
     const kn = String(k.name || "Ohne Namen").replace(/[\\/:*?"<>|#%]/g, " ").trim().slice(0, 80);
     return (await hochladen(w.id, ["Interessenten", kn, name], pdf, "application/pdf")).webUrl;
   }
@@ -191,7 +191,7 @@ async function verarbeiten(art: AblageArt, ref: string): Promise<string | null> 
     if (!o || o.status === "entwurf") return null;
     const l = (o.lieferant ?? {}) as Daten;
     const jahr = ref.split("-")[1] || String(new Date().getFullYear());
-    const w = await ordner("wurzel:Einkauf", null, "Einkauf");
+    const w = await ordner("wurzel:Einkauf", await ablageWurzel(), "Einkauf");
     const name = `${ref} ${rein(l.name)}`.trim();
     const e = await hochladen(w.id, ["Bestellungen", jahr, name, `${ref} Bestellung.pdf`], await pdfErzeugen("bestellung", ref), "application/pdf");
     const best = (o.bestaetigung ?? {}) as Daten;
@@ -220,7 +220,7 @@ async function verarbeiten(art: AblageArt, ref: string): Promise<string | null> 
     const l = (r.lieferant ?? {}) as Daten;
     const d = String(r.reDatum ?? "").slice(0, 10) || new Date().toISOString().slice(0, 10);
     const pfad = ["Steuerberater", d.slice(0, 4), MONAT[Number(d.slice(5, 7)) - 1] ?? d.slice(5, 7), "Eingangsrechnungen & Belege"];
-    const w = await ordner("wurzel:Steuerberater", null, "Steuerberater");
+    const w = await ordner("wurzel:Steuerberater", await ablageWurzel(), "Steuerberater");
     const basis = `${ref} ${rein(l.name)} ${d}`.replace(/\s+/g, " ").trim();
     let url: string | null = null;
     if (r.datei) {
@@ -255,7 +255,7 @@ async function verarbeiten(art: AblageArt, ref: string): Promise<string | null> 
     const [t] = await sql<{ name: string }[]>`select name from mitarbeiter where id::text = ${String(b.tech ?? "")}`;
     const datum = String(b.datum ?? "");
     const betrag = Number(b.betrag ?? 0).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    const w = await ordner("wurzel:Belege", null, "Belege");
+    const w = await ordner("wurzel:Belege", await ablageWurzel(), "Belege");
     const e = await hochladen(w.id, [datum.slice(0, 4) || "ohne Datum", datum.slice(0, 7) || "ohne Datum",
       `${datum} ${b.kat ?? "Beleg"} ${betrag} EUR ${t?.name ?? ""} (${ref}).${endung(d.typ)}`], d.inhalt, d.typ);
     return e.webUrl;

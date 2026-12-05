@@ -54,6 +54,17 @@ const pfadKodieren = (teile: string[]) => teile.map((t) => encodeURIComponent(sa
 interface Element { id: string; name: string; webUrl: string }
 
 /**
+ * Oberordner der Ablage. Leer heißt: direkt in der Dokumentbibliothek — so läuft die
+ * Produktivumgebung. Die Testumgebung setzt ABLAGE_WURZEL (z. B. „Testdaten"), damit
+ * Probeläufe nicht in den echten Kundenordnern landen.
+ */
+export async function ablageWurzel(): Promise<string | null> {
+  const w = (process.env.ABLAGE_WURZEL || "").trim();
+  if (!w) return null;
+  return (await ordner("wurzel:ablage", null, w)).id;
+}
+
+/**
  * Ordner mit festem Schlüssel (z. B. Kunde K-10001): beim ersten Mal anlegen, danach über die
  * gespeicherte ID wiederfinden und bei geändertem Namen umbenennen. So bleibt die Akte zusammen,
  * auch wenn sich der Kundenname ändert.

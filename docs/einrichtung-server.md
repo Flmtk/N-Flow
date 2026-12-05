@@ -79,8 +79,12 @@ docker compose start app
 
 Die Sicherungen liegen bisher nur auf dem Server. Vor dem Echtbetrieb (März 2027) kommt eine zweite Kopie außerhalb dazu (Hostinger-Snapshots plus Kopie nach SharePoint oder in einen Speicher-Bucket).
 
+## Produktivumgebung
+
+Die Produktivebene liegt in `/docker/n-flow`, folgt dem Zweig `produktiv` und läuft unter
+`app.novis-anlagentechnik.de`. Einrichtung und Alltag stehen in [einrichtung-live.md](einrichtung-live.md).
+
 ## Vor echten Kundendaten erledigen
 
 - SSH-Schlüssel einrichten und die Passwort-Anmeldung abschalten.
-- Live-Umgebung `/docker/n-flow` mit `INSTANZ=live` und `DOMAIN=app.novis-anlagentechnik.de` anlegen, Platzhalter entfernen.
 - Sicherung außer Haus einrichten und das Zurückspielen einmal ausprobieren.

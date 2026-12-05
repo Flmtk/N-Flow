@@ -948,11 +948,12 @@ const STEP={
    <label class="f req"><span>Leistungsdatum</span><input id="zd" type="date" value="${esc(r.zd||isoD())}" max="${isoD()}" data-bind="zd"></label>
    <div class="grid2"><label class="f req"><span>von</span><input id="zv" type="time" value="${esc(r.zv)}" data-bind="zv"></label><label class="f req"><span>bis</span><input id="zb" type="time" value="${esc(r.zb)}" data-bind="zb"></label></div></div>
   <div class="panel"><h4>Fahrzeit</h4>
+   <p class="hint" style="margin:0 0 8px">Unterwegs reicht ein Richtwert. Abends unter „Heute" den Tag abschließen, dann verteilt N-Flow die Gesamtwerte auf die Einsätze.</p>
    ${F("fz","Fahrzeit gesamt (hin und zurück)",r.fz,{num:1,unit:"h",req:1,ph:"0,5"})}
    <div class="tb">${["0,25","0,5","0,75","1,0","1,5"].map(x=>`<button type="button" data-fz="${x}">${x} h</button>`).join("")}</div>
    ${F("km","Fahrtkilometer",r.km,{num:1,unit:"km"})}</div>
   <div class="panel"><h4>Für den Bericht</h4><div class="sum" id="zsum">${zsum(r)}</div>
-   <p class="hint">Diese Zeiten stehen im Servicebericht und werden vom Kunden mit unterschrieben.</p></div>`,
+   <p class="hint">Die Arbeitszeit steht im Servicebericht und wird vom Kunden mit unterschrieben. Fahrzeit und Kilometer bleiben intern — sie werden abends beim Tagesabschluss auf die Einsätze des Tages verteilt.</p></div>`,
  befund:(r)=>`${["Störung","Reparatur"].includes(r.einsatzart)||r.fehlercode?stoerPanel(r):""}
   <label class="f req"><span>Diagnose / Ursache</span><textarea id="diagnose" data-bind="diagnose" placeholder="Was wurde festgestellt?">${esc(r.diagnose)}</textarea></label>
   <div class="tb">${VOR().bausteine.diagnose.map(t=>`<button type="button" data-add="diagnose" data-t="${esc(t)}">+ ${esc(t)}</button>`).join("")}</div>

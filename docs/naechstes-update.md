@@ -1,92 +1,82 @@
-## Update „Fahrzeit und Kilometer anteilig vom Tag" (05.12.2026)
+## Update vom 05.12.2026 — Kalkulation
 
-Einspielen: `cd /docker/n-flow-test && sh ops/update.sh`. Keine Migration. App-Cache v22.
-
-Grundsatz: **eine Fahrt ist eine Fahrt.** Die Anreise gehört der Tour, nicht dem einzelnen Einsatz. Das war an zwei Stellen falsch gerechnet.
-
-**Angebot: Anreise je Objekt, nicht je Anlage**
-- [x] Ein Angebot aus der Aufnahme machte je Anlage eine Position, und jede trug die **volle** Anreisepauschale. Drei Kessel in einem Heizraum in Hanau: 293 € Anreise im Angebot, gefahren wird einmal für 98 €.
-- [x] Jetzt teilen Anlagen unter derselben Postleitzahl die An- und Abfahrt, so wie es Formular K-01 mit „Anreise aufteilen auf Anlagen" vorsieht. Zwei Objekte eines Kunden an verschiedenen Postleitzahlen bekommen weiter je eine eigene Fahrt.
-- [x] **Mehr als ein Tag heißt mehr als eine Anfahrt.** Aus der Grundzeit aller Anlagen und der Fahrzeit rechnet N-Flow, wie viele Tage das Objekt braucht, und teilt entsprechend. Drei Thermen in Hanau: 6,2 h Arbeit, 1,1 h Fahrt, ein Tag, eine Anfahrt für 85 €. Vier Thermen: 8,3 h, zwei Tage, zwei Anfahrten. Dieselben drei Thermen in Flörsheim: 2,4 h Fahrzeit lassen nur 5,6 h Arbeit am Tag, also auch zwei Tage. Die Arbeitszeit je Tag steht unter Kalkulation › Einstellungen › Interne Kosten.
-- [x] Im Positionstext steht, dass die Anfahrt geteilt ist — der Kunde sieht, warum die zweite Anlage günstiger ist.
-- [x] Im Richtpreis gibt es dafür das Feld „Anlagen mit einer Anfahrt".
-
-**Dieselbe Rechnung intern**
-- [x] Die interne Rechnung zählte je Anlage eine eigene Hin- und Rückfahrt: drei Anlagen in einem Heizraum ergaben 222 km und 438 € Fahrtkosten, wo 74 km und 146 € anfallen. Jetzt wird durch die Zahl der Anlagen geteilt, die mit einer Fahrt bedient werden.
-- [x] **Korrektur zu meiner früheren Aussage:** ich hatte gesagt, in der Marge stecke keine Fahrzeit. Das war falsch — sie steckt drin (Fahrzeit über den Tempo-Wert und Fahrzeugkosten je km), nur mit demselben Vervielfachungsfehler.
-
-**Tagesabschluss in der App**
-- [x] Neu auf „Heute": **Tag abschließen.** Der Monteur trägt die gefahrenen Kilometer und die Fahrzeit des Tages gesamt ein, N-Flow verteilt beides gleichmäßig auf die Einsätze des Tages und schreibt den Anteil in jeden Bericht. Unterwegs reicht ein Platzhalter.
-- [x] Die Aufteilung geht ohne Rest auf: 100 km auf 3 Einsätze werden 34, 33, 33 — die Summe bleibt 100. Dasselbe bei der Fahrzeit auf zwei Stellen.
-- [x] Angefasst werden nur Berichte im Stand „neu". Was das Büro geprüft oder abgerechnet hat, bleibt unberührt.
-- [x] Im Büro steht am Bericht, ob der Tag abgeschlossen ist. Ist er es nicht, warnt N-Flow: die Anfahrt auf der Rechnung kann sich noch ändern.
-
-**Noch zu klären:** Der Servicebericht führt Fahrzeit und Kilometer in den Summen. Verteilt der Monteur sie erst abends, stehen beim Unterschreiben Platzhalter drin. Entweder der Bericht geht erst nach dem Tagesabschluss raus, oder Fahrzeit und Kilometer verschwinden vom unterschriebenen Blatt und bleiben eine Sache der Abrechnung. Sag, was dir lieber ist.
-
-## Update „Richtpreis im Büro, K-01 je Anlagentyp" (05.12.2026)
-
-Einspielen: `cd /docker/n-flow-test && sh ops/update.sh`. Keine Migration. App-Cache v21.
-
-**Richtpreis überschlagen**
-- [x] Unter Kalkulation › Anlagenaufnahme rechnet das Planungsfeld jetzt mit: Anlagentyp, Leistung, Geräteanzahl und Ort ergeben die Pauschale nach K-01, mit Stunden, Zone und Jahreswert. Für das Gespräch mit dem Kunden, bevor jemand hinfährt.
-- [x] Die Postleitzahl kommt aus dem gewählten Kunden und ist überschreibbar; N-Flow zeigt den dazugehörigen Ort zur Kontrolle. Unbekannte Postleitzahl: Hinweis statt stiller Annahme.
-- [x] Der Weg selbst bleibt wie besprochen: Aufnahme vor Ort, dann das Angebot. Der Richtpreis ist ausdrücklich unverbindlich.
-
-**K-01 nach Anlagentyp — wichtig**
-- [x] N-Flow rechnete für **jede** Anlage mit der Sockelzeit einer Wandtherme (0,80 h). Deine Formularseite 3 hat sieben Anlagentypen mit Sockelzeiten von 0,50 bis 3,00 h. Dadurch war jede Anlage außer einer Wandtherme zu billig: das Blatt „BHZ Freiheitsplatz" (440 kW Öl) ergibt 1.935 €, N-Flow sagte 1.035 €.
-- [x] Die sieben Typen stehen jetzt in den Einstellungen unter Preise und sind einzeln anpassbar. Mit ihnen kommt dieselbe Anlage auf 1.940 € — 5 € Rundungsunterschied zum Blatt.
-- [x] Die App erfasst die **Bauart** jetzt mit; bisher ging sie beim Speichern verloren. Bei Anlagen ohne Bauart rät N-Flow aus Energieart und Gerätebezeichnung und zeigt „geraten" an — in der Liste „Bereit für das Angebot" lässt sich der Typ je Anlage umstellen.
-- [x] Die Proben in den Einstellungen rechnen beide Blätter nach, damit eine falsche Zeit sofort auffällt.
-
-**Anreisezone an der Postleitzahl — betrifft auch Rechnungen**
-- [x] Die Zone hing am **Ortsnamen**, und die Suche verglich nur das erste Wort. „Bad Nauheim" landete auf Bad Orb: 7 km statt 58, Anreise Zone 1 mit 55 € statt Zone 3 mit 130 €. Dasselbe bei „Groß-Gerau" (Großkrotzenburg) und „Bad Soden am Taunus". Das lief in die Anfahrtspauschale auf echten Rechnungen.
-- [x] Jetzt entscheidet die **Postleitzahl**. `web/js/plz.js` enthält 1.190 Postleitzahl-Mittelpunkte im Umkreis von 150 km um Biebergemünd; alles darüber ist nach deiner Zonentabelle ohnehin Zone 3. Erzeugt mit `ops/plz-tabelle.js` aus OpenStreetMap-Daten (über suche-postleitzahl.org), neu erzeugbar.
-- [x] Geprüft gegen die 45 bisher handgepflegten Orte: größte Abweichung 4,6 km, und das sind Flächengemeinden, wo Ortsmitte und Postleitzahl-Schwerpunkt auseinanderliegen. Biebergemünd selbst jetzt 0 km statt 13.
-- [x] Der Ortsname bleibt als Rückfall für Datensätze ohne Postleitzahl, und ist dafür um 36 Orte ergänzt (westliches Rhein-Main, Taunus, Wetterau, Gießen, Fulda, Maintal). Fehlt beides, rechnet N-Flow mit 30 km und **sagt das auch**, statt es stillschweigend anzunehmen.
-- [x] Die Ortssuche selbst nimmt nur noch ganze Namen oder eindeutige Anfänge („Frankfurt" → „Frankfurt am Main"). Mehrdeutiges gilt als nicht gefunden — lieber kein Treffer als ein falscher.
-
-**Alte Fassung dieses Abschnitts (ersetzt)**
-- [x] Die Ortssuche verglich nur das **erste Wort**. „Bad Nauheim" landete auf Bad Orb: 7 km statt 58, Anreise Zone 1 mit 55 € statt Zone 3 mit 130 €. Dasselbe bei „Groß-Gerau" (Großkrotzenburg) und „Bad Soden am Taunus". Das lief in die Anfahrtspauschale auf echten Rechnungen.
-- [x] Jetzt zählt nur noch der ganze Name oder ein eindeutiger Anfang („Frankfurt" → „Frankfurt am Main"). Mehrdeutiges gilt als nicht gefunden — lieber kein Treffer als ein falscher.
-- [x] 36 Orte ergänzt: westliches Rhein-Main (Wiesbaden, Mainz, Flörsheim, Rüsselsheim, Hofheim, Groß-Gerau), Taunus, Wetterau, dazu Gießen, Fulda und das Maintal bis Gemünden. Eine Postleitzahl vor dem Ort wird abgeschnitten.
-
-**Zum Nachrechnen:** Flörsheim (65439) liegt 85 km von Biebergemünd, also Zone 3 mit 130 €. Das K-01-Blatt vom 30.09. hat dort Zone 2 mit 85 € angesetzt. Mit der richtigen Zone kostet dieselbe Anlage 500 € statt 445 €.
-
-# N-Flow · Liste der Updates
-
-## Update „Kalkulation für alle Gewerke, Prämie in der Marge" (05.12.2026)
-
-Einspielen: `cd /docker/n-flow-test && sh ops/update.sh`. Keine neuen Einträge in der `.env`, keine Migration.
+Einspielen: `cd /docker/n-flow-test && sh ops/update.sh`. **Keine Migration.** App-Cache v22.
 
 **Nach dem Einspielen:**
-- Büro neu laden. Am Handy N-Flow einmal ganz schließen und neu öffnen (App-Cache v20).
-- Unter Kalkulation › Einstellungen die Zeiten im Katalog füllen. Sie stehen **pauschal auf 1,0 h** — geschätzt habe ich bewusst nichts, das werden deine Erfahrungswerte. Bis dahin stimmt der Angebotspreis, nur die Marge rechnet mit 1,0 h.
-- Dort ebenfalls die Prämienwerte prüfen: Satz, Höchstbetrag, Mindestlaufzeit, Laufzeit neuer Verträge.
+1. Büro neu laden, N-Flow am Handy einmal ganz schließen und neu öffnen.
+2. Kalkulation › Einstellungen: **die Zeiten im Leistungskatalog füllen.** Alle 26 Positionen stehen pauschal auf 1,0 h — geschätzt habe ich bewusst nichts. Bis dahin stimmt der Angebotspreis, nur die Marge rechnet mit einer Stunde.
+3. Dort ebenfalls prüfen: die sieben **Sockelzeiten je Anlagentyp**, die **Prämienwerte** und die **Arbeitszeit je Tag** (unter Interne Kosten, Vorgabe 8 h).
+4. Im Richtpreis ein paar Postleitzahlen durchprobieren, ob die Zonen passen. Frankfurt liegt bei 59 km und Offenbach bei 52 — beide knapp über der 50-km-Grenze und damit Zone 3.
 
-**Kalkulation**
-- [x] Der Katalog hatte vier Positionen, alle aus dem Gasnetz. Jetzt **26 Positionen über fünf Sparten**: Wärmepumpe, Brenner, Heizsystem, Gas und Sonstiges.
-- [x] Die Zeiten je Position stehen **pauschal auf 1,0 h** und sind von dir zu füllen — erfundene Richtwerte sähen belastbar aus, wären es aber nicht.
-- [x] Jede Position trägt eine **Sparte** und eine **Leistungsart** (Inbetriebnahme, Wartung, Störung, Messung, Umbau, Beratung). Über dem Katalog wählst du die Sparte, die Knöpfe filtern sich — dasselbe in den Einstellungen.
-- [x] **Zuschläge je Position**: Zugänglichkeit und Altanlage je 25 %, zweiter Monteur und Wochenende je 100 %, Notdienst 50 %. Sie wirken auf die internen Stunden, nicht auf den Angebotspreis — der Kunde sieht sie nicht, deine Marge schon.
-- [x] **Rahmenbedingungen nach Sparte.** Die DVGW-Texte erscheinen nur noch bei Gas. Neu dazu: F-Gase und Dichtheitsprüfung sowie Elektroanschluss und Aufstellort bei der Wärmepumpe, Abgasmessung nach 1. BImSchV beim Brenner, hydraulischer Abgleich und Trinkwasserhygiene beim Heizsystem. Vorgeschlagen wird, was zu den Positionen im Angebot passt; „Alle anzeigen" holt den Rest.
+---
 
-**Material aus dem Artikelstamm**
-- [x] Eine Katalogposition kann eine **Materialliste** tragen. Nummern und Preise kommen aus dem Artikelstamm unter Einstellungen › Preise und Material; der Verkaufspreis entsteht aus dem EK plus Materialaufschlag.
-- [x] Beim Einfügen wandert das Material in den Angebotspreis und der Einkaufspreis in die interne Rechnung. Fehlt ein Artikel im Stamm, sagt N-Flow es sofort.
+### 1. Kalkulation für alle Gewerke
 
-**Prämie in der Marge**
-- [x] Die Prämie für vermittelte Wartungsverträge zählt jetzt als **einmalige Kosten** in der internen Rechnung: 5 % vom Netto-Jahreswert je Vertrag, höchstens 250 €, erst ab 24 Monaten Laufzeit.
-- [x] Der Jahreswert folgt dem **Wartungszyklus der Anlage** — bei halbjährlicher Wartung zählt die Pauschale doppelt.
-- [x] Angezeigt werden **beide Margen**: die mit der einmaligen Prämie und die des Folgejahres ohne sie. So siehst du, was im ersten Jahr hängen bleibt und was danach.
-- [x] Der Textbaustein zum Wartungsvertrag nennt jetzt **zwei Jahre Laufzeit** statt einem. Vorher hätte die Bedingung „mindestens zwei Jahre" nie zugetroffen und es hätte nie eine Prämie gegeben.
+- Der Katalog kannte nur Gas: vier Positionen. Jetzt **26 Positionen über fünf Sparten** — Wärmepumpe, Brenner, Heizsystem, Gas, Sonstiges. Oben wählst du die Sparte, darunter filtert sich der Katalog.
+- Jede Position trägt zusätzlich eine **Leistungsart** (Inbetriebnahme, Wartung, Störung, Messung, Umbau, Beratung).
+- **Zuschläge je Position**: Zugänglichkeit und Altanlage je 25 %, zweiter Monteur und Wochenende je 100 %, Notdienst 50 %. Sie wirken auf die internen Stunden, nicht auf den Angebotspreis — der Kunde sieht seinen Preis, du die ehrliche Marge.
+- **Rahmenbedingungen nach Sparte.** Die DVGW-Texte erscheinen nur bei Gas. Neu: F-Gase und Elektroanschluss (Wärmepumpe), 1. BImSchV (Brenner), hydraulischer Abgleich und Trinkwasserhygiene (Heizsystem).
+- Die **Zeiten stehen pauschal auf 1,0 h** und sind von dir zu füllen. Erfundene Richtwerte sähen belastbar aus, wären es aber nicht.
 
-**Intranet**
-- [x] Der Monteur bekommt jetzt auch eine Mitteilung, wenn **neue Unterlagen im Intranet abgelegt** oder vorhandene ersetzt werden — bisher nur bei Neuigkeiten. Bis zu drei Änderungen kommen einzeln, darüber als eine Sammelmeldung.
+### 2. Material aus dem Artikelstamm
 
-**Noch offen:**
-- [ ] Die Zeiten im Leistungskatalog: 26 Positionen, alle auf 1,0 h.
-- [ ] Der Monteur sieht seine Prämie noch nicht in der App — bisher steht sie nur im Intranet und in der Kalkulation.
-- [ ] Artikelstamm per DATANORM: braucht ein Großhändlerkonto mit DATANORM-Zugang.
+- Eine Katalogposition trägt eine **Materialliste**; Nummern und Preise kommen aus dem Artikelstamm, der Verkaufspreis aus EK plus Materialaufschlag.
+- Beim Einfügen wandert das Material in den Angebotspreis und der Einkaufspreis in die interne Rechnung. Fehlt ein Artikel im Stamm, sagt N-Flow es sofort statt still mit null zu rechnen.
+
+### 3. Prämie in der Marge
+
+- Die Prämie für vermittelte Wartungsverträge zählt als **einmalige Kosten**: 5 % vom Netto-Jahreswert, höchstens 250 €, ab 24 Monaten Laufzeit. Der Jahreswert folgt dem Wartungszyklus — halbjährlich zählt doppelt.
+- Angezeigt werden **beide Margen**: erstes Jahr mit der Prämie, Folgejahr ohne.
+- Der Textbaustein zum Wartungsvertrag nennt jetzt **zwei Jahre** statt einem. Vorher hätte die Bedingung „mindestens zwei Jahre" nie zugetroffen und es hätte nie eine Prämie gegeben.
+
+### 4. Richtpreis im Büro
+
+- Unter Kalkulation › Anlagenaufnahme rechnet das Planungsfeld mit: Anlagentyp, Leistung, Geräteanzahl und Postleitzahl ergeben die Pauschale nach K-01, mit Stunden, Zone und Jahreswert. Für das Gespräch, **bevor** jemand hinfährt.
+- Die Postleitzahl kommt aus dem gewählten Kunden; N-Flow zeigt den Ort zur Kontrolle. Der Betrag ist der exakte K-01-Wert, daneben steht, was noch dazukommen kann (AwSV, ZÜS, Fremdleistungen) und dass verbindlich nur das Angebot nach der Aufnahme ist.
+- Der Weg bleibt wie besprochen: **Aufnahme vor Ort, dann das Angebot.** Die Liste „Bereit für das Angebot" zeigt nur Anlagen, die ein Monteur fertig erfasst hat.
+
+### 5. K-01 je Anlagentyp — bitte ansehen
+
+- N-Flow rechnete für **jede** Anlage mit der Sockelzeit einer Wandtherme (0,80 h). Formularseite 3 kennt sieben Anlagentypen von 0,50 bis 3,00 h. Dadurch war jede Anlage außer einer Wandtherme zu billig: das Blatt „BHZ Freiheitsplatz" (440 kW Öl) ergibt 1.935 €, N-Flow sagte 1.035 €.
+- Die sieben Typen stehen jetzt in den Einstellungen und sind anpassbar. Dieselbe Anlage kommt damit auf 1.940 € — 5 € Rundung.
+- Die App erfasst die **Bauart** jetzt mit; bisher ging sie beim Speichern verloren. Bei Altanlagen ohne Bauart rät N-Flow aus Energieart und Gerätebezeichnung und schreibt „geraten" dran; in „Bereit für das Angebot" stellst du den Typ je Anlage um.
+- Die Proben in den Einstellungen rechnen beide ausgefüllten Blätter nach, damit eine falsche Zeit auffällt.
+
+### 6. Anreisezone an der Postleitzahl — betraf auch Rechnungen
+
+- Die Zone hing am **Ortsnamen**, und die Suche verglich nur das erste Wort. „Bad Nauheim" landete auf Bad Orb: 7 km statt 58, Zone 1 mit 55 € statt Zone 3 mit 130 €. Dasselbe bei „Groß-Gerau" (Großkrotzenburg) und „Bad Soden am Taunus". Das lief in die Anfahrtspauschale auf echten Rechnungen.
+- Jetzt entscheidet die **Postleitzahl**. `web/js/plz.js` enthält 1.190 Postleitzahl-Mittelpunkte im Umkreis von 150 km um Biebergemünd; alles darüber ist ohnehin Zone 3. Erzeugt mit `ops/plz-tabelle.js` aus OpenStreetMap-Daten, jederzeit neu erzeugbar.
+- Geprüft gegen die 45 bisher handgepflegten Orte: größte Abweichung 4,6 km, und das sind Flächengemeinden. Biebergemünd selbst jetzt 0 km statt 13.
+- Der Ortsname bleibt als Rückfall, ergänzt um 36 Orte (westliches Rhein-Main, Taunus, Wetterau, Gießen, Fulda, Maintal). Fehlt beides, rechnet N-Flow mit 30 km und **sagt das**, statt es stillschweigend anzunehmen.
+- **Zum Nachrechnen:** Flörsheim (65439) liegt 85 km von Biebergemünd, also Zone 3 mit 130 €. Das K-01-Blatt vom 30.09. hat Zone 2 mit 85 € angesetzt. Mit der richtigen Zone kostet dieselbe Anlage 500 € statt 445 €.
+
+### 7. Fahrzeit und Kilometer anteilig vom Tag
+
+Grundsatz: **eine Fahrt ist eine Fahrt.** Das war an zwei Stellen falsch, und die Fehler hoben sich teilweise gegenseitig auf — darum sah die Marge plausibel aus.
+
+- Im Angebot trug **jede** Anlage die volle Anreisepauschale. Drei Kessel in einem Heizraum in Hanau: 293 € Anreise, gefahren wird einmal für 98 €.
+- Intern zählte jede Anlage eine eigene Hin- und Rückfahrt: 222 km und 438 € Fahrtkosten, wo 74 km und 146 € anfallen.
+- Jetzt teilen Anlagen an derselben Postleitzahl die An- und Abfahrt, wie es K-01 mit „Anreise aufteilen auf Anlagen" vorsieht. Verschiedene Postleitzahlen bekommen je eine eigene Fahrt.
+- **Mehr als ein Tag heißt mehr als eine Anfahrt.** Aus der Grundzeit aller Anlagen und der Fahrzeit rechnet N-Flow die Zahl der Tage. Drei Thermen in Hanau: 6,2 h Arbeit, 1,1 h Fahrt, ein Tag, 85 €. Vier Thermen: 8,3 h, zwei Tage, 170 €. Dieselben drei in Flörsheim: 2,4 h Fahrzeit lassen nur 5,6 h Arbeit am Tag, also auch zwei Tage.
+- **Korrektur zu meiner Aussage von heute Mittag:** ich hatte gesagt, in der Marge stecke keine Fahrzeit. Das war falsch — sie steckt drin, nur mit demselben Vervielfachungsfehler.
+
+### 8. Tagesabschluss in der App
+
+- Neu auf „Heute": **Tag abschließen.** Der Monteur trägt die gefahrenen Kilometer und die Fahrzeit des Tages gesamt ein, N-Flow verteilt beides gleichmäßig auf die Einsätze des Tages. Unterwegs reicht ein Richtwert.
+- Die Aufteilung geht ohne Rest auf: 100 km auf 3 Einsätze werden 34, 33, 33 — die Summe bleibt 100. Dasselbe bei der Fahrzeit auf zwei Stellen.
+- Angefasst werden nur Berichte im Stand „neu". Geprüftes und Abgerechnetes bleibt unberührt.
+- Im Büro steht am Bericht, ob der Tag abgeschlossen ist. Wenn nicht, warnt N-Flow, dass die Anfahrt auf der Rechnung sich noch ändern kann.
+- **Fahrzeit und Kilometer sind vom Servicebericht verschwunden.** Der Kunde unterschreibt Arbeitszeit und Leistung — beides steht beim Unterschreiben fest. Die Fahrt gehört der Tour und wird abends verteilt; sie auf ein unterschriebenes Blatt zu drucken, hieße den Kunden einen Platzhalter bestätigen zu lassen. Auf der Rechnung steht die Anfahrtspauschale jetzt mit Zone, ohne Kilometerangabe.
+
+### Intranet
+
+- Der Monteur bekommt eine Mitteilung, wenn **neue Unterlagen im Intranet** abgelegt oder ersetzt werden — bisher nur bei Neuigkeiten. Bis drei Änderungen einzeln, darüber als Sammelmeldung.
+
+### Noch offen
+
+- Die Zeiten im Leistungskatalog (26 Positionen, alle auf 1,0 h).
+- Der Monteur sieht seine Prämie noch nicht in der App; sie steht im Intranet und in der Kalkulation.
+- Artikelstamm per DATANORM: braucht ein Großhändlerkonto mit DATANORM-Zugang.
 
 ## Update „Bedarfsmeldung, Kommission und Obergrenzen“ (04.12.2026)
 

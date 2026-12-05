@@ -674,7 +674,7 @@ function rechnungsPositionen(b,r,o){r=r||{};o=o||{};const a=anl(b.nv),P=S.cfg.pr
  else if(vertrag)L.push({nr:"P-WART-V",bez:`Wartungspauschale lt. Vertrag ${a.vertrag}, Anlage ${a.nv}`,menge:1,einh:"Pausch.",ep:pauschFor(a)});
  else{const kmv=+b.km||entfVon(a).km,z=zoneOf(kmv);
   if(b.art!=="Fehlanfahrt")L.push({nr:"L-ARB",bez:"Arbeitszeit Servicetechniker"+(o.leistung&&o.art!=="Intern"?": "+o.leistung:""),menge:r2(+b.az||0),einh:"Std.",ep:P.std});
-  L.push({nr:"L-ANF",bez:`${b.art==="Fehlanfahrt"?"Anfahrt, Kunde nicht angetroffen":"Anfahrtspauschale"} Zone ${z.i+1} (${kmv} km)`,menge:1,einh:"Pausch.",ep:z.p})}
+  L.push({nr:"L-ANF",bez:`${b.art==="Fehlanfahrt"?"Anfahrt, Kunde nicht angetroffen":"Anfahrtspauschale"} Zone ${z.i+1}`,menge:1,einh:"Pausch.",ep:z.p})}
  (r.material||b.materialListe||[]).forEach(m=>{if(vertrag&&/^P-/.test(m.nr))return;const pr=matPreis(m.nr);L.push({nr:m.nr,bez:m.bez||m.nr,menge:+m.menge||1,einh:"Stk.",ep:pr.vk,ohnePreis:!pr.da})});
  const netto=r2(L.reduce((s,l)=>s+l.menge*l.ep,0)),ust=r2(netto*0.19);return{L,netto,ust,brutto:r2(netto+ust)}}
 /* ---------- Logik ---------- */
@@ -1442,7 +1442,9 @@ function mTabelle(m,a,side){const sd=m[side]||{rows:[]},T=MTB[m.typ]||MTB.heiz;
  if(!rows.length)return'<p class="pgsm">Keine Messwerte erfasst.</p>';
  return`<table class="mtb"><thead><tr>${cols.map(c=>`<th>${esc(c[1])}${c[2]?" ["+esc(c[2])+"]":""}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${cols.map(c=>{if(c[0]==="qa"){const q=qaRow(m,a,r);return`<td>${q!=null?de(q,1):esc(r.qa||"")}</td>`}return`<td>${esc(r[c[0]]??"")}</td>`}).join("")}</tr>`).join("")}</tbody></table>`}
 function docData(b){const a=anl(b.nv),t=tech(b.tech),r=(S.voll[b.sb]&&S.voll[b.sb].daten)||{},m=r.mess&&r.mess.typ?r.mess:null,gas=a.en!=="Öl",o=order(b.id)||{};
- const zt=[],dt=r.zd||b.datum;if(r.zv&&r.zb){const v=hm(r.zv),e=hm(r.zb),f=(nz(r.fz)||0)*30;if(f)zt.push({art:"Reisezeit",datum:dt,von:tt(v-f),bis:r.zv,h:f/60});zt.push({art:"Arbeitszeit",datum:dt,von:r.zv,bis:r.zb,h:(e-v)/60});if(f)zt.push({art:"Reisezeit",datum:dt,von:r.zb,bis:tt(e+f),h:f/60})}
+ /* Nur Arbeitszeit. Reisezeit und Kilometer gehören der Tagestour und stehen beim
+  * Unterschreiben noch nicht fest — der Kunde bestätigt, was er bestätigen kann. */
+ const zt=[],dt=r.zd||b.datum;if(r.zv&&r.zb){const v=hm(r.zv),e=hm(r.zb);zt.push({art:"Arbeitszeit",datum:dt,von:r.zv,bis:r.zb,h:(e-v)/60})}
  const fa=r.fa;
  return{a,t,r,m,gas,o,zt,mat:(r.material||[]).map(x=>[x.nr,x.menge,x.bez,x.kfz]),
   diag:fa?`Kunde nicht angetroffen. Angekommen ${fa.an||"–"} Uhr, ${fa.warte||"–"} Minuten gewartet. ${[fa.klingel&&"Geklingelt",fa.anruf&&"Kunde angerufen",fa.ap&&"Ansprechpartner angerufen",fa.karte&&"Karte hinterlassen"].filter(Boolean).join(", ")}.`:(r.diagnose||""),
@@ -1462,14 +1464,14 @@ function a4Page1(b,mini){const d=docData(b),a=d.a,r=d.r,k=NF.get("kunden",a.knr)
   ${SEC("BEFUND &amp; DURCHGEFÜHRTE ARBEITEN")}${FL("Diagnose / Ursache",d.diag)}
   <div class="fl tall"><span>Durchgeführte Arbeiten</span><b class="box2">${esc(d.arb).replace(/\n/g,"<br>")}</b></div>
  </div>${PF("Servicebericht",1)}</div>`}
-function a4Doc(b){const d=docData(b),a=d.a,r=d.r,m=d.m,sumA=d.zt.filter(z=>z.art==="Arbeitszeit").reduce((s,z)=>s+z.h,0),sumR=d.zt.filter(z=>z.art==="Reisezeit").reduce((s,z)=>s+z.h,0);
+function a4Doc(b){const d=docData(b),a=d.a,r=d.r,m=d.m,sumA=d.zt.filter(z=>z.art==="Arbeitszeit").reduce((s,z)=>s+z.h,0);
  const fotos=Array.isArray(r.fotos)&&!DRUCK_OHNE_FOTOS?r.fotos:[],mb=d.gas&&!!m&&r.merkblatt!==false;
  const sch=r.schritte&&Array.isArray(r.schritte.items)&&r.schritte.items.length?r.schritte:null,fc=String(r.fehlercode||"").trim();
  PGT=3+(m?2:0)+(mb?1:0)+(sch||fc?1:0)+Math.ceil(fotos.length/9);let n=1;
  const img=id=>id?`<img class="sigimg" src="/api/dateien/${esc(id)}" alt="">`:"";
  const p2=`<div class="pg">${PH("SERVICEBERICHT",b.sb)}<div class="pg-b"><div class="c2 w7">
   <div>${SEC("ZEITERFASSUNG")}<table class="mtb l"><thead><tr><th>Art</th><th>Datum</th><th>von</th><th>bis</th><th>Dauer [h]</th></tr></thead><tbody>${d.zt.map(z=>`<tr><td>${z.art}</td><td>${fmt(z.datum)}</td><td>${z.von}</td><td>${z.bis}</td><td>${de(z.h,2)}</td></tr>`).join("")||'<tr><td colspan="5">–</td></tr>'}</tbody></table></div>
-  <div>${SEC("SUMMEN")}${FL("Arbeitszeit gesamt [h]",de(sumA||+b.az||0,2))}${FL("Reisezeit gesamt [h]",de(sumR||+b.fz||0,2))}${FL("Fahrtkilometer [km]",b.km??"")}</div></div>
+  <div>${SEC("SUMMEN")}${FL("Arbeitszeit gesamt [h]",de(sumA||+b.az||0,2))}</div></div>
   ${SEC("MATERIAL / PAUSCHALEN")}<table class="mtb l"><thead><tr><th>Materialnummer</th><th>Menge</th><th>Bezeichnung</th><th>aus KFZ-Lager</th></tr></thead><tbody>${d.mat.map(x=>`<tr><td>${esc(x[0])}</td><td>${esc(x[1])}</td><td>${esc(x[2])}</td><td><span class="cb ${x[3]?"on":""}"></span></td></tr>`).join("")||'<tr><td colspan="4">Kein Material</td></tr>'}</tbody></table>
  </div>${PF("Servicebericht",++n)}</div>`;
  const p3=`<div class="pg">${PH("SERVICEBERICHT",b.sb)}<div class="pg-b">${SEC("HINWEIS AN BETREIBER")}<div class="box2">${esc(d.hinweis).replace(/\n/g,"<br>")||"&nbsp;"}</div>

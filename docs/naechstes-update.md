@@ -1,3 +1,27 @@
+## Update „Fahrzeit und Kilometer anteilig vom Tag" (05.12.2026)
+
+Einspielen: `cd /docker/n-flow-test && sh ops/update.sh`. Keine Migration. App-Cache v22.
+
+Grundsatz: **eine Fahrt ist eine Fahrt.** Die Anreise gehört der Tour, nicht dem einzelnen Einsatz. Das war an zwei Stellen falsch gerechnet.
+
+**Angebot: Anreise je Objekt, nicht je Anlage**
+- [x] Ein Angebot aus der Aufnahme machte je Anlage eine Position, und jede trug die **volle** Anreisepauschale. Drei Kessel in einem Heizraum in Hanau: 293 € Anreise im Angebot, gefahren wird einmal für 98 €.
+- [x] Jetzt teilen Anlagen unter derselben Postleitzahl die Anfahrt, so wie es Formular K-01 mit „Anreise aufteilen auf Anlagen" vorsieht. Die Anreise bleibt bei 98 €, egal ob eine oder vier Anlagen. Zwei Objekte eines Kunden an verschiedenen Postleitzahlen bekommen weiter je eine eigene Fahrt.
+- [x] Im Positionstext steht, dass die Anfahrt geteilt ist — der Kunde sieht, warum die zweite Anlage günstiger ist.
+- [x] Im Richtpreis gibt es dafür das Feld „Anlagen mit einer Anfahrt".
+
+**Dieselbe Rechnung intern**
+- [x] Die interne Rechnung zählte je Anlage eine eigene Hin- und Rückfahrt: drei Anlagen in einem Heizraum ergaben 222 km und 438 € Fahrtkosten, wo 74 km und 146 € anfallen. Jetzt wird durch die Zahl der Anlagen geteilt, die mit einer Fahrt bedient werden.
+- [x] **Korrektur zu meiner früheren Aussage:** ich hatte gesagt, in der Marge stecke keine Fahrzeit. Das war falsch — sie steckt drin (Fahrzeit über den Tempo-Wert und Fahrzeugkosten je km), nur mit demselben Vervielfachungsfehler.
+
+**Tagesabschluss in der App**
+- [x] Neu auf „Heute": **Tag abschließen.** Der Monteur trägt die gefahrenen Kilometer und die Fahrzeit des Tages gesamt ein, N-Flow verteilt beides gleichmäßig auf die Einsätze des Tages und schreibt den Anteil in jeden Bericht. Unterwegs reicht ein Platzhalter.
+- [x] Die Aufteilung geht ohne Rest auf: 100 km auf 3 Einsätze werden 34, 33, 33 — die Summe bleibt 100. Dasselbe bei der Fahrzeit auf zwei Stellen.
+- [x] Angefasst werden nur Berichte im Stand „neu". Was das Büro geprüft oder abgerechnet hat, bleibt unberührt.
+- [x] Im Büro steht am Bericht, ob der Tag abgeschlossen ist. Ist er es nicht, warnt N-Flow: die Anfahrt auf der Rechnung kann sich noch ändern.
+
+**Noch zu klären:** Der Servicebericht führt Fahrzeit und Kilometer in den Summen. Verteilt der Monteur sie erst abends, stehen beim Unterschreiben Platzhalter drin. Entweder der Bericht geht erst nach dem Tagesabschluss raus, oder Fahrzeit und Kilometer verschwinden vom unterschriebenen Blatt und bleiben eine Sache der Abrechnung. Sag, was dir lieber ist.
+
 ## Update „Richtpreis im Büro, K-01 je Anlagentyp" (05.12.2026)
 
 Einspielen: `cd /docker/n-flow-test && sh ops/update.sh`. Keine Migration. App-Cache v21.

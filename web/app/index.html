@@ -627,6 +627,40 @@ const artKurz=art=>art==="Anlagenaufnahme"?"Aufnahme":art||"";
 const telNr=a=>String((a.kunde&&a.kunde.tel)||"").replace(/[^\d+]/g,"");
 const kartenUrl=a=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(a.kunde.str+", "+a.kunde.plz+" "+a.kunde.ort);
 const geraetTxt=a=>[a.hersteller,a.typ].filter(Boolean).join(" ")||"Anlage noch nicht erfasst";
+/* Tagesabschluss. Fahrzeit und Kilometer gehören der Tour, nicht dem einzelnen Einsatz:
+ * unterwegs trägt der Monteur einen Platzhalter ein, abends kommen die Gesamtwerte herein und
+ * werden gleichmäßig auf die Einsätze des Tages verteilt. Nur Berichte im Stand „neu", damit
+ * nichts verändert wird, was das Büro schon abgerechnet hat. */
+function tagBerichte(){const T=iso(new Date());
+ return NF.liste("berichte").filter(b=>b&&b.tech===TECH.id&&b.datum===T&&b.status==="neu")
+  .sort((a,b)=>String(a.sb).localeCompare(String(b.sb)))}
+const tagGeteilt=()=>tagBerichte().every(b=>b.tagKm);
+function tagTeile(gesamt,anz,dez){
+ if(dez){const e=Math.round(gesamt/anz*100)/100,L=Array(anz).fill(e);L[anz-1]=Math.round((gesamt-e*(anz-1))*100)/100;return L}
+ const b=Math.floor(gesamt/anz),r=Math.round(gesamt)-b*anz;
+ return Array.from({length:anz},(_,i)=>b+(i<r?1:0))}
+function tagCard(){const L=tagBerichte();if(!L.length)return"";
+ const F=S.tag||(S.tag={km:"",fz:""}),kmG=n(F.km)||0,fzG=n(F.fz)||0;
+ const roh=L.reduce((x,b)=>x+(+b.km||0),0),rohF=L.reduce((x,b)=>x+(+b.fz||0),0);
+ const vor=kmG>0?tagTeile(kmG,L.length):null,vorF=fzG>0?tagTeile(fzG,L.length,true):null;
+ const fertig=tagGeteilt();
+ return`<div class="panel"><h4>Tag abschließen${fertig?' <span class="chip ok">aufgeteilt</span>':""}</h4>
+  <p class="hint" style="margin:0 0 10px">${L.length} Einsatz${L.length>1?"e":""} heute. Die gefahrenen Kilometer und die Fahrzeit des Tages werden gleichmäßig darauf verteilt — eine Tour, nicht ${L.length>1?L.length+" Einzelfahrten":"eine Einzelfahrt"}.</p>
+  <div class="grid2">
+   <label class="f"><span>Kilometer heute gesamt</span><span class="unit"><input type="text" inputmode="numeric" class="num" data-tag="km" value="${esc(F.km)}" placeholder="${roh||"0"}"><em>km</em></span></label>
+   <label class="f"><span>Fahrzeit heute gesamt</span><span class="unit"><input type="text" inputmode="decimal" class="num" data-tag="fz" value="${esc(F.fz)}" placeholder="${rohF?de(rohF,2):"0"}"><em>h</em></span></label></div>
+  ${vor?`<div class="alert" style="margin-top:10px">${kmG} km ÷ ${L.length} = <b>${vor[0]} km</b> je Einsatz${vor[0]!==vor[L.length-1]?`, der letzte ${vor[L.length-1]} km`:""}${vorF?` · ${de(vorF[0],2)} h Fahrzeit je Einsatz`:""}</div>`:""}
+  <button type="button" class="btn" id="tagTeilen" style="margin-top:10px" ${kmG>0?"":"disabled"}>${fertig?"Neu aufteilen":"Aufteilen und abschließen"}</button>
+  ${fertig?`<p class="hint" style="margin:8px 0 0">Schon aufgeteilt: ${L.map(b=>b.km+" km").join(" · ")}</p>`:""}</div>`}
+function tagAbschliessen(){const L=tagBerichte(),F=S.tag||{},kmG=n(F.km),fzG=n(F.fz);
+ if(!L.length)return;
+ if(!(kmG>0)){toast("Bitte die gefahrenen Kilometer des Tages eintragen");return}
+ const kmT=tagTeile(kmG,L.length),fzT=fzG>0?tagTeile(fzG,L.length,true):null;
+ const stempel={km:Math.round(kmG),fz:fzG>0?fzG:null,anzahl:L.length,zeit:new Date().toISOString()};
+ L.forEach((b,i)=>NF.setze("berichte",b.sb,Object.assign({km:kmT[i],tagKm:stempel},fzT?{fz:fzT[i]}:{})));
+ S.tag={km:"",fz:""};save();render();
+ toast(`${L.length} Einsätze · ${kmT[0]} km je Einsatz`)}
+
 function vHeute(){
  header("");foot.innerHTML="";
  const st=id=>isDone(id)?"done":(S.reports[id]?"run":"open");
@@ -639,6 +673,7 @@ function vHeute(){
   ${nx?`<button type="button" class="naechst" data-job="${esc(nx.id)}"><span class="nz">${esc(nx.zeit)}</span><span class="nd"><b>${esc(na.kunde.name1)}</b><span>${esc(na.kunde.str)}, ${esc(na.kunde.ort)}</span><span>${esc(geraetTxt(na))}</span></span></button>`:""}
   ${offen.length?`<div class="sekt"><span>Tour · ${offen.length} offen</span>${erledigt?`<span>${erledigt} erledigt</span>`:""}</div>
   <div class="liste">${offen.map(j=>zeileHeute(j,st(j.id))).join("")}</div>`:`<p class="empty">Alle Einsätze für heute erledigt. Feierabend in Sicht.</p>`}
+  ${tagCard()}
   ${ekCard()}
   ${bedarfCard()}
   ${poolCard()}
@@ -1845,6 +1880,7 @@ document.addEventListener("input",e=>{
  if(t.id==="msearch")matSearch(t.value);
  if(t.dataset.mv&&S.view==="einsatz"&&R()){const[sd,i,c]=t.dataset.mv.split("|");R().mess[sd].rows[+i][c]=t.value;save();mSum();refreshFoot();return}
  if(t.id==="iq"){S.intraQ=t.value;save();INFO.treffer=null;infoSuchen(t.value);const pos=t.selectionStart;render();const n2=$("#iq");if(n2){n2.focus();try{n2.setSelectionRange(pos,pos)}catch(e){}}}
+ if(t.dataset.tag&&S.tag){S.tag[t.dataset.tag]=t.value;save();if(S.view==="heute")render();return}
  if(t.dataset.ekm&&S.ekWe){S.ekWe.mengen[t.dataset.ekm]=t.value;save();return}
  if(t.dataset.ekhin&&S.ekWe){S.ekWe.hinweis=t.value;save();return}
  if(t.dataset.ekrt&&S.ekRf){S.ekRf.text=t.value;save();return}
@@ -1897,6 +1933,7 @@ document.addEventListener("click",async e=>{
  const tr=e.target.closest("tr[data-nach]");if(tr){if(tr.dataset.nach>=isoD()){toast("Heute bitte oben stempeln");return}S.nachDatum=tr.dataset.nach;save();render();const np=$("#nachPanel");if(np&&np.scrollIntoView)np.scrollIntoView({block:"start",behavior:"smooth"});return}
  const t=e.target.closest("button,[data-q],[data-hwzu]");if(!t)return;const d=t.dataset,r=S.view==="einsatz"&&R();
 
+ if(t.id==="tagTeilen"){tagAbschliessen();return}
  if(t.id==="pushAn"){pushAnmelden();return}
  if(t.id==="pushAus"){pushAbmelden();return}
  if(t.id==="pushTest"){NF.api("/api/push/test",{method:"POST"}).then(x=>toast(x.gesendet?"Test gesendet, gleich kommt die Mitteilung":"Kein Gerät angemeldet")).catch(e=>toast(e.message));return}

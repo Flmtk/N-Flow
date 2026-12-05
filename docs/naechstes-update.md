@@ -1,3 +1,25 @@
+## Update „Richtpreis im Büro, K-01 je Anlagentyp" (05.12.2026)
+
+Einspielen: `cd /docker/n-flow-test && sh ops/update.sh`. Keine Migration. App-Cache v21.
+
+**Richtpreis überschlagen**
+- [x] Unter Kalkulation › Anlagenaufnahme rechnet das Planungsfeld jetzt mit: Anlagentyp, Leistung, Geräteanzahl und Ort ergeben die Pauschale nach K-01, mit Stunden, Zone und Jahreswert. Für das Gespräch mit dem Kunden, bevor jemand hinfährt.
+- [x] Der Ort kommt aus dem gewählten Kunden und ist überschreibbar. Steht der Ort nicht in der Entfernungstabelle, sagt N-Flow es und rechnet sichtbar mit 30 km.
+- [x] Der Weg selbst bleibt wie besprochen: Aufnahme vor Ort, dann das Angebot. Der Richtpreis ist ausdrücklich unverbindlich.
+
+**K-01 nach Anlagentyp — wichtig**
+- [x] N-Flow rechnete für **jede** Anlage mit der Sockelzeit einer Wandtherme (0,80 h). Deine Formularseite 3 hat sieben Anlagentypen mit Sockelzeiten von 0,50 bis 3,00 h. Dadurch war jede Anlage außer einer Wandtherme zu billig: das Blatt „BHZ Freiheitsplatz" (440 kW Öl) ergibt 1.935 €, N-Flow sagte 1.035 €.
+- [x] Die sieben Typen stehen jetzt in den Einstellungen unter Preise und sind einzeln anpassbar. Mit ihnen kommt dieselbe Anlage auf 1.940 € — 5 € Rundungsunterschied zum Blatt.
+- [x] Die App erfasst die **Bauart** jetzt mit; bisher ging sie beim Speichern verloren. Bei Anlagen ohne Bauart rät N-Flow aus Energieart und Gerätebezeichnung und zeigt „geraten" an — in der Liste „Bereit für das Angebot" lässt sich der Typ je Anlage umstellen.
+- [x] Die Proben in den Einstellungen rechnen beide Blätter nach, damit eine falsche Zeit sofort auffällt.
+
+**Entfernungstabelle — betrifft auch Rechnungen**
+- [x] Die Ortssuche verglich nur das **erste Wort**. „Bad Nauheim" landete auf Bad Orb: 7 km statt 58, Anreise Zone 1 mit 55 € statt Zone 3 mit 130 €. Dasselbe bei „Groß-Gerau" (Großkrotzenburg) und „Bad Soden am Taunus". Das lief in die Anfahrtspauschale auf echten Rechnungen.
+- [x] Jetzt zählt nur noch der ganze Name oder ein eindeutiger Anfang („Frankfurt" → „Frankfurt am Main"). Mehrdeutiges gilt als nicht gefunden — lieber kein Treffer als ein falscher.
+- [x] 36 Orte ergänzt: westliches Rhein-Main (Wiesbaden, Mainz, Flörsheim, Rüsselsheim, Hofheim, Groß-Gerau), Taunus, Wetterau, dazu Gießen, Fulda und das Maintal bis Gemünden. Eine Postleitzahl vor dem Ort wird abgeschnitten.
+
+**Zum Nachrechnen:** Flörsheim am Main liegt 85 km von Biebergemünd, also Zone 3 mit 130 €. Das K-01-Blatt vom 30.09. hat dort Zone 2 mit 85 € angesetzt. Mit der richtigen Zone kostet dieselbe Anlage 500 € statt 445 €.
+
 # N-Flow · Liste der Updates
 
 ## Update „Kalkulation für alle Gewerke, Prämie in der Marge" (05.12.2026)

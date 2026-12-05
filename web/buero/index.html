@@ -541,8 +541,23 @@ const ORT={"Gelnhausen":[50.202,9.187],"Hanau":[50.133,8.917],"Offenbach am Main
  "Seligenstadt":[50.044,8.975],"Rodgau":[50.022,8.885],"Dietzenbach":[50.008,8.788],"Dreieich":[50.000,8.694],"Langen":[49.989,8.666],"Neu-Isenburg":[50.049,8.696],"Obertshausen":[50.071,8.849],
  "Mühlheim am Main":[50.118,8.833],"Bad Vilbel":[50.178,8.736],"Nidderau":[50.237,8.869],"Schöneck":[50.208,8.833],"Büdingen":[50.290,9.110],"Birstein":[50.351,9.302],"Bad Soden-Salmünster":[50.281,9.369],
  "Steinau an der Straße":[50.312,9.462],"Schlüchtern":[50.349,9.525],"Flörsbachtal":[50.122,9.443],"Jossgrund":[50.180,9.470],"Alzenau":[50.088,9.062],"Karlstein am Main":[50.044,9.040],
- "Babenhausen":[49.963,8.951],"Dieburg":[49.898,8.838],"Groß-Umstadt":[49.869,8.932],"Friedberg":[50.336,8.755],"Bad Homburg":[50.226,8.618]};
-function ortPos(o){o=String(o||"").trim();if(ORT[o])return ORT[o];const w=o.split(/[\s,(-]/)[0].toLowerCase();const k=Object.keys(ORT).find(x=>x.toLowerCase().startsWith(w));return k?ORT[k]:null}
+ "Babenhausen":[49.963,8.951],"Dieburg":[49.898,8.838],"Groß-Umstadt":[49.869,8.932],"Friedberg":[50.336,8.755],"Bad Homburg":[50.226,8.618],
+ "Wiesbaden":[50.083,8.240],"Mainz":[49.992,8.247],"Flörsheim am Main":[50.014,8.428],"Hochheim am Main":[50.016,8.350],
+ "Rüsselsheim am Main":[49.991,8.413],"Raunheim":[50.013,8.448],"Kelsterbach":[50.064,8.531],"Mörfelden-Walldorf":[49.979,8.577],
+ "Groß-Gerau":[49.922,8.483],"Hofheim am Taunus":[50.087,8.449],"Kelkheim":[50.137,8.452],"Bad Soden am Taunus":[50.141,8.503],
+ "Schwalbach am Taunus":[50.151,8.533],"Eschborn":[50.143,8.570],"Oberursel":[50.201,8.577],"Kronberg im Taunus":[50.179,8.521],
+ "Königstein im Taunus":[50.180,8.470],"Taunusstein":[50.148,8.158],"Idstein":[50.218,8.266],
+ "Bad Nauheim":[50.366,8.746],"Butzbach":[50.434,8.669],"Karben":[50.231,8.766],"Rosbach vor der Höhe":[50.302,8.700],
+ "Altenstadt":[50.288,8.945],"Hammersbach":[50.207,8.927],"Neuberg":[50.179,8.974],"Nidda":[50.413,9.009],"Ortenberg":[50.356,9.058],
+ "Weiterstadt":[49.901,8.585],"Griesheim":[49.860,8.564],"Pfungstadt":[49.805,8.602],
+ "Gießen":[50.587,8.678],"Fulda":[50.552,9.677],"Lohr am Main":[50.000,9.580],"Gemünden am Main":[50.051,9.690]};
+/* Ort in der Tabelle finden. Nur ganze Namen oder eindeutige Anfänge ("Frankfurt" → "Frankfurt am Main").
+ * Früher wurde nur das erste Wort verglichen: "Bad Nauheim" landete auf Bad Orb und die Anfahrt
+ * wurde mit 7 statt 55 km berechnet. Lieber kein Treffer als ein falscher. */
+function ortPos(o){o=String(o||"").replace(/^\d{5}\s+/,"").trim();if(ORT[o])return ORT[o];
+ const n=o.toLowerCase();if(n.length<4)return null;
+ const t=Object.keys(ORT).filter(x=>x.toLowerCase().startsWith(n));
+ return t.length===1?ORT[t[0]]:null}
 function km(o1,o2){const a=ortPos(o1),b=ortPos(o2);if(!a||!b)return 30;const r=Math.PI/180,dl=(b[0]-a[0])*r,dg=(b[1]-a[1])*r,x=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dg/2)**2;return Math.round(6371*2*Math.asin(Math.sqrt(x))*1.3)}
 function needs(a){if(a.intern)return[];const n=[a.en==="Öl"?"Öl":a.en==="Wärmepumpe"?"Wärmepumpe":"Gas"];if((a.details&&a.details.Brenner)||/WM-G|WL\d|Gebläse|\+/.test(a.ger))n.push("Brenner");return n}
 function regionTech(a){const m=MONT().filter(t=>needs(a).every(n=>t.skills.includes(n)));if(!m.length)return null;return m.sort((x,y)=>km(x.base,a.ort)-km(y.base,a.ort))[0].id}
@@ -603,7 +618,11 @@ function defCfg(){return{lang:"de",theme:"system",user:"G-01",
  noti:{push:true,mail:true,ev:{stoer:true,ber:true,antrag:true,rech:true,absage:true,pruef:true}},
  zyk:{tag:{on:true,zeit:"17:30"},woche:{on:true,tag:"Freitag",zeit:"14:00"},monat:{on:false,tag:"1"},empf:{"G-01":true,"G-02":true},inh:{einsatz:true,umsatz:true,op:true,wartung:true,auslast:true,warn:true}},
  alert:{ueber:{on:true,tage:7},op:{on:true,betrag:2000},minus:{on:true,betrag:50},plan:{on:true,proz:20},pruef:{on:true,tage:30}},
- preise:{std:120,notdienst:50,wochenende:25,anf:[[25,55],[50,85],[999,130]],mess:20,matWart:35,sockel:0.8,proKw:0.008,neben:0.75,zuschlag:15,matAuf:25,rund:5,mahnung:{frist:10,stufen:[{name:"Zahlungserinnerung",tage:7,gebuehr:0},{name:"1. Mahnung",tage:14,gebuehr:5},{name:"2. Mahnung",tage:14,gebuehr:10}]}}}}
+ preise:{std:120,notdienst:50,wochenende:25,anf:[[25,55],[50,85],[999,130]],mess:20,matWart:35,sockel:0.8,proKw:0.008,neben:0.75,zuschlag:15,matAuf:25,rund:5,
+  typen:[["therme","Gas-Wandgerät / Therme",0.80,0.008],["raum","Gas-Raumheizer / Einzelofen",0.50,0.020],
+   ["bwk","Gas-Brennwertkessel (bodenstehend)",1.50,0.008],["atmo","Gaskessel atmosphärisch",1.50,0.008],
+   ["gasgeb","Kessel mit Gas-Gebläsebrenner",2.00,0.010],["oelgeb","Kessel mit Öl-Gebläsebrenner",2.50,0.012],
+   ["zwei","Kessel mit Zweistoffbrenner (Gas/Öl)",3.00,0.012]],mahnung:{frist:10,stufen:[{name:"Zahlungserinnerung",tage:7,gebuehr:0},{name:"1. Mahnung",tage:14,gebuehr:5},{name:"2. Mahnung",tage:14,gebuehr:10}]}}}}
 const ORIG_THEME=document.documentElement.getAttribute("data-theme");
 function applyTheme(){const r=document.documentElement,t=S.cfg&&S.cfg.theme;if(!t||t==="system"){ORIG_THEME?r.setAttribute("data-theme",ORIG_THEME):r.removeAttribute("data-theme")}else r.setAttribute("data-theme",t);r.lang=S.cfg&&S.cfg.lang==="en"?"en":"de"}
 function setCfg(path,val){const k=path.split(".");let o=S.cfg;for(let i=0;i<k.length-1;i++)o=o[k[i]];o[k[k.length-1]]=val}
@@ -611,11 +630,19 @@ function getCfg(path){return path.split(".").reduce((o,k)=>o==null?o:o[k],S.cfg)
 const ME=()=>{const t=tech(S.cfg.user);return t.name!=="unbekannt"?t:{id:NF.ich.benutzer.id,name:NF.ich.benutzer.name,kurz:NF.ich.benutzer.kuerzel,rolle:NF.ich.benutzer.rolle,farbe:"var(--t3)",soft:"var(--t3-soft)",mail:NF.ich.benutzer.email}};
 const ISID=()=>!RECHTE.preise;
 const ISADM=()=>!!RECHTE.admin;
-/* Wartungspauschale nach Formular K-01: Zeit = Geräte × (Sockel + kW-Anteil) + Nebenposten; dazu Anreise, Messgerät, Material; Zuschläge; Rundung */
+/* Wartungspauschale nach Formular K-01: Zeit = Geräte × (Sockelzeit je Anlagentyp + Reinigungszeit je kW) + Nebenposten;
+ * dazu Anreise, Messgerät, Material; Zuschläge; Rundung. Die Sockelzeiten stehen auf Seite 3 des Formulars. */
+const K01T=()=>S.cfg.preise.typen||[];
+const k01Typ=id=>K01T().find(t=>t[0]===id)||K01T()[0];
+/* Ohne erfasste Bauart aus Energieart und Gerätetext geraten — lieber die Therme als gar nichts, aber sichtbar geraten. */
+function k01Auto(a){if(a.en==="Öl")return "oelgeb";
+ if((a.details&&a.details.Brenner)||/WM-G|WL\d|Gebläse/.test(String(a.ger||"")))return "gasgeb";
+ return "therme"}
 function geraete(a){if(+a.geraete>0)return +a.geraete;const m=String(a.ger).match(/(\d)\s*×/);return m?+m[1]:1}
 function zoneOf(k){const z=S.cfg.preise.anf;const i=z.findIndex(x=>k<=x[0]);return{i:i<0?z.length-1:i,p:z[i<0?z.length-1:i][1]}}
-function k01(a){const P=S.cfg.preise,n=geraete(a),kw=a.kw/n,h=n*(P.sockel+P.proKw*kw)+P.neben,z=zoneOf(km("Biebergemünd",a.ort));
- const sum=(h*P.std+z.p+P.mess*n+P.matWart*n)*(1+P.zuschlag/100);return{h,n,zone:z.i+1,anf:z.p,brutto:sum,p:Math.round(sum/P.rund)*P.rund}}
+function k01(a){const P=S.cfg.preise,n=geraete(a),kw=a.kw/n,t=k01Typ(a.bauart||k01Auto(a)),h=n*(t[2]+t[3]*kw)+P.neben,z=zoneOf(km("Biebergemünd",a.ort));
+ const sum=(h*P.std+z.p+P.mess*n+P.matWart*n)*(1+P.zuschlag/100);
+ return{h,n,zone:z.i+1,anf:z.p,typ:t,geraten:!a.bauart,brutto:sum,p:Math.round(sum/P.rund)*P.rund}}
 function pauschFor(a){return a.pausch||k01(a).p}
 function matPreis(nr){const m=S.mat.find(x=>x.nr===nr),ek=m?+m.ek||0:0;return{ek,vk:Math.round(ek*(1+S.cfg.preise.matAuf/100)*100)/100,da:!!m}}
 const r2=x=>Math.round(x*100)/100;
@@ -1556,7 +1583,11 @@ function setAlert(){
   <div class="al">${SW("alert.plan.on","Zeit überzogen","Arbeitszeit länger als geplant")}${NUM("alert.plan.proz","Warnen ab","% über Plan",5)}</div>
   <div class="al">${SW("alert.pruef.on","Prüfung Arbeitsmittel","Kalibrierung, DGUV V3, UVV")}${NUM("alert.pruef.tage","Vorlauf","Tage",5)}</div></div>
   <p class="hint">Aktuell ${alerts().length} Warnungen aktiv.</p></div>`}
-function setPreise(){const P=S.cfg.preise,ex={nv:"x",kw:65,ger:"Gas-Wandgerät",ort:"Hanau"},n=1,h=n*(P.sockel+P.proKw*65)+P.neben,z=P.anf[1][1],ex445=Math.round((h*P.std+z+P.mess+P.matWart)*(1+P.zuschlag/100)/P.rund)*P.rund;
+function setPreise(){const P=S.cfg.preise,z=P.anf[1][1];
+ /* Proben gegen die beiden ausgefüllten K-01-Blätter, Anreise jeweils Zone 2 wie dort */
+ const probe=(typ,kw,n)=>{const t=k01Typ(typ),h=n*(t[2]+t[3]*(kw/n))+P.neben;
+  return{h,p:Math.round((h*P.std+z+(P.mess+P.matWart)*n)*(1+P.zuschlag/100)/P.rund)*P.rund}};
+ const p1=probe("therme",65,1),p2=probe("oelgeb",440,2);
  const V=S.anl.filter(a=>a.vertrag);
  return`<div class="grid2">
   <div class="panel"><h3>Stundensätze und Zuschläge</h3><div class="f2">
@@ -1565,9 +1596,19 @@ function setPreise(){const P=S.cfg.preise,ex={nv:"x",kw:65,ger:"Gas-Wandgerät",
    <span class="hint">Anfahrt nach Zone (ab Biebergemünd)</span><div class="f3">${P.anf.map((z,i)=>`<label class="f">Zone ${i+1} ${i<P.anf.length-1?"bis "+z[0]+" km":"darüber"}<span class="unit2"><input type="number" data-cfg="preise.anf.${i}.1" value="${z[1]}"><em>€</em></span></label>`).join("")}</div>
    <p class="hint">Selbstkosten je Stunde stehen pro Monteur unter Mitarbeiter (aus eurer Stundensatz-Kalkulation: Frank 77,69 €).</p></div>
   <div class="panel"><h3>Wartungspauschale nach Formular K-01</h3><div class="f3">
-   ${NUM("preise.sockel","Sockelzeit je Gerät","h",0.05)}${NUM("preise.proKw","Reinigungszeit je kW","h/kW",0.001)}${NUM("preise.neben","Nebenposten","h",0.05)}
-   ${NUM("preise.mess","Messgerätepauschale","€ je Gerät")}${NUM("preise.matWart","Wartungsmaterial","€ je Gerät")}${NUM("preise.zuschlag","Rücklage, Ersatzteile, Wagnis","% gesamt")}</div>
-   <div class="box"><b>Probe: 65 kW Gas-Wandgerät, Zone 2 → ${eur(ex445)}</b><span class="hint">${de(h,2)} h × ${eur(P.std)} + ${eur(z)} Anreise + ${eur(P.mess)} + ${eur(P.matWart)}, zzgl. ${P.zuschlag} %, gerundet auf ${P.rund} €. Euer K-01-Blatt vom 30.09. ergibt 445 €.</span></div></div></div>
+   ${NUM("preise.neben","Nebenposten","h",0.05)}${NUM("preise.mess","Messgerätepauschale","€ je Gerät")}${NUM("preise.matWart","Wartungsmaterial","€ je Gerät")}
+   ${NUM("preise.zuschlag","Rücklage, Ersatzteile, Wagnis","% gesamt")}</div>
+   <span class="hint">Grundzeit = Sockelzeit + Reinigungszeit je kW × Leistung je Gerät (K-01, Seite 3)</span>
+   <div class="tbwrap"><table class="tb"><thead><tr><th>Anlagentyp</th><th style="text-align:right">Sockelzeit</th><th style="text-align:right">je kW</th></tr></thead><tbody>
+   ${K01T().map((t,i)=>`<tr><td>${esc(t[1])}</td>
+    <td style="text-align:right"><span class="unit2" style="max-width:120px;margin-left:auto"><input type="number" step="0.05" min="0" data-cfg="preise.typen.${i}.2" value="${t[2]}"><em>h</em></span></td>
+    <td style="text-align:right"><span class="unit2" style="max-width:130px;margin-left:auto"><input type="number" step="0.001" min="0" data-cfg="preise.typen.${i}.3" value="${t[3]}"><em>h/kW</em></span></td></tr>`).join("")}
+   </tbody></table></div>
+   <p class="hint">Richtwerte aus K-01, Stand 09/2026 — an eigene Erfahrungszeiten anpassen.</p>
+   <div class="box"><b>Proben gegen die ausgefüllten K-01-Blätter</b>
+    <span class="hint">65 kW Gas-Wandgerät, 1 Gerät, Zone 2 → <b>${eur(p1.p)}</b> (${de(p1.h,2)} h) · Blatt vom 30.09.: 445 €<br>
+    440 kW Öl-Gebläsebrenner, 2 Geräte, Zone 2 → <b>${eur(p2.p)}</b> (${de(p2.h,2)} h) · Blatt BHZ Freiheitsplatz: 1.935 €<br>
+    Die Differenz beim großen Blatt sind die angehakten Nebenposten auf Seite 2, die hier pauschal mit ${de(P.neben,2)} h stecken.</span></div></div></div>
   <div class="panel"><h3>Pauschalen der Wartungsverträge <span class="hint">K-01 je Anlage gegen den Vertrag</span></h3><div class="tbwrap"><table class="tb"><thead><tr><th>Anlage</th><th>Kunde</th><th>Leistung</th><th>Geräte</th><th>Zone</th><th style="text-align:right">K-01</th><th>Vertraglich</th><th></th></tr></thead><tbody>
   ${V.map(a=>{const k=k01(a),dv=a.pausch?(a.pausch/k.p-1):0;return`<tr><td><b>${a.nv}</b></td><td>${esc(a.kunde)}</td><td>${a.kw} kW · ${a.en}</td><td>${k.n}</td><td>${k.zone}</td><td style="text-align:right"><b>${eur(k.p)}</b></td><td><span class="unit2" style="max-width:140px"><input type="number" data-pausch="${a.nv}" value="${a.pausch||""}" placeholder="wie K-01"><em>€</em></span></td><td>${a.pausch?`<span class="chip ${dv<-0.1?"cr":dv<0?"wa":"ok"}">${dv>=0?"+":""}${Math.round(dv*100)} %</span>`:""}</td></tr>`}).join("")}
   </tbody></table></div><p class="hint">Leer lassen heißt: Rechnung mit der K-01-Pauschale. Ein eigener Wert gilt für individuell verhandelte Verträge, liegt er mehr als 10 % unter K-01, wird er rot.</p></div>
@@ -2482,6 +2523,7 @@ document.addEventListener("change",e=>{if(S.view!=="kalk")return;const t=e.targe
   kSpeichere({kunde:{knr:nr,name:[k.name1,k.name2].filter(Boolean).join(", "),anschrift:[k.str,[k.plz,k.ort].filter(Boolean).join(" ")].filter(Boolean).join(", "),mail:k.mail||"",ansprech:(a.kunde||{}).ansprech||""}});render();return}
  if(d.krb&&a){const rb=new Set(a.rb||[]);t.checked?rb.add(d.krb):rb.delete(d.krb);kSpeichere({rb:[...rb]});return}
  if(d.kbstd){const P=KP(),b=P.bausteine.map(x=>Object.assign({},x));b[+d.kbstd].std=t.checked;kSetSpeichere({bausteine:b});return}
+ if(d.kaufbau){NF.setze("anlagen",d.kaufbau,{bauart:t.value});aufbauen();render();return}
  if(d.kzus&&a){const[i,z]=d.kzus.split("|"),pos=(a.positionen||[]).map(x=>Object.assign({},x));
   if(!pos[+i])return;const L=new Set(pos[+i].zuschlaege||[]);t.checked?L.add(z):L.delete(z);pos[+i].zuschlaege=[...L];
   kSpeichere({positionen:pos});render();return}
@@ -2493,7 +2535,7 @@ const WV_BAUSTEIN=KDEF.bausteine.find(b=>b.id==="wv");
 const kAnl=x=>S.anl.find(y=>y.nv===x.nv)||anlBuero(x);
 const kAdr=a=>[a.str,[a.plz,a.ort].filter(Boolean).join(" ")].filter(Boolean).join(", ");
 function kAufnahmen(){
- const F=S.kauf||(S.kauf={art:"stamm",kunde:"",name1:"",name2:"",str:"",plz:"",ort:"",tel:"",mail:"",ansprech:"",hinweis:"",tech:"",date:"",time:"08:00",dauer:"1.5"});
+ const F=S.kauf||(S.kauf={art:"stamm",kunde:"",name1:"",name2:"",str:"",plz:"",ort:"",tel:"",mail:"",ansprech:"",hinweis:"",tech:"",date:"",time:"08:00",dauer:"1.5",ue_kw:"",ue_anz:"",ue_ort:"",ue_zyk:12,ue_typ:"therme"});
  const kd=NF.liste("kunden").filter(x=>x&&x.nr).sort((x,y)=>String(x.name1).localeCompare(String(y.name1)));
  const L=AUFN(),bereit=kAufBereit(),geplant=L.filter(a=>a.aufnahme.status==="geplant"),fertig=L.filter(a=>a.aufnahme.angebot||a.aufnahme.status==="vertrag");
  const gruppen={};bereit.forEach(a=>{(gruppen[a.knr]=gruppen[a.knr]||[]).push(a)});
@@ -2501,8 +2543,9 @@ function kAufnahmen(){
  const auftrag=nv=>S.orders.find(o=>o.nv===nv&&o.art==="Anlagenaufnahme");
  const I1=(k,l,o={})=>`<label class="f">${l}<input type="${o.type||"text"}" data-kauf="${k}" value="${esc(F[k]||"")}" ${o.ph?`placeholder="${o.ph}"`:""} ${o.inp?`inputmode="${o.inp}"`:""}></label>`;
  return`${Object.keys(gruppen).length?`<div class="panel"><h3>Bereit für das Angebot</h3>${Object.entries(gruppen).map(([knr,as])=>`<div class="kaufg"><div class="kaufk"><b>${kn(knr)}</b><span>${as.length} Anlage${as.length>1?"n":""} · aufgenommen von ${esc(as[0].aufnahme.name||"")}</span></div>
-   <div style="overflow-x:auto"><table class="tb"><thead><tr><th>Anlage</th><th>Gerät</th><th>Ort</th><th>Zustand</th><th style="text-align:right">K-01</th></tr></thead><tbody>${as.map(x=>{const a=kAnl(x),r=k01(a);
-    return`<tr><td><b>${esc(a.nv)}</b></td><td>${esc(a.ger)} · ${de(+a.kw||0,0)} kW${geraete(a)>1?` · ${geraete(a)} Geräte`:""}</td><td>${esc(a.ort||"")}</td><td><span class="chip ${{gut:"ok",mittel:"wa",schlecht:"cr"}[x.aufnahme.zustand]||""}">${esc(x.aufnahme.zustand||"–")}</span>${x.aufnahme.hinweis?`<br><small>${esc(x.aufnahme.hinweis)}</small>`:""}</td>
+   <div style="overflow-x:auto"><table class="tb"><thead><tr><th>Anlage</th><th>Gerät</th><th>Anlagentyp</th><th>Ort</th><th>Zustand</th><th style="text-align:right">K-01</th></tr></thead><tbody>${as.map(x=>{const a=kAnl(x),r=k01(a);
+    return`<tr><td><b>${esc(a.nv)}</b></td><td>${esc(a.ger)} · ${de(+a.kw||0,0)} kW${geraete(a)>1?` · ${geraete(a)} Geräte`:""}</td>
+     <td><select data-kaufbau="${esc(a.nv)}">${K01T().map(t=>`<option value="${t[0]}" ${(a.bauart||k01Auto(a))===t[0]?"selected":""}>${esc(t[1])}</option>`).join("")}</select>${a.bauart?"":'<br><small style="color:var(--t-wa)">geraten</small>'}</td><td>${esc(a.ort||"")}</td><td><span class="chip ${{gut:"ok",mittel:"wa",schlecht:"cr"}[x.aufnahme.zustand]||""}">${esc(x.aufnahme.zustand||"–")}</span>${x.aufnahme.hinweis?`<br><small>${esc(x.aufnahme.hinweis)}</small>`:""}</td>
      <td style="text-align:right;white-space:nowrap"><b>${eur(r.p)}</b><br><small>${de(r.h,2)} h · Zone ${r.zone}</small></td></tr>`}).join("")}</tbody></table></div>
    <div class="row" style="gap:8px"><button type="button" class="btn" data-kaufang="${esc(knr)}">Angebot Wartungsvertrag erstellen</button></div></div>`).join("")}</div>`:""}
  <div class="grid2">
@@ -2514,11 +2557,39 @@ function kAufnahmen(){
   <label class="f">Hinweis für den Monteur<textarea data-kauf="hinweis" rows="2" placeholder="z. B. drei Heizräume, Hausmeister vorher anrufen">${esc(F.hinweis)}</textarea></label>
   <div class="f2"><label class="f">Monteur<select data-kauf="tech"><option value="">– später einplanen –</option>${MONT().map(t=>`<option value="${t.id}" ${F.tech===t.id?"selected":""}>${esc(t.name)}</option>`).join("")}</select></label>${I1("dauer","Dauer (h)",{inp:"decimal"})}</div>
   <div class="f2">${I1("date","Datum",{type:"date"})}${I1("time","Uhrzeit",{type:"time"})}</div>
-  <div class="row"><button type="button" class="btn" data-kaufplan="1">Aufnahme anlegen</button></div></div>
+  <div class="row"><button type="button" class="btn" data-kaufplan="1">Aufnahme anlegen</button></div>
+  <div style="border-top:1px solid var(--line);margin-top:14px;padding-top:10px">
+   <strong>Richtpreis überschlagen</strong>
+   <div class="hint" style="margin:2px 0 8px">Für das Gespräch mit dem Kunden, bevor jemand hinfährt. Rechnet nach K-01 aus Leistung, Geräteanzahl und Anreisezone.</div>
+   <label class="f">Anlagentyp<select data-kaufue="ue_typ">${K01T().map(t=>`<option value="${t[0]}" ${(F.ue_typ||"therme")===t[0]?"selected":""}>${esc(t[1])}</option>`).join("")}</select></label>
+   <div class="f2"><label class="f">Leistung gesamt (kW)<input type="text" inputmode="decimal" data-kaufue="ue_kw" value="${esc(F.ue_kw||"")}" placeholder="z. B. 65"></label>
+    <label class="f">Geräte<input type="text" inputmode="numeric" data-kaufue="ue_anz" value="${esc(F.ue_anz||"")}" placeholder="1"></label></div>
+   <div class="f2"><label class="f">Ort<input type="text" data-kaufue="ue_ort" value="${esc(F.ue_ort||"")}" placeholder="${esc(ueOrt()||"aus dem Kunden")}"></label>
+    <label class="f">Wartung<select data-kaufue="ue_zyk">${[[12,"jährlich"],[6,"halbjährlich"],[24,"alle zwei Jahre"]].map(([v,l])=>`<option value="${v}" ${(+F.ue_zyk||12)===v?"selected":""}>${l}</option>`).join("")}</select></label></div>
+   <div id="kaufUe">${ueText()}</div></div></div>
  <div class="panel"><h3>Geplant</h3>${geplant.length?`<div style="overflow-x:auto"><table class="tb"><thead><tr><th>Anlage</th><th>Kunde</th><th>Termin</th></tr></thead><tbody>${geplant.map(a=>{const o=auftrag(a.nv);
    return`<tr><td><b>${esc(a.nv)}</b></td><td>${kn(a.knr)}<br><small>${esc(kAdr(a))}</small></td><td>${o&&o.date?`${fmt(o.date)} ${esc(o.time||"")}<br><small>${esc(tech(o.tech).name)}</small>`:'<span class="chip wa">einzuplanen</span>'}</td></tr>`}).join("")}</tbody></table></div>`:'<p style="margin:0;color:var(--muted)">Keine offenen Aufnahmen.</p>'}
   ${fertig.length?`<h3 style="margin-top:8px">Erledigt</h3><div style="overflow-x:auto"><table class="tb"><thead><tr><th>Anlage</th><th>Kunde</th><th>Angebot</th></tr></thead><tbody>${fertig.slice(-12).reverse().map(a=>{const g=a.aufnahme.angebot&&NF.get("angebote",a.aufnahme.angebot);
    return`<tr ${g?`class="click" data-kopen="${esc(g.nr)}" tabindex="0"`:""}><td><b>${esc(a.nv)}</b></td><td>${kn(a.knr)}</td><td>${g?`${esc(g.nr)} ${kChip(g.status)}`:"–"}${a.vertrag&&a.aufnahme.status==="vertrag"?`<br><small>Vertrag ${esc(a.vertrag)}</small>`:""}</td></tr>`}).join("")}</tbody></table></div>`:""}</div></div>`}
+
+/* Richtpreis-Überschlag: K-01 ohne Aufnahme, für das Gespräch mit dem Kunden.
+ * Nur im Büro und nur zur Orientierung — verbindlich ist das Angebot nach der Aufnahme. */
+function ueOrt(){const F=S.kauf||{};if((F.ue_ort||"").trim())return F.ue_ort.trim();
+ if(F.art==="neu")return (F.ort||"").trim();
+ const k=NF.get("kunden",String(F.kunde||"").split(" · ")[0].trim());return k?String(k.ort||"").trim():""}
+function ueRechnen(){const F=S.kauf||{},kw=kZ(F.ue_kw),n=Math.max(1,parseInt(F.ue_anz,10)||1),ort=ueOrt();
+ if(!(kw>0))return null;
+ const r=k01({kw,geraete:n,ort,bauart:F.ue_typ||"therme"}),zyk=+F.ue_zyk||12;
+ return{r,n,ort,zyk,kmv:km("Biebergemünd",ort),bekannt:!!ortPos(ort),jahr:zyk===6?r.p*2:r.p}}
+function ueText(){const u=ueRechnen();
+ if(!u)return '<p style="margin:0;color:var(--muted)">Leistung in kW eintragen, dann steht hier der Richtpreis.</p>';
+ const jahr=u.zyk===24?"":u.zyk===6?`${eur(u.jahr)} im Jahr bei zwei Wartungen`:`${eur(u.jahr)} im Jahr`;
+ return`<div style="font-size:20px;font-weight:600">${eur(u.r.p)} <span style="font-size:13px;font-weight:400;color:var(--muted)">netto je Wartung</span></div>
+  ${jahr?`<div style="margin-top:2px">${jahr}</div>`:'<div style="margin-top:2px">alle zwei Jahre</div>'}
+  <div class="hint" style="margin-top:6px">${esc(u.r.typ[1])} · ${de(u.r.h,2)} h · ${u.n} Gerät${u.n>1?"e":""} · Zone ${u.r.zone} (${u.kmv} km${u.ort?", "+esc(u.ort):""}) · Messgerät und Wartungsmaterial enthalten</div>
+  ${u.ort&&u.bekannt?"":`<div class="alert wa" style="margin-top:8px">${u.ort?"Der Ort ist nicht in der Entfernungstabelle — gerechnet mit 30 km, Zone 2.":"Kein Ort angegeben — gerechnet mit 30 km, Zone 2."} Die Anreise kann abweichen.</div>`}
+  <div class="hint" style="margin-top:6px">Nicht enthalten: Fremdleistungen (AwSV, ZÜS, WHG), Instandsetzung und Material über die Wartung hinaus. Verbindlich ist das Angebot nach der Aufnahme.</div>`}
+function ueFrisch(){const n=document.getElementById("kaufUe");if(n)n.innerHTML=ueText()}
 
 function kAufPlanen(){const F=S.kauf,neu=F.art==="neu";let knr="";
  if(neu){if(!F.name1.trim()||!F.str.trim()||!F.ort.trim()){toast("Bitte Name, Straße und Ort eintragen");return}}
@@ -2552,8 +2623,12 @@ document.addEventListener("click",e=>{if(S.view!=="kalk")return;const t=e.target
  if(d.kaufart){S.kauf.art=d.kaufart;save();render();return}
  if(d.kaufplan){kAufPlanen();return}
  if(d.kaufang){kAngebotAusAufnahme(d.kaufang,t);return}});
-document.addEventListener("input",e=>{if(S.view!=="kalk"||!S.kauf)return;const t=e.target;if(t.dataset.kauf){S.kauf[t.dataset.kauf]=t.value}});
-document.addEventListener("change",e=>{if(S.view!=="kalk"||!S.kauf)return;const t=e.target;if(t.dataset.kauf){S.kauf[t.dataset.kauf]=t.value;save()}});
+document.addEventListener("input",e=>{if(S.view!=="kalk"||!S.kauf)return;const t=e.target,d=t.dataset;
+ if(d.kaufue){S.kauf[d.kaufue]=t.value;ueFrisch();return}
+ if(d.kauf){S.kauf[d.kauf]=t.value;if(d.kauf==="kunde"||d.kauf==="ort")ueFrisch()}});
+document.addEventListener("change",e=>{if(S.view!=="kalk"||!S.kauf)return;const t=e.target,d=t.dataset;
+ if(d.kaufue){S.kauf[d.kaufue]=t.value;ueFrisch();save();return}
+ if(d.kauf){S.kauf[d.kauf]=t.value;save()}});
 
 /* Angebot als PDF (A4 wie die Rechnung, mehrseitig). Vor der Freigabe mit Wasserzeichen ENTWURF.
  * angebotSeiten() verteilt die Blöcke auf Seiten und misst dabei, ob sie noch über die Fußzeile passen. */

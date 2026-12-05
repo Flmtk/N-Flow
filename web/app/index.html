@@ -1759,6 +1759,10 @@ async function tsLesen(datei){const N=S.neu;if(!N)return;N._tsLaeuft=true;render
   const w=j.werte||{},neu=[];for(const k of["hersteller","typ","sernr","baujahr","kw"])if(w[k]&&!String(N[k]||"").trim()||(k==="baujahr"&&w[k]&&N[k]===String(new Date().getFullYear()))){N[k]=w[k];neu.push(k)}
   N._erkannt=[...new Set([...(N._erkannt||[]),...neu])];toast(neu.length?neu.length+" Werte erkannt, bitte prüfen":"Keine Werte erkannt, bitte von Hand eintragen")}
  catch(e){toast(e.message)}finally{N._tsLaeuft=false;save();render()}}
+/* Bauart für die Sockelzeit nach Formular K-01. Ohne sie müsste das Büro für jede Anlage
+ * dieselbe Zeit ansetzen wie für eine Wandtherme. */
+const BAUART=(N,oel)=>oel?"oelgeb":({"Wandgerät":"therme","Brennwertkessel":"bwk","Kessel mit Gebläsebrenner":"gasgeb","Niedertemperatur":"atmo"}[N.geraet]||"therme");
+
 /* Anlagenaufnahme: Platzhalter-Anlage vom Büro wird vor Ort vollständig erfasst */
 function aufnahmeStart(){const a=ANLAGEN[S.q],x=a&&a._a;if(!x)return;const k=NF.get("kunden",x.knr)||{};
  const N=Object.assign(neuBlank(null),{modus:"aufnahme",nv:x.nv,kunde:x.knr,k_str:x.str||k.str||"",k_plz:x.plz||k.plz||"",k_ort:x.ort||k.ort||"",ansprech:x.ansprech||"",zugang:x.zugang||"",
@@ -1786,7 +1790,7 @@ function neuSave(){
  if(gb)details["Brenner"]=[["Brenner",N.br_herst+" "+N.br_typ],["Seriennr.",N.br_sernr||"–"],...(oel?[["Düse",N.duese+" gph "+N.winkel],["Pumpendruck",N.pumpdruck+" bar"],["Tank",(N.tank?N.tank+" l ":"")+N.tankart],["Leitung",N.filter]]:[])];
  const vertrag=N.vertrag==="Wartungsvertrag";
  NF.setze("anlagen",nv,{nv,qr:N.code,knr,str:k.str||N.k_str,plz:k.plz||N.k_plz,ort:k.ort||N.k_ort,ansprech:N.ansprech,zugang:N.zugang,hersteller:N.hersteller,typ:N.typ,ger:N.hersteller+" "+N.typ,sernr:N.sernr,baujahr:+N.baujahr||null,kw:n(N.kw)||0,
-  en:oel?"Öl":"Gas",gas:oel?N.oel:N.gasart,ans:oel?"":N.ans,druck:N.druck,geraete:N.kaskade==="Nein"?1:parseInt(N.kaskade)||1,ibn:N.ibn,letzte:N.ibn,zyk:+N.intervall||12,
+  en:oel?"Öl":"Gas",bauart:BAUART(N,oel),gas:oel?N.oel:N.gasart,ans:oel?"":N.ans,druck:N.druck,geraete:N.kaskade==="Nein"?1:parseInt(N.kaskade)||1,ibn:N.ibn,letzte:N.ibn,zyk:+N.intervall||12,
   vertrag:vertrag?"Nr. folgt":"",betreuer:vertrag?TECH.id:null,details,schema:N.schema||null,typenschild:N.typenschild||null,maengel:[]});
  aufbauen();
  const j=adhocJob(N.code,"Inbetriebnahme","Erstinbetriebnahme, Anlage neu angelegt");
@@ -1801,7 +1805,7 @@ function aufnahmeSpeichern(N,oel,gb){
  if(gb)details["Brenner"]=[["Brenner",[N.br_herst,N.br_typ].filter(Boolean).join(" ")||"–"],["Seriennr.",v(N.br_sernr)],...(oel?[["Düse",N.duese?N.duese+" gph "+N.winkel:"–"],["Pumpendruck",N.pumpdruck?N.pumpdruck+" bar":"–"],["Tank",(N.tank?N.tank+" l ":"")+N.tankart],["Leitung",N.filter]]:[])];
  const alt=NF.get("anlagen",N.nv)||{};
  NF.setze("anlagen",N.nv,{ansprech:N.ansprech,zugang:N.zugang,hersteller:N.hersteller.trim(),typ:N.typ.trim(),ger:(N.hersteller+" "+N.typ).trim(),sernr:N.sernr.trim(),baujahr:+N.baujahr||null,kw:n(N.kw)||0,
-  en:oel?"Öl":"Gas",gas:oel?N.oel:N.gasart,ans:oel?"":N.ans,druck:N.druck,geraete:N.kaskade==="Nein"?1:parseInt(N.kaskade)||1,ibn:N.ibn||null,zyk:+N.intervall||12,
+  en:oel?"Öl":"Gas",bauart:BAUART(N,oel),gas:oel?N.oel:N.gasart,ans:oel?"":N.ans,druck:N.druck,geraete:N.kaskade==="Nein"?1:parseInt(N.kaskade)||1,ibn:N.ibn||null,zyk:+N.intervall||12,
   details,schema:N.schema||alt.schema||null,typenschild:N.typenschild||null,
   aufnahme:Object.assign({},alt.aufnahme||{},{status:"fertig",von:TECH.id,name:TECH.name,zeit:new Date().toISOString(),zustand:N.zustand,hinweis:N.hinweis||"",fotos:N.fotos||[],neutra:!!N.neutra,awsv:!!N.awsv})});
  const job=JOBS.find(j=>j.q===S.q&&j.art==="Anlagenaufnahme")||JOBS.find(j=>ANLAGEN[j.q]&&ANLAGEN[j.q].nv===N.nv&&j.art==="Anlagenaufnahme");

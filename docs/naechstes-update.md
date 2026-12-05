@@ -1,5 +1,37 @@
 # N-Flow · Liste der Updates
 
+## Update „Kalkulation für alle Gewerke, Prämie in der Marge" (05.12.2026)
+
+Einspielen: `cd /docker/n-flow-test && sh ops/update.sh`. Keine neuen Einträge in der `.env`, keine Migration.
+
+**Nach dem Einspielen:**
+- Büro neu laden. Am Handy N-Flow einmal ganz schließen und neu öffnen (App-Cache v20).
+- Unter Kalkulation › Einstellungen den Katalog durchgehen. **Die Richtstunden sind Schätzwerte von mir** — jede Zeile, die du nicht korrigierst, geht so in die Angebote.
+- Dort ebenfalls die Prämienwerte prüfen: Satz, Höchstbetrag, Mindestlaufzeit, Laufzeit neuer Verträge.
+
+**Kalkulation**
+- [x] Der Katalog hatte vier Positionen, alle aus dem Gasnetz. Jetzt **26 Positionen über fünf Sparten**: Wärmepumpe, Brenner, Heizsystem, Gas und Sonstiges.
+- [x] Jede Position trägt eine **Sparte** und eine **Leistungsart** (Inbetriebnahme, Wartung, Störung, Messung, Umbau, Beratung). Über dem Katalog wählst du die Sparte, die Knöpfe filtern sich — dasselbe in den Einstellungen.
+- [x] **Zuschläge je Position**: Zugänglichkeit und Altanlage je 25 %, zweiter Monteur und Wochenende je 100 %, Notdienst 50 %. Sie wirken auf die internen Stunden, nicht auf den Angebotspreis — der Kunde sieht sie nicht, deine Marge schon.
+- [x] **Rahmenbedingungen nach Sparte.** Die DVGW-Texte erscheinen nur noch bei Gas. Neu dazu: F-Gase und Dichtheitsprüfung sowie Elektroanschluss und Aufstellort bei der Wärmepumpe, Abgasmessung nach 1. BImSchV beim Brenner, hydraulischer Abgleich und Trinkwasserhygiene beim Heizsystem. Vorgeschlagen wird, was zu den Positionen im Angebot passt; „Alle anzeigen" holt den Rest.
+
+**Material aus dem Artikelstamm**
+- [x] Eine Katalogposition kann eine **Materialliste** tragen. Nummern und Preise kommen aus dem Artikelstamm unter Einstellungen › Preise und Material; der Verkaufspreis entsteht aus dem EK plus Materialaufschlag.
+- [x] Beim Einfügen wandert das Material in den Angebotspreis und der Einkaufspreis in die interne Rechnung. Fehlt ein Artikel im Stamm, sagt N-Flow es sofort.
+
+**Prämie in der Marge**
+- [x] Die Prämie für vermittelte Wartungsverträge zählt jetzt als **einmalige Kosten** in der internen Rechnung: 5 % vom Netto-Jahreswert je Vertrag, höchstens 250 €, erst ab 24 Monaten Laufzeit.
+- [x] Der Jahreswert folgt dem **Wartungszyklus der Anlage** — bei halbjährlicher Wartung zählt die Pauschale doppelt.
+- [x] Angezeigt werden **beide Margen**: die mit der einmaligen Prämie und die des Folgejahres ohne sie. So siehst du, was im ersten Jahr hängen bleibt und was danach.
+- [x] Der Textbaustein zum Wartungsvertrag nennt jetzt **zwei Jahre Laufzeit** statt einem. Vorher hätte die Bedingung „mindestens zwei Jahre" nie zugetroffen und es hätte nie eine Prämie gegeben.
+
+**Intranet**
+- [x] Der Monteur bekommt jetzt auch eine Mitteilung, wenn **neue Unterlagen im Intranet abgelegt** oder vorhandene ersetzt werden — bisher nur bei Neuigkeiten. Bis zu drei Änderungen kommen einzeln, darüber als eine Sammelmeldung.
+
+**Noch offen:**
+- [ ] Der Monteur sieht seine Prämie noch nicht in der App — bisher steht sie nur im Intranet und in der Kalkulation.
+- [ ] Artikelstamm per DATANORM: braucht ein Großhändlerkonto mit DATANORM-Zugang.
+
 ## Update „Bedarfsmeldung, Kommission und Obergrenzen“ (04.12.2026)
 
 Einspielen: `cd /docker/n-flow-test && sh ops/update.sh`. Keine neuen Einträge in der `.env`. **Migration 009 läuft beim Start automatisch** (neue Spalte bei den Mitarbeitern, Kostenstellen für 2027).

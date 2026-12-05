@@ -23,6 +23,13 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    # Der app-Container muss in zwei Netzen hängen: im eigenen, um die Datenbank zu
+    # erreichen, und im Netz von Traefik, damit Traefik ihn findet. Ohne den zweiten
+    # Eintrag nützen die Beschriftungen unten nichts und die Seite ist von außen tot,
+    # sobald der Container neu gebaut wird.
+    networks:
+      - default
+      - traefik
     labels:
       - traefik.enable=true
       - traefik.http.routers.nflow-${INSTANZ:-test}.rule=Host(`${DOMAIN}`)
@@ -62,6 +69,14 @@ services:
       - ./ops/backup/backup.sh:/backup.sh:ro
       - ${SICHERUNG_ORDNER:-./sicherungen}:/sicherungen
     entrypoint: ["/bin/sh", "/backup.sh"]
+
+networks:
+  # Das vorhandene Netz von Traefik (/docker/traefik). Es wird hier nicht angelegt,
+  # sondern nur mitbenutzt. Heißt es anders, in der .env TRAEFIK_NETZ setzen;
+  # den Namen zeigt: docker inspect traefik-traefik-1 --format '{{range $$k,$$v := .NetworkSettings.Networks}}{{$$k}} {{end}}'
+  traefik:
+    external: true
+    name: ${TRAEFIK_NETZ:-traefik_default}
 
 volumes:
   db:

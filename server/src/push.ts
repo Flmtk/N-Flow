@@ -20,6 +20,7 @@ export const ARTEN = {
   freigabe: "Angebote und Rechnungen zur Freigabe (Geschäftsführung)",
   lieferung: "Lieferungen: erwartet und quittiert",
   pruefung: "Rechnungen, die du prüfen sollst",
+  berichte: "Tages-, Wochen- und Monatsberichte (Geschäftsführung)",
 } as const;
 export type Art = keyof typeof ARTEN;
 

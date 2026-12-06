@@ -16,7 +16,7 @@ const montag = (s: string) => { const d = new Date(s + "T12:00"); d.setDate(d.ge
 const werktag = (s: string, k: number) => { let x = s, n = 0; while (n < k) { x = plusTage(x, 1); const g = new Date(x + "T12:00").getDay(); if (g % 6) n++; } return x; };
 const de = (x: number) => x.toFixed(1).replace(".", ",");
 
-function messDemo(typ: "heiz" | "bgas" | "boel", kw: number) {
+export function messDemo(typ: "heiz" | "bgas" | "boel", kw: number) {
   if (typ === "heiz") {
     const z = (pkt: string, last: string, o2: number, ta: number, co: number) => ({ pkt, last, durch: de(kw / 10 * (+last / 100)), gfd: "19", o2: de(o2), co2: de(11.7 * (1 - o2 / 21)), co: String(co), nox: "22", ta: String(ta), tl: "18", vl: "60", rl: "44" });
     return {

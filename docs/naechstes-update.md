@@ -1,3 +1,33 @@
+## Update vom 06.12.2026 (2) — Simulation und Berichte von Hand
+
+Einspielen: `cd /docker/n-flow-test && sh ops/update.sh`. **Migration 011** (Tabelle `simulation_log`, läuft beim Start automatisch). App-Cache unverändert.
+
+**Ausprobieren:**
+1. Büro › Administration › **Simulation und Prüfung**: Simulation einschalten, Tempo wählen. Unten links erscheint „Simulation läuft“ mit der Uhr der Simulation.
+2. Plantafel, Berichte, Rechnungen, Einkauf und die Monteur-App füllen sich wie im echten Betrieb. Unter „Auffälligkeiten“ steht, was N-Flow dabei bemerkt.
+3. Zum Schluss „Simulation beenden und Daten entfernen“. Alles Simulierte ist danach weg, echte Daten bleiben unberührt.
+4. Einstellungen › Benachrichtigungen › **Tagesbericht / Wochenbericht / Monatsbericht**: Vorschau ansehen, an die Empfänger oder nur an dich senden. Während einer Simulation kannst du auf „Uhr der Simulation“ umschalten.
+
+---
+
+### Simulation Tagesbetrieb (nur Testumgebung)
+
+- Eigene Uhr in Schritten von 10 Minuten, Werktage 7–17 Uhr. Ein Arbeitstag dauert je nach Tempo etwa 30, 10 oder 3 Minuten.
+- Was passiert: Störungen (Telefon, QR, Mail) und fällige Wartungen kommen rein, das Büro plant nach Qualifikation und freier Zeit ein, Monteure arbeiten ab und schreiben Berichte, legen Folgeaufträge an und melden Material. Kunden sagen ab, Monteure werden krank und das Büro plant um. Der Einkauf bestellt, Lieferanten bestätigen und liefern, Eingangsrechnungen laufen durch Prüfung, Freigabe und Zahlung. Berichte werden geprüft und abgerechnet, Kunden bezahlen. Abends werden die Arbeitszeiten gebucht.
+- „Typische Fehler einstreuen“: ab und zu Fehlplanung, vergessene Arbeitszeit, doppelte Störmeldung, säumiger Kunde, kurzes Zahlungsziel.
+- Sicherheit: alle simulierten Datensätze tragen `sim: true`. Keine Mails an Kunden oder Lieferanten, keine SharePoint-Ablage, kein Lagerabgang. Push an die Monteure nur, wenn eingeschaltet. Im Echtbetrieb ist die Simulation gesperrt.
+- Die simulierten Tage laufen der echten Uhr voraus. In der App stehen die Einsätze deshalb an den jeweiligen Tagen, nicht unter „Heute“.
+
+### Prüfung auf Auffälligkeiten
+
+Doppelbelegung, Überbuchung, Abwesende verplant, fehlende Qualifikation, liegengebliebene Störung mit hoher Priorität, doppelte Aufträge, Anlage fehlt, nicht abgeschlossene Einsätze, ungeprüfte Berichte, überfällige Rechnungen und Wartungen, unbestätigte Bestellungen, liegende Bedarfsmeldungen, verpasste Zahlungsziele, fehlende Arbeitszeiten. Läuft auch im Echtbetrieb und liefert die Warnungen für die Berichte.
+
+### Berichte von Hand
+
+Tages-, Wochen- und Monatsbericht mit den Inhalten aus den Einstellungen (Einsätze, Umsatz, Offene Posten mit Einkauf, Wartungsquote, Auslastung je Monteur, Warnungen; im Monat zusätzlich das Rohergebnis). Versand per E-Mail von info@ und als Push (neue Mitteilungsart „Berichte“). Ist kein Empfänger angehakt, geht er nur an dich. Der zeitgesteuerte Versand ist noch **nicht** eingeschaltet.
+
+---
+
 ## Update vom 06.12.2026 — Wärmepumpe, Kälte und Wiegesystem
 
 Einspielen: `cd /docker/n-flow-test && sh ops/update.sh`. **Migration 010** (Spalte `kaelte` bei Mitarbeiter, läuft beim Start automatisch). App-Cache v23.

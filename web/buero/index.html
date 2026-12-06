@@ -1286,6 +1286,45 @@ function anhaengerDrucken(codes,start){const w=window.open("","_blank");if(!w){t
  .tx b{font-size:10pt;font-family:monospace}.tx .o{color:#e9660f;font-weight:800;font-size:9pt}
  </style></head><body><div class="bogen">${leer}${codes.map(c=>`<div class="lab"><img src="/api/qr/f/${encodeURIComponent(c)}" alt=""><div class="tx"><span class="o">NOVIS Flasche</span><b>${esc(c)}</b><span>Bitte nicht entfernen.<br>Nachweis Kältemittel</span></div></div>`).join("")}</div>
  <script>Promise.all([...document.images].map(i=>i.complete?1:new Promise(r=>{i.onload=i.onerror=r}))).then(()=>setTimeout(()=>print(),250))<\/script></body></html>`);w.document.close()}
+/* ---------- Simulation und Prüfung (Administration), Berichte von Hand ---------- */
+function simLaden(){if(S._simLaedt)return;S._simLaedt=true;
+ NF.api("/api/sim").then(x=>{S.sim=x;S._simLaedt=false;if(S.view==="adm"&&S.admTab==="sim"&&!S.drawer&&!S.emp)render();simPille()}).catch(e=>{S._simLaedt=false;if(e.code!==401)toast("Simulation: "+e.message)})}
+function simPille(){let p=document.getElementById("simPille");const z=(S.sim&&S.sim.zustand)||S.simKurz;
+ if(!z||!z.an){if(p)p.remove();return}
+ if(!p){p=document.createElement("button");p.type="button";p.id="simPille";p.dataset.simgo="1";p.style.cssText="position:fixed;left:104px;bottom:18px;z-index:40;border:0;border-radius:999px;padding:9px 16px;background:#e9660f;color:#fff;font:600 13px Figtree,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.18);cursor:pointer";document.body.appendChild(p)}
+ p.textContent="● Simulation läuft · "+(z.uhr||"")}
+function admSim(){const x=S.sim;if(!x){simLaden();return`<div class="panel"><p class="hint">Lädt …</p></div>`}
+ const z=x.zustand,an=z.an,B=x.befunde||[],hoch=B.filter(b=>b.stufe==="hoch").length,A=x.anzahl||{},summe=Object.values(A).reduce((s,n)=>s+n,0);
+ const NAMEN={auftraege:"Aufträge",berichte:"Berichte",rechnungen:"Rechnungen",bedarf:"Bedarfsmeldungen",bestellungen:"Bestellungen",eingangsrechnungen:"Eingangsrechnungen",zeiten:"Arbeitszeiten",abwesenheiten:"Abwesenheiten"};
+ const knopf=(k,v,l,akt)=>`<button type="button" class="btn ${akt?"":"sec"} sm" data-simset="${k}:${v}">${l}</button>`;
+ const steuer=x.verfuegbar?`<div class="panel"><h3>Simulation Tagesbetrieb <span class="hint">${an?"läuft · "+esc(z.uhr):z.tag?"angehalten · "+esc(z.uhr):"aus"}</span></h3>
+  <p class="hint">Die Simulation spielt einen Arbeitstag in Schritten von 10 Minuten durch: Störungen und Wartungen kommen rein, das Büro plant ein, die Monteure arbeiten ab und schreiben Berichte, melden Material, Kunden sagen ab, jemand wird krank, der Einkauf bestellt, Lieferungen und Eingangsrechnungen kommen, Rechnungen werden gestellt und bezahlt. Büro und App zeigen alles wie echte Daten.</p>
+  <label class="sw" style="max-width:520px"><span><b>Simulation ${an?"läuft":"ist aus"}</b><small>${an?"Zum Anhalten ausschalten. Die Daten bleiben, bis du aufräumst.":"Einschalten startet bei der aktuellen Uhrzeit (oder am nächsten Werktag 7 Uhr)."}</small></span><input type="checkbox" role="switch" data-simschalter="1" ${an?"checked":""}><i></i></label>
+  <span class="hint" style="margin-top:6px">Tempo: ein Arbeitstag dauert</span>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">${knopf("tempo","langsam","etwa 30 Minuten",z.tempo==="langsam")}${knopf("tempo","normal","etwa 10 Minuten",z.tempo==="normal")}${knopf("tempo","schnell","etwa 3 Minuten",z.tempo==="schnell")}</div>
+  <label class="sw" style="max-width:520px"><span><b>Typische Fehler einstreuen</b><small>Ab und zu verplant sich das Büro, vergisst ein Monteur die Arbeitszeit, zahlt ein Kunde nicht. So siehst du, ob N-Flow es merkt.</small></span><input type="checkbox" role="switch" data-simflag="fehler" ${z.fehler?"checked":""}><i></i></label>
+  <label class="sw" style="max-width:520px"><span><b>Push-Mitteilungen an die Monteure</b><small>Neue und geänderte Termine gehen dann wirklich aufs Handy. Mails an Kunden und Lieferanten verschickt die Simulation nie.</small></span><input type="checkbox" role="switch" data-simflag="mitteilungen" ${z.mitteilungen?"checked":""}><i></i></label>
+  <div class="box" style="margin-top:8px"><b>Simulierte Datensätze: ${summe}</b><span>${Object.keys(A).length?Object.entries(A).map(([k,n])=>`${esc(NAMEN[k]||k)} ${n}`).join(" · "):"noch keine"}</span><span class="hint">Alle tragen eine Kennung und lassen sich mit einem Klick wieder entfernen. Echte Datensätze ändert die Simulation nicht.</span></div>
+  <div><button type="button" class="btn ${S.simSicher?"":"sec"} sm" data-simclean="1">${S.simSicher?"Wirklich alle "+summe+" entfernen?":"Simulation beenden und Daten entfernen"}</button></div></div>`
+  :`<div class="panel"><h3>Simulation Tagesbetrieb</h3><p class="hint">Die Simulation gibt es nur in der Testumgebung, damit im Echtbetrieb nichts durcheinanderkommt. Die Prüfung unten läuft hier trotzdem.</p></div>`;
+ const befund=`<div class="panel"><h3>Auffälligkeiten <span class="hint">${B.length?`${B.length} gefunden, ${hoch} wichtig`:"keine"} · Stand ${an||z.tag?"Simulationsuhr":"heute"}</span></h3>
+  <p class="hint">N-Flow prüft laufend: Doppelbelegungen, Überbuchung, Abwesende verplant, fehlende Qualifikation, liegengebliebene Störungen, doppelte Aufträge, ungeprüfte Berichte, überfällige Rechnungen und Wartungen, unbestätigte Bestellungen, verpasste Zahlungsziele, fehlende Arbeitszeiten.</p>
+  <div class="list">${B.slice(0,60).map(b=>`<div class="li" style="cursor:default"><span class="dot ${b.stufe==="hoch"?"cr":"wa"}"></span><span><b>${esc(b.art)}</b><small>${esc(b.text)}</small></span></div>`).join("")||'<p class="hint">Nichts aufgefallen.</p>'}</div>${B.length>60?`<p class="hint">… und ${B.length-60} weitere</p>`:""}</div>`;
+ const log=x.verfuegbar?`<div class="panel"><h3>Was passiert ist <span class="hint">die letzten ${Math.min(80,(x.log||[]).length)} Ereignisse</span></h3>
+  <div class="tbwrap"><table class="tb"><thead><tr><th>Simulationszeit</th><th>Ereignis</th><th>Was</th></tr></thead><tbody>${(x.log||[]).map(l=>`<tr><td class="hint" style="white-space:nowrap">${esc(l.simzeit)}</td><td><span class="chip">${esc(l.art)}</span></td><td>${esc(l.text)}</td></tr>`).join("")||'<tr><td colspan="3" class="hint">Noch nichts. Simulation einschalten.</td></tr>'}</tbody></table></div></div>`:"";
+ if(!S._simTimer)S._simTimer=setInterval(()=>{if(S.view==="adm"&&S.admTab==="sim"&&!document.hidden)simLaden();else{clearInterval(S._simTimer);S._simTimer=null}},5000);
+ return steuer+befund+log}
+async function simSetzen(teil){try{const z=await NF.api("/api/sim",{method:"POST",body:teil});if(S.sim)S.sim.zustand=z;simPille();render();simLaden()}catch(e){toast(e.message);render()}}
+function dZyk(art){const V=S.zykV&&S.zykV.art===art?S.zykV:(S.zykV={art,vorher:false});const N={tag:"Tagesbericht",woche:"Wochenbericht",monat:"Monatsbericht"}[art];
+ if(!V.daten&&!V.laedt){V.laedt=true;NF.api(`/api/zykbericht/${art}?vorher=${V.vorher?1:0}&sim=${V.sim?1:0}`).then(x=>{V.daten=x;V.laedt=false;if(S.drawer==="zyk:"+art)render()}).catch(e=>{V.laedt=false;V.fehler=e.message;if(S.drawer==="zyk:"+art)render()})}
+ const d=V.daten,E=d?d.empfaenger:[];
+ return{title:N+" von Hand",sub:d?esc(d.titel):"wird erstellt …",body:`
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn ${V.vorher?"sec":""} sm" data-zykzeit="0">${art==="tag"?"Heute":art==="woche"?"Diese Woche":"Dieser Monat"}</button><button type="button" class="btn ${V.vorher?"":"sec"} sm" data-zykzeit="1">${art==="tag"?"Gestern":art==="woche"?"Letzte Woche":"Letzter Monat"}</button>${d&&d.simUhr||V.sim?`<span style="width:12px"></span><button type="button" class="btn ${V.sim?"":"sec"} sm" data-zyksim="1">${V.sim?"Uhr der Simulation":"Echte Uhr"}</button>`:""}</div>
+  ${V.fehler?`<div class="alert">${esc(V.fehler)}</div>`:""}
+  ${d?`<div class="box"><b>Geht an</b><span>${E.length?E.map(p=>esc(p.name)+(p.email?" ("+esc(p.email)+")":"")).join(", "):"Niemand ist als Empfänger angehakt, er geht dann nur an dich."}</span><span class="hint">${d.microsoft?"Per E-Mail von info@ und als Push-Mitteilung.":"Microsoft ist hier nicht eingerichtet: nur Push-Mitteilung, keine E-Mail."} Empfänger und Inhalt stellst du unter Einstellungen › Benachrichtigungen ein.</span></div>
+   ${V.ergebnis?`<div class="box"><b>Versand</b>${V.ergebnis.ergebnis.map(r=>`<span>${esc(r.name)}: E-Mail ${esc(r.mail)}</span>`).join("")}<span class="hint">Push-Mitteilung an alle Geräte der Empfänger angestoßen.</span></div>`:""}
+   <iframe title="Vorschau" sandbox="" style="width:100%;height:62vh;border:1px solid var(--line,#e4e4e1);border-radius:10px;background:#f4f4f2" srcdoc="${esc(d.html)}"></iframe>`:'<p class="hint">Bericht wird erstellt …</p>'}`,
+  foot:`<button type="button" class="btn" data-zyksend="alle" ${d&&!V.sendet?"":"disabled"}>${V.sendet?"Wird gesendet …":"An die Empfänger senden"}</button><button type="button" class="btn sec" data-zyksend="ich" ${d&&!V.sendet?"":"disabled"}>Nur an mich</button><button type="button" class="btn ghost" data-close="1">Schließen</button>`}}
 /* ---------- Druckmodus für die PDF-Ablage (Server, druck.ts) ---------- */
 async function drucken(art,id){
  const fertig=f=>{window.NF_DRUCK={fertig:true,fehler:f||""}};
@@ -1702,7 +1741,8 @@ function setNoti(){const Z=S.cfg.zyk,ev=[["stoer","Neue Störmeldung","über QR-
    <span class="hint" style="margin-top:6px">Inhalt der Berichte</span>
    <div class="skills">${[["einsatz","Einsätze"],["umsatz","Umsatz"],["op","Offene Posten"],["wartung","Wartungsquote"],["auslast","Auslastung Monteure"],["warn","Warnungen"]].map(([k,l])=>`<label class="sk"><input type="checkbox" data-cfg="zyk.inh.${k}" ${Z.inh[k]?"checked":""}>${l}</label>`).join("")}</div>
    <span class="hint">Empfänger</span><div class="skills">${GF.map(t=>`<label class="sk"><input type="checkbox" data-cfg="zyk.empf.${t.id}" ${Z.empf[t.id]?"checked":""}>${esc(t.name)}</label>`).join("")}</div>
-   <button type="button" class="btn sec sm" style="align-self:flex-start" data-go="stat:woche">Wochenbericht als Beispiel ansehen</button></div></div>`}
+   <span class="hint" style="margin-top:6px">Von Hand auslösen: Vorschau ansehen und an die Empfänger oder nur an dich senden</span>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sec sm" data-zykopen="tag">Tagesbericht</button><button type="button" class="btn sec sm" data-zykopen="woche">Wochenbericht</button><button type="button" class="btn sec sm" data-zykopen="monat">Monatsbericht</button></div></div></div>`}
 function setAlert(){
  return`<div class="panel"><h3>Warnungen <span class="hint">erscheinen auf der Übersicht und als Benachrichtigung</span></h3><div class="alerts">
   <div class="al">${SW("alert.ueber.on","Rechnung überzogen","Zahlungsziel überschritten")}${NUM("alert.ueber.tage","Warnen ab","Tagen über Ziel")}</div>
@@ -1797,7 +1837,7 @@ function drawerFeder(){if(!BD)BD=NFB.seite({behaelter:$("#layer"),panel:()=>$("#
  weg:()=>{if(S.drawer&&$("#layer .drawer")&&BD.offen())return;S.drawer=null;S.af=null;S.kf=null;S.lagerForm=null;save();$("#layer").innerHTML=""}});return BD}
 function drawer(){setTimeout(()=>translate($("#layer")),0);
  const L=$("#layer");if(!S.drawer){const b=drawerFeder();if(b.offen()&&L.querySelector(".drawer"))b.zu();else L.innerHTML="";return}
- const [k,id]=S.drawer.split(/:(.*)/);const d=k==="anlform"?dAnlForm(id):k==="kunde"?dKunde(id):k==="aufk"?dAufk(id):k==="order"?dOrder(id):k==="anl"?dAnl(id):k==="neu"?dNeu(id):k==="stat"?dStat():k==="rec"?dRec(id):k==="csv"?dCsv(id):k==="fz"?dFz(id):k==="fzlager"?dFzLager(id):k==="mahn"?dMahn(id):k==="fla"?dFla(id):k==="flaleer"?dFlaLeer():dBer(id);
+ const [k,id]=S.drawer.split(/:(.*)/);const d=k==="anlform"?dAnlForm(id):k==="kunde"?dKunde(id):k==="aufk"?dAufk(id):k==="order"?dOrder(id):k==="anl"?dAnl(id):k==="neu"?dNeu(id):k==="stat"?dStat():k==="rec"?dRec(id):k==="csv"?dCsv(id):k==="fz"?dFz(id):k==="fzlager"?dFzLager(id):k==="mahn"?dMahn(id):k==="fla"?dFla(id):k==="zyk"?dZyk(id):k==="flaleer"?dFlaLeer():dBer(id);
  L.innerHTML=`<div class="scrim" data-close="1"></div><div class="drawer" role="dialog" aria-label="${esc(d.title)}"><header><div><h2>${esc(d.title)}</h2><p>${esc(d.sub)}</p></div><button type="button" class="ico" data-close="1" aria-label="Schließen" style="margin-left:auto">${I.x}</button></header><div class="body">${d.body}</div><footer>${d.foot}</footer></div>`;
  drawerFeder().auf();
 }
@@ -1816,11 +1856,11 @@ function dbRows(tb){return NF.eintraege(tb).map(e=>Object.assign({_id:e.id},e.da
 function vAdm(){
  if(!ISADM()){S.view="dash";vDash();return}
  if(Date.now()-(S.admZeit||0)>20000){S.admZeit=Date.now();adminLaden()}
- const tabs=[["user","Mitarbeiter und Rechte"],["db","Datenbank"],["bk","Sicherung"],["sys","System und Updates"],["sp","SharePoint"],["log","Protokoll"]];
+ const tabs=[["user","Mitarbeiter und Rechte"],["db","Datenbank"],["bk","Sicherung"],["sys","System und Updates"],["sp","SharePoint"],["log","Protokoll"],["sim","Simulation und Prüfung"]];
  if(!tabs.some(x=>x[0]===S.admTab))S.admTab="user";const T=S.admTab;
- top("Administration",T==="user"?`<button type="button" class="btn" data-empnew="1">+ Neuer Mitarbeiter</button>`:T==="bk"?`<button type="button" class="btn" id="bkNow">Jetzt sichern</button>`:T==="log"?`<button type="button" class="btn sec" id="logNeu">Aktualisieren</button>`:T==="sp"?`<button type="button" class="btn sec" id="spNeu">Aktualisieren</button>`:"");
+ top("Administration",T==="user"?`<button type="button" class="btn" data-empnew="1">+ Neuer Mitarbeiter</button>`:T==="bk"?`<button type="button" class="btn" id="bkNow">Jetzt sichern</button>`:T==="log"?`<button type="button" class="btn sec" id="logNeu">Aktualisieren</button>`:T==="sp"?`<button type="button" class="btn sec" id="spNeu">Aktualisieren</button>`:T==="sim"?`<button type="button" class="btn sec" data-simneu="1">Aktualisieren</button>`:"");
  const bar=`<div class="stabs" role="tablist">${tabs.map(([k,l])=>`<button type="button" role="tab" data-atab="${k}" aria-selected="${T===k}">${l}</button>`).join("")}</div>`;
- $("#view").innerHTML=`<div class="pad">${bar}${({user:admUser,db:admDb,bk:admBk,sys:admSys,sp:admSp,log:admLog})[T]()}</div>`;
+ $("#view").innerHTML=`<div class="pad">${bar}${({user:admUser,db:admDb,bk:admBk,sys:admSys,sp:admSp,log:admLog,sim:admSim})[T]()}</div>`;
 }
 function admUser(){const E=S.emp,R=["Monteur","Innendienst","Geschäftsführung"];if(!S.rights)rechteAusMatrix();
  return`<div class="panel"><h3>Mitarbeiter und Zugänge <span class="hint">${TECHS.filter(t=>t.aktiv!==false).length} aktiv</span></h3><div class="tbwrap"><table class="tb"><thead><tr><th></th><th>Name</th><th>Rolle</th><th>Qualifikationen</th><th>Zugang</th><th>Microsoft 365</th><th>Letzte Anmeldung</th><th>Status</th></tr></thead><tbody>
@@ -2293,6 +2333,9 @@ document.addEventListener("click",async e=>{if(S.view!=="ein")return;const t=e.t
  if(d.elidel){NF.loesche("lieferanten",d.elidel);render();return}
 });
 /* Eingaben: direkt in den Datenspeicher, ohne Zwischenspeicher */
+document.addEventListener("change",e=>{const t=e.target,d=t.dataset||{};
+ if(d.simschalter){simSetzen({an:t.checked});return}
+ if(d.simflag){simSetzen({[d.simflag]:t.checked});return}});
 document.addEventListener("change",e=>{if(S.view!=="ein")return;const t=e.target,d=t.dataset||{};
  const o=S.einBest&&NF.get("bestellungen",S.einBest),r=S.einEr&&NF.get("eingangsrechnungen",S.einEr);
  if(d.bp&&o){const [i,k]=d.bp.split("|"),P=(o.positionen||[]).map(x=>Object.assign({},x));
@@ -2839,6 +2882,16 @@ document.addEventListener("click",e=>{
  if(d.afqr&&S.af){S.af.qr=newCode();drawer();return}
  if(t.id==="afSave"){afSave();return}
  if(t.id==="kfSave"){const nr=S.kf._for,F=S.kf,tr=x=>String(x??"").trim();if(!tr(F.name1)){toast("Bitte einen Namen eintragen");return}NF.setze("kunden",nr,{name1:tr(F.name1),name2:tr(F.name2),str:tr(F.str),plz:tr(F.plz),ort:tr(F.ort),tel:tr(F.tel),mobil:tr(F.mobil),mail:tr(F.mail),benachrichtigen:F.benachrichtigen!==false});S.kf=null;aufbauen();save();render();toast(nr+" gespeichert");return}
+ if(d.simgo){S.view="adm";S.admTab="sim";S.emp=null;S.drawer=null;save();render();return}
+ if(d.simneu){simLaden();return}
+ if(d.simset){const[k,v]=d.simset.split(":");simSetzen({[k]:v});return}
+ if(d.simclean){if(!S.simSicher){S.simSicher=true;render();setTimeout(()=>{S.simSicher=false;if(S.view==="adm")render()},5000);return}
+  S.simSicher=false;NF.api("/api/sim/aufraeumen",{method:"POST",body:{}}).then(x=>{const n=Object.values(x.entfernt||{}).reduce((s,k)=>s+k,0);toast(n+" simulierte Datensätze entfernt");S.sim=null;simLaden();NF.abholen&&NF.abholen()}).catch(e=>toast(e.message));return}
+ if(d.zykopen){S.zykV=null;S.drawer="zyk:"+d.zykopen;render();return}
+ if(d.zykzeit!=null&&S.zykV){S.zykV={art:S.zykV.art,vorher:d.zykzeit==="1",sim:S.zykV.sim};render();return}
+ if(d.zyksim&&S.zykV){S.zykV={art:S.zykV.art,vorher:S.zykV.vorher,sim:!S.zykV.sim};render();return}
+ if(d.zyksend&&S.zykV&&S.zykV.daten){const V=S.zykV;V.sendet=true;render();
+  NF.api(`/api/zykbericht/${V.art}/senden`,{method:"POST",body:{vorher:V.vorher,sim:!!V.sim,nurIch:d.zyksend==="ich"}}).then(x=>{V.sendet=false;V.ergebnis=x;toast(x.titel+" gesendet");render()}).catch(e=>{V.sendet=false;toast(e.message);render()});return}
  if(d.flaprint){window.open("/api/druck/flasche/"+encodeURIComponent(d.flaprint),"_blank","noopener");return}
  if(d.flaanh){anhaengerDrucken([d.flaanh],1);return}
  if(d.flaleergo){const nn=Math.max(1,Math.min(96,+$("#flaN").value||24)),st=Math.max(1,Math.min(24,+$("#flaS").value||1));anhaengerDrucken(Array.from({length:nn},()=>KKB.neueKennung()),st);S.drawer=null;save();render();return}
@@ -2979,9 +3032,11 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&(S.drawer||S.sel||S
   let m=/^#angebot=(.+)$/.exec(h);if(m&&RECHTE.kalkulation){S.view="kalk";S.kalkTab="angebot";S.kalkId=decodeURIComponent(m[1]);S.drawer=null;weg();return}
   m=/^#best=(.+)$/.exec(h);if(m&&RECHTE.einkauf){S.view="ein";S.einTab="best1";S.einBest=decodeURIComponent(m[1]);S.drawer=null;weg();return}
   m=/^#er=(.+)$/.exec(h);if(m&&RECHTE.einkauf){S.view="ein";S.einTab="er1";S.einEr=decodeURIComponent(m[1]);S.drawer=null;weg();return}
+  m=/^#zyk=(tag|woche|monat)$/.exec(h);if(m&&RECHTE.admin){S.view="set";S.zykV=null;S.drawer="zyk:"+m[1];weg();return}
   m=/^#bedarf=(.+)$/.exec(h);if(m&&RECHTE.einkauf){S.view="ein";S.einTab="bed1";S.einBed=decodeURIComponent(m[1]);S.einBedL=null;S.einBedA=null;S.drawer=null;weg();return}};
  ausLink();window.addEventListener("hashchange",()=>{ausLink();render()});
  S.voll={};aufbauen();render();adminLaden();
+ if(RECHTE.admin){const simKurz=()=>NF.api("/api/sim/kurz").then(z=>{if(!z.verfuegbar)return;S.simKurz=z;if(S.sim&&S.sim.zustand)Object.assign(S.sim.zustand,{an:z.an,uhr:z.uhr});simPille()}).catch(()=>{});simKurz();setInterval(()=>{if(!document.hidden)simKurz()},20000)}
  const beschaeftigt=()=>S.drawer||S.emp||S.a4||S.rv||S.preview||/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||"");
  NF.bei("aenderung",()=>{if(beschaeftigt()){S._spaeter=true;return}aufbauen();render()});
  NF.bei("status",()=>{const el=$("#syncst");if(el)el.outerHTML=syncHtml()});

@@ -22,6 +22,8 @@ import { mahnwesenPlanen } from "./mahnwesen.js";
 import { einsatzhilfeRouten } from "./einsatzhilfe.js";
 import { angebotRouten } from "./angebote.js";
 import { einkaufRouten } from "./einkauf.js";
+import { simulationRouten, simulationStarten } from "./simulation.js";
+import { zykBerichtRouten } from "./zykberichte.js";
 
 const app = Fastify({
   logger: { level: config.produktion ? "info" : "debug" },
@@ -53,6 +55,8 @@ await app.register(infoRouten);
 await app.register(einsatzhilfeRouten);
 await app.register(angebotRouten);
 await app.register(einkaufRouten);
+await app.register(simulationRouten);
+await app.register(zykBerichtRouten);
 
 const webOrdner = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../web");
 await app.register(fastifyStatic, { root: webOrdner, index: ["index.html"] });
@@ -76,6 +80,7 @@ vorschauPlanen();
 ablageStarten();
 infoBeobachten();
 mahnwesenPlanen();
+await simulationStarten();
 await app.listen({ host: "0.0.0.0", port: config.port });
 app.log.info(`N-Flow ${config.version} (${config.instanz}) läuft auf ${config.baseUrl}`);
 

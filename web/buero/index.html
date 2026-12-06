@@ -475,6 +475,7 @@ input[type=email]{width:100%;background:var(--surface2);border:1px solid transpa
 <script src="/js/vorlagen.js"></script>
 <script src="/js/fahrzeug.js"></script>
 <script src="/js/plz.js"></script>
+<script src="/js/kaelte.js"></script>
 </head>
 <body>
 <script>NFB.startbild("nflow:intro-buero",function(){return document.querySelector("#side .nlogo")});</script>
@@ -531,6 +532,9 @@ const I={
 /* ---------- Daten aus N-Flow ---------- */
 let TECHS=[],RECHTE={};
 const FARBEN=[1,2,3,4,5,6].map(i=>({fi:i,farbe:`var(--t${i})`,soft:i===1?"var(--accent-soft)":`var(--t${i}-soft)`}));
+/* Kältemittel mit GWP nach Anhang I der F-Gase-Verordnung (gerundet), R290 und R744 sind natürliche Kältemittel */
+const KM_GWP={R290:3,R744:1,R32:675,R410A:2088,R454B:466,R454C:148,R407C:1774,R134a:1430,"R1234ze(E)":7,R513A:631,R404A:3922};
+const KM_LISTE=Object.keys(KM_GWP);
 const SKILLS=["Gas","Öl","Brenner","Wärmepumpe","Kältemittel (F-Gase)","Elektro (EFKffT)"];
 const ROLLEN=["Monteur","Innendienst","Geschäftsführung"];
 const tech=id=>TECHS.find(t=>t.id===id)||{id,name:"unbekannt",kurz:"?",farbe:"var(--muted)",soft:"var(--surface2)",skills:[],base:"Biebergemünd"};
@@ -571,7 +575,7 @@ function entfernung(plz,ort){
 const entfVon=x=>entfernung(x&&x.plz,x&&x.ort);
 function strecke(a,b){const r=Math.PI/180,dl=(b[0]-a[0])*r,dg=(b[1]-a[1])*r,x=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dg/2)**2;return Math.round(6371*2*Math.asin(Math.sqrt(x))*1.3)}
 function km(o1,o2){const a=ortPos(o1),b=ortPos(o2);if(!a||!b)return 30;const r=Math.PI/180,dl=(b[0]-a[0])*r,dg=(b[1]-a[1])*r,x=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dg/2)**2;return Math.round(6371*2*Math.asin(Math.sqrt(x))*1.3)}
-function needs(a){if(a.intern)return[];const n=[a.en==="Öl"?"Öl":a.en==="Wärmepumpe"?"Wärmepumpe":"Gas"];if((a.details&&a.details.Brenner)||/WM-G|WL\d|Gebläse|\+/.test(a.ger))n.push("Brenner");return n}
+function needs(a){if(a.intern)return[];const n=[a.en==="Öl"?"Öl":a.en==="Wärmepumpe"?"Wärmepumpe":a.en==="Kälte"?"Kältemittel (F-Gase)":"Gas"];if((a.details&&a.details.Brenner)||/WM-G|WL\d|Gebläse|\+/.test(a.ger))n.push("Brenner");return n}
 function regionTech(a){const m=MONT().filter(t=>needs(a).every(n=>t.skills.includes(n)));if(!m.length)return null;return m.sort((x,y)=>km(x.base,a.ort)-km(y.base,a.ort))[0].id}
 const KEY="nflow-buero-ui",UIKEYS=["view","week","filter","wfilter","wtech","q","aq","setTab","admTab","refilter","dbSel","anlTab","sideOffen"];
 let S={view:"dash",week:monday(TODAY),filter:"alle",wfilter:"60",q:"",sel:null,drawer:null};
@@ -583,10 +587,10 @@ function anlBuero(a){const k=NF.get("kunden",a.knr)||{},def={};
  const o=Object.assign({},a,{kunde:kundeName(k),kname1:k.name1||"",kname2:k.name2||"",tel:k.tel||"",mail:k.mail||"",ger:a.ger||[a.hersteller,a.typ].filter(Boolean).join(" ")||"–"});
  if(o.zyk==null){o.zyk=12;def.zyk=12}if(!o.letzte){o.letzte=o.ibn||TODAY;def.letzte=o.letzte}if(o.kw==null){o.kw=0;def.kw=0}if(!o.en){o.en="Gas";def.en="Gas"}
  Object.defineProperty(o,"_def",{value:def,enumerable:false});return o}
-const ANL_FELDER=["qr","knr","obj","str","plz","ort","ansprech","zugang","hersteller","typ","geraete","sernr","baujahr","kw","en","gas","ans","druck","zyk","letzte","vertrag","pausch","betreuer","details","maengel","schema","ibn","bem"];
+const ANL_FELDER=["km","kmkg","wpq","qr","knr","obj","str","plz","ort","ansprech","zugang","hersteller","typ","geraete","sernr","baujahr","kw","en","gas","ans","druck","zyk","letzte","vertrag","pausch","betreuer","details","maengel","schema","ibn","bem"];
 function anlCanon(a){const o={};ANL_FELDER.forEach(k=>{if(a[k]===undefined)return;if(a._def&&k in a._def&&a[k]===a._def[k])return;o[k]=a[k]});return o}
 const ohne=(x,keys)=>{const o={};for(const k of Object.keys(x))if(!keys.includes(k)&&x[k]!==undefined&&!k.startsWith("_"))o[k]=x[k];return o};
-function teamZuTechs(){TECHS=(NF.team||[]).map(m=>{const fi=m.farbe||1;return{id:m.id,name:m.name,kurz:m.kuerzel,fi,farbe:`var(--t${fi})`,soft:fi===1?"var(--accent-soft)":`var(--t${fi}-soft)`,region:m.einsatzgebiet||"",base:m.standort||"Biebergemünd",skills:m.qualifikationen||[],rolle:m.rolle,std:m.wochenstunden||40,mail:m.email,tel:m.telefon,start:m.eintritt||"",aktiv:m.aktiv,gesperrt:m.gesperrt,kosten:m.selbstkosten,grenzen:m.grenzen||{},login:m.letzte_anmeldung?iso(m.letzte_anmeldung)+" "+new Date(m.letzte_anmeldung).toTimeString().slice(0,5):null}})}
+function teamZuTechs(){TECHS=(NF.team||[]).map(m=>{const fi=m.farbe||1;return{id:m.id,name:m.name,kurz:m.kuerzel,fi,farbe:`var(--t${fi})`,soft:fi===1?"var(--accent-soft)":`var(--t${fi}-soft)`,region:m.einsatzgebiet||"",base:m.standort||"Biebergemünd",skills:m.qualifikationen||[],rolle:m.rolle,std:m.wochenstunden||40,mail:m.email,tel:m.telefon,start:m.eintritt||"",aktiv:m.aktiv,gesperrt:m.gesperrt,kosten:m.selbstkosten,grenzen:m.grenzen||{},kaelte:!!m.kaelte,login:m.letzte_anmeldung?iso(m.letzte_anmeldung)+" "+new Date(m.letzte_anmeldung).toTimeString().slice(0,5):null}})}
 function stundenAus(z){if(!z||!z.kommen||!z.gehen)return null;const[a,b]=z.kommen.split(":").map(Number),[c,d]=z.gehen.split(":").map(Number);return Math.max(0,(c*60+d-a*60-b-(+z.pause||0))/60)}
 function aufbauen(){
  teamZuTechs();
@@ -1069,7 +1073,7 @@ function newCode(){const c="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz234
 function afNeu(nv){const a=nv&&nv!=="neu"?NF.get("anlagen",nv):null,k=a?NF.get("kunden",a.knr)||{}:{},v=(x,d="")=>x==null?d:x;
  return{nv:a?nv:"",kunde:a?a.knr||"neu":"neu",k_name1:v(k.name1),k_name2:v(k.name2),k_str:v(k.str),k_plz:v(k.plz),k_ort:v(k.ort),k_tel:v(k.tel),k_mail:v(k.mail),
   wie:a?(!k.str||(k.str===a.str&&k.ort===a.ort)):true,str:a?v(a.str):"",plz:a?v(a.plz):"",ort:a?v(a.ort):"",obj:a?v(a.obj):"",ansprech:a?v(a.ansprech):"",zugang:a?v(a.zugang):"",
-  en:a?v(a.en,"Gas"):"Gas",hersteller:a?v(a.hersteller,String(a.ger||"").split(" ")[0]):"",typ:a?v(a.typ,String(a.ger||"").split(" ").slice(1).join(" ")):"",sernr:a?v(a.sernr):"",baujahr:a?v(a.baujahr):"",kw:a?v(a.kw):"",gas:a?v(a.gas,a.en==="Öl"?"Heizöl EL":"Erdgas H"):"Erdgas H",geraete:a?v(a.geraete,1):1,ibn:a?v(a.ibn):"",
+  en:a?v(a.en,"Gas"):"Gas",km:a?v(a.km):"",kmkg:a?v(a.kmkg):"",wpq:a?v(a.wpq,"luft"):"luft",hersteller:a?v(a.hersteller,String(a.ger||"").split(" ")[0]):"",typ:a?v(a.typ,String(a.ger||"").split(" ").slice(1).join(" ")):"",sernr:a?v(a.sernr):"",baujahr:a?v(a.baujahr):"",kw:a?v(a.kw):"",gas:a?v(a.gas,a.en==="Öl"?"Heizöl EL":"Erdgas H"):"Erdgas H",geraete:a?v(a.geraete,1):1,ibn:a?v(a.ibn):"",
   vertrag:a?v(a.vertrag):"",zyk:a?String(v(a.zyk,12)):"12",letzte:a?v(a.letzte):"",betreuer:a?v(a.betreuer):"",pausch:a?v(a.pausch):"",qr:a?v(a.qr):newCode(),bem:a?v(a.bem):""}}
 function dAnlForm(id){const F=S.af&&S.af._for===id?S.af:(S.af=Object.assign(afNeu(id),{_for:id})),ks=NF.liste("kunden").sort((a,b)=>String(a.name1).localeCompare(String(b.name1)));
  const I1=(k,l,o={})=>`<label class="f">${l}<input type="${o.type||"text"}" data-af="${k}" value="${esc(F[k])}" ${o.ph?`placeholder="${o.ph}"`:""} ${o.step?`step="${o.step}"`:""}></label>`;
@@ -1081,8 +1085,9 @@ function dAnlForm(id){const F=S.af&&S.af._for===id?S.af:(S.af=Object.assign(afNe
   <b>Anlagenstandort</b><label class="sk" style="align-self:flex-start"><input type="checkbox" data-afchk="wie" ${F.wie?"checked":""}>wie Kundenanschrift</label>
   ${F.wie?"":`<div class="f3">${I1("str","Straße, Hausnr.")}${I1("plz","PLZ")}${I1("ort","Ort")}</div>`}
   <div class="f3">${I1("obj","Objekt",{ph:"z. B. Werkstatthalle"})}${I1("ansprech","Ansprechpartner vor Ort")}${I1("zugang","Zugang / Aufstellort")}</div>
-  <b>Wärmeerzeuger</b><div class="f3">${SEL("en","Energie",[["Gas","Gas"],["Öl","Öl"],["Wärmepumpe","Wärmepumpe"],["Sonstige","Sonstige"]])}${I1("hersteller","Hersteller")}${I1("typ","Typ / Ausführung")}</div>
+  <b>Wärmeerzeuger</b><div class="f3">${SEL("en","Energie",[["Gas","Gas"],["Öl","Öl"],["Wärmepumpe","Wärmepumpe"],["Kälte","Kälte / Klima"],["Sonstige","Sonstige"]])}${I1("hersteller","Hersteller")}${I1("typ","Typ / Ausführung")}</div>
   <div class="f3">${I1("sernr","Seriennummer")}${I1("baujahr","Baujahr",{type:"number"})}${I1("kw","Nennleistung kW",{type:"number",step:"0.1"})}</div>
+  ${F.en==="Wärmepumpe"||F.en==="Kälte"?`<div class="f3">${SEL("km","Kältemittel",[["","– bitte wählen –"],...KM_LISTE.map(k=>[k,k])])}${I1("kmkg","Füllmenge kg",{type:"number",step:"0.01"})}${F.en==="Wärmepumpe"?SEL("wpq","Wärmequelle",[["luft","Luft-Wasser"],["sole","Sole-Wasser"],["wasser","Wasser-Wasser"]]):""}</div>`:""}
   <div class="f3">${SEL("gas","Brennstoff",[["Erdgas H","Erdgas H"],["Erdgas L","Erdgas L"],["Flüssiggas","Flüssiggas"],["Heizöl EL","Heizöl EL"],["Heizöl EL schwefelarm","Heizöl EL schwefelarm"],["","–"]])}${I1("geraete","Anzahl Geräte (Kaskade)",{type:"number"})}${I1("ibn","Inbetriebnahme",{type:"date"})}</div>
   <b>Wartung und Vertrag</b><div class="f3">${I1("vertrag","Wartungsvertrag Nr.",{ph:"leer = Einzelauftrag"})}${SEL("zyk","Intervall",[["12","12 Monate"],["24","24 Monate"]])}${I1("letzte","Letzte Wartung",{type:"date"})}</div>
   <div class="f2">${SEL("betreuer","Monteur (Wartungspool)",[["","– ohne –"],...MONT().map(t=>[t.id,t.name])])}${I1("pausch","Vertragliche Pauschale € (leer = K-01)",{type:"number",step:"1"})}</div>
@@ -1101,7 +1106,8 @@ function afSave(){const F=S.af,t=x=>String(x??"").trim(),num=x=>x===""||x==null?
  NF.setze("kunden",knr,{name1:t(F.k_name1),name2:t(F.k_name2),str:t(F.k_str),plz:t(F.k_plz),ort:t(F.k_ort),tel:t(F.k_tel),mail:t(F.k_mail)});
  NF.setze("anlagen",nv,{knr,str:F.wie?t(F.k_str):t(F.str),plz:F.wie?t(F.k_plz):t(F.plz),ort:F.wie?t(F.k_ort):t(F.ort),obj:t(F.obj),ansprech:t(F.ansprech),zugang:t(F.zugang),
   en:F.en,hersteller:t(F.hersteller),typ:t(F.typ),ger:t(F.hersteller)+" "+t(F.typ),sernr:t(F.sernr),baujahr:num(F.baujahr),kw:num(F.kw)||0,gas:F.gas,geraete:num(F.geraete)||1,ibn:F.ibn||null,
-  vertrag:t(F.vertrag),zyk:+F.zyk||12,letzte:F.letzte||F.ibn||TODAY,betreuer:F.betreuer||null,pausch:num(F.pausch),qr:t(F.qr)||null,bem:t(F.bem)});
+  vertrag:t(F.vertrag),zyk:+F.zyk||12,letzte:F.letzte||F.ibn||TODAY,betreuer:F.betreuer||null,pausch:num(F.pausch),qr:t(F.qr)||null,bem:t(F.bem),
+  km:t(F.km),kmkg:num(F.kmkg),wpq:F.en==="Wärmepumpe"?F.wpq||"luft":null});
  S.af=null;aufbauen();S.drawer="anl:"+nv;save();render();toast(F.nv?nv+" gespeichert":nv+" angelegt")}
 function dKunde(nr){const k=NF.get("kunden",nr)||{},F=S.kf&&S.kf._for===nr?S.kf:(S.kf=Object.assign({},k,{_for:nr}));
  const I1=(f,l)=>`<label class="f">${l}<input type="text" data-kf="${f}" value="${esc(F[f]||"")}"></label>`;
@@ -1184,6 +1190,102 @@ function reDoc(r){const a=anl(r.nv),x=reLines(r),[n1,n2]=a.kunde.split(", ");
  <p class="rp">Bitte überweisen Sie den Rechnungsbetrag ohne Abzug bis zum <b>${fmt(addD(r.datum,14))}</b> unter Angabe der Rechnungsnummer.<br><br>Mit freundlichen Grüßen<br>Ihr Service-Team der NOVIS Anlagentechnik</p>
  <p class="rp" style="font-size:11.5px;color:#5d636c"><b style="color:#1d222b">Anlage:</b> Servicebericht ${r.sb} mit Messblatt${a.en!=="Öl"?" und Merkblatt Gasanlagen":""}</p>
  ${SWOOSH}<div class="rf"><div><b>NOVIS Anlagentechnik GmbH i. G.</b><br>Bornweg 34a<br>63599 Biebergemünd</div><div><b>Kontakt</b><br>${esc(S.cfg.firma.mail)}${S.cfg.firma.tel?"<br>Tel. "+esc(S.cfg.firma.tel):""}<br>www.novis-anlagentechnik.de</div><div><b>Geschäftsführung</b><br>Jens Röll, Florian Pötzsch<br>Amtsgericht Hanau, ${esc(S.cfg.firma.hrb?"HRB "+S.cfg.firma.hrb:"HRB folgt")}</div><div><b>Bank / Steuer</b><br>${esc(S.cfg.firma.iban||"IBAN folgt")}<br>${esc(S.cfg.firma.ust?"USt-IdNr. "+S.cfg.firma.ust:"USt-IdNr. folgt")}</div></div></div>`}
+/* ---------- Wärmepumpe und Kälte: Seiten im Servicebericht, Flaschen und ihre Wiegeliste ---------- */
+const KKB=window.NFKAELTE;
+const jnB=v=>v==="ja"?"ja":v==="nein"?"nein":"";
+const zB=(x,u,d)=>{const n=KKB.zahl(x);return n==null?"":de(n,d==null?(Number.isInteger(n)?0:2):d)+(u?" "+u:"")};
+const BEWERT={ok:"in Ordnung",wa:"prüfen",cr:"außerhalb","":"–"};
+function wpDruck(b,d,w,nn){const a=d.a,r=d.r,s=w.stamm||{},m=w.mess||{},e=w.el||{},ka=a.en==="Kälte";
+ const kn=KKB.kennwerte(Object.assign({quelle:w.quelle,km:w.km},m));
+ const q={luft:"Luft-Wasser",sole:"Sole-Wasser",wasser:"Wasser-Wasser"}[w.quelle]||"";
+ const sch={direkt:"Direkt, ohne Puffer",reihen:"Reihenpuffer im Rücklauf",trenn:"Trennpuffer",weiche:"Mit hydraulischer Weiche"}[s.schema]||"";
+ const head=`<div class="c3s">${FL("Anlage",a.nv+" · "+a.kunde)}${FL("Messung am",fmt(r.zd||b.datum))}${FL("Techniker",d.t.name)}</div>`;
+ const T=rows=>`<table class="mtb l"><tbody>${rows.map(([l,x])=>`<tr><td>${esc(l)}</td><td>${esc(x||"–")}</td></tr>`).join("")}</tbody></table>`;
+ const quelle=ka?[["Luft Eintritt Verdampfer",zB(m.qe,"°C")],["Luft Austritt Verdampfer",zB(m.qa,"°C")]]:
+  ({luft:[["Luft Eintritt",zB(m.qe,"°C")],["Luft Austritt",zB(m.qa,"°C")]],
+    sole:[["Sole Eintritt",zB(m.qe,"°C")],["Sole Austritt",zB(m.qa,"°C")],["Volumenstrom Sole",zB(m.qv,"l/h")],["Druck Solekreis",zB(m.qp,"bar")],["Frostschutz bis",zB(m.qf,"°C")]],
+    wasser:[["Brunnenwasser Eintritt",zB(m.qe,"°C")],["Brunnenwasser Austritt",zB(m.qa,"°C")],["Volumenstrom Brunnen",zB(m.qv,"l/h")],["Druck Zwischenkreis",zB(m.qp,"bar")]]}[w.quelle]||[]);
+ const kreis=[["Niederdruck",zB(m.nd,"bar Ü")],["Sauggastemperatur",zB(m.sg,"°C")],["Hochdruck",zB(m.hd,"bar Ü")],["Heißgastemperatur",zB(m.hg,"°C")],["Flüssigkeit vor ExV",zB(m.fl,"°C")],["ExV Stellung",zB(m.exv,"%")],["Verdichter",zB(m.hz,"Hz")],["El. Leistungsaufnahme",zB(m.pel,"kW")]];
+ if(m.t0m||m.tcm)kreis.push(["t₀ / t_c vom Manometer",[zB(m.t0m,"°C"),zB(m.tcm,"°C")].join(" / ")]);
+ const heiz=ka?[["Luft Eintritt Verflüssiger",zB(m.rl,"°C")],["Luft Austritt Verflüssiger",zB(m.vl,"°C")]]:[["Eintritt (Rücklauf)",zB(m.rl,"°C")],["Austritt (Vorlauf)",zB(m.vl,"°C")],["Volumenstrom",zB(m.hv,"l/h")],["Anlagendruck",zB(m.hp,"bar")]];
+ const anode=s.ww!=="ja"?"":s.anArt==="fremd"?"Fremdstromanode":w.anGeprueft==="ja"?"heute geprüft"+(w.anZustand?": "+w.anZustand:""):s.anDatum?"zuletzt geprüft "+fmt(s.anDatum):"";
+ const p1=`<div class="pg">${PH(ka?"MESSBLATT KÄLTEANLAGE":"MESSBLATT WÄRMEPUMPE",b.sb,1)}<div class="pg-b">${head}
+  <div class="c3"><div>${SEC("ANLAGE")}${FL("Bauart",ka?"Kälte- / Klimaanlage":q)}${FL("Kältemittel",w.km)}${FL("Füllmenge laut Akte [kg]",zB(a.kmkg,"",2))}
+   ${ka?"":FL("Heizkennlinie",[s.steil&&"Steilheit "+zB(s.steil),s.par&&"Verschiebung "+zB(s.par,"K")].filter(Boolean).join(" · "))+FL("Raumsoll Tag / Absenkung",[zB(s.rTag,"°C"),zB(s.rAbs,"°C")].filter(Boolean).join(" / "))+FL("Heizgrenze",zB(s.hg,"°C"))}</div>
+  <div>${ka?SEC("SOFTWARE")+FL("Regler",s.swR)+FL("Inneneinheit",s.swA)+FL("Sonstiges",s.swS):SEC("HYDRAULIK")+FL("Hydraulikschema",[sch,s.schemaNr].filter(Boolean).join(", "))+FL("Hydraulische Weiche",jnB(s.weiche))+FL("Volumenstrom Soll / Ist [l/h]",[zB(s.vsSoll),zB(w.vsIst)].filter(Boolean).join(" / "))
+   +FL("Pufferspeicher",s.puffer==="ja"?[zB(s.pufVol,"l"),s.pufTyp,s.pufSn&&"SN "+s.pufSn].filter(Boolean).join(", "):jnB(s.puffer))+FL("Hybridanlage",s.hybrid==="ja"?[s.hybArt,s.hybTyp,s.hybSn&&"SN "+s.hybSn].filter(Boolean).join(", "):jnB(s.hybrid))
+   +FL("Pumpen",(s.pumpen||[]).filter(p=>p.typ||p.pos).map(p=>[p.pos,p.typ,p.einst].filter(Boolean).join(", ")).join(" · "))}</div>
+  <div>${ka?SEC("ONLINE"):SEC("WARMWASSER UND SOFTWARE")+FL("Warmwasserspeicher",s.ww==="ja"?[s.wwMarke,zB(s.wwVol,"l")].filter(Boolean).join(", "):jnB(s.ww))+FL("Opferanode",anode)+FL("Software Regler / Außeneinheit",[s.swR,s.swA].filter(Boolean).join(" / "))+FL("Sonstiges",s.swS)}
+   ${FL("Anlage online",jnB(s.online))}${FL("Update bei dieser Wartung",jnB(w.upd))}</div></div>
+  <div class="c3"><div>${SEC(ka?"VERDAMPFERSEITE":"QUELLE · VERDAMPFER")}${T(quelle)}</div><div>${SEC("KÄLTEKREIS")}${T(kreis)}</div><div>${SEC(ka?"VERFLÜSSIGERSEITE":"HEIZUNG · VERFLÜSSIGER")}${T(heiz)}</div></div>
+ </div>${PF(ka?"Messblatt Kälteanlage":"Messblatt Wärmepumpe",nn())}</div>`;
+ const K=kn.liste,halb=Math.ceil(K.length/2),kz=x=>x.v==null||!isFinite(x.v)?"–":de(x.v,x.d)+(x.e?" "+x.e:"");
+ const kTab=L=>`<table class="mtb l"><thead><tr><th>Kennwert</th><th>Wert</th><th>Richtwert / Herkunft</th><th>Bewertung</th></tr></thead><tbody>${L.map(x=>`<tr><td>${esc(x.l)}</td><td>${kz(x)}</td><td>${esc(x.n)}</td><td>${BEWERT[x.a||""]}</td></tr>`).join("")}</tbody></table>`;
+ const drei=e.netz!=="1",sl=KKB.scheinleistung(e),ph=KKB.zahl(w.wasser&&w.wasser.ph),lf=KKB.zahl(w.wasser&&w.wasser.lf),F2=(w.fehler||[]).filter(f=>f.code||f.text);
+ const p2=`<div class="pg">${PH(ka?"MESSBLATT KÄLTEANLAGE":"MESSBLATT WÄRMEPUMPE",b.sb,1)}<div class="pg-b">
+  ${SEC("KENNWERTE UND BEWERTUNG")}<div class="c2"><div>${kTab(K.slice(0,halb))}</div><div>${kTab(K.slice(halb))}</div></div>
+  <p class="pgsm">t₀ und t_c aus den Drücken nach Kältemitteltabelle (CoolProp) bzw. vom Manometer. Richtwerte allgemein, die Angaben des Herstellers gehen vor.</p>
+  <div class="c2"><div>${SEC("ELEKTRIK VERDICHTER")}${drei?FL("Netz","3~ 400 V")+FL("Spannungen L1–L2 / L2–L3 / L3–L1 [V]",[zB(e.u12),zB(e.u23),zB(e.u31)].join(" / "))+FL("Ströme L1 / L2 / L3 [A]",[zB(e.i1),zB(e.i2),zB(e.i3)].join(" / "))+FL("Drehfeld",e.dreh==="links"?"links":e.dreh==="rechts"?"rechts":"")
+   :FL("Netz","1~ 230 V")+FL("Spannung L–N [V]",zB(e.un))+FL("Strom Verdichter [A]",zB(e.i1p))}${FL("Scheinleistung [kVA]",sl!=null?de(sl,2):"")}</div>
+  <div>${SEC("FEHLERSPEICHER")}${F2.length?`<table class="mtb l"><thead><tr><th>Code</th><th>Meldung</th><th>Zuletzt</th><th>Anzahl</th></tr></thead><tbody>${F2.map(f=>`<tr><td>${esc(f.code)}</td><td>${esc(f.text)}</td><td>${esc(f.datum)}</td><td>${esc(f.anz)}</td></tr>`).join("")}</tbody></table>`:FL("Einträge","keine")}${FL("Nach dem Auslesen gelöscht",w.fehlerGel?"ja":"nein")}
+   ${ka?"":SEC("HEIZUNGSWASSER")+FL("pH-Wert",zB(w.wasser&&w.wasser.ph))+FL("Leitfähigkeit [µS/cm]",zB(w.wasser&&w.wasser.lf))+FL("Bewertung nach VDI 2035",ph==null&&lf==null?"":[ph!=null?(ph>=8.2&&ph<=(w.wasser.alu==="ja"?9:10)?"pH in Ordnung":"pH außerhalb"):"",lf!=null?(lf<=100?"salzarm":"salzhaltig"):""].filter(Boolean).join(", "))}</div></div>
+  ${SEC("BEMERKUNGEN ZUR MESSUNG")}<div class="box2">${esc(w.bem||"").replace(/\n/g,"<br>")||"&nbsp;"}</div>
+ </div>${PF(ka?"Messblatt Kälteanlage":"Messblatt Wärmepumpe",nn())}</div>`;
+ return p1+p2}
+function kaeDruck(b,d,w,kae,n){const a=d.a,r=d.r,fl=id=>NF.get("flaschen",id)||{};
+ const menge=x=>{const v=KKB.zahl(x.vor),z=KKB.zahl(x.nach);return v!=null&&z!=null?Math.abs(z-v):null};
+ const B=(kae.bew||[]).filter(x=>x.fl),sum=art=>B.filter(x=>x.art===art).reduce((s,x)=>s+(menge(x)||0),0),ab=sum("ab"),ein=sum("ein");
+ const n2=kae.n2&&kae.n2.fl?kae.n2:null,n2m=n2?menge(n2):null,soll=KKB.zahl(a.kmkg),co2=KKB.co2e(w.km,soll);
+ return`<div class="pg">${PH("WIEGELISTE KÄLTEMITTEL",b.sb,1)}<div class="pg-b">
+  <div class="c3s">${FL("Anlage",a.nv+" · "+a.kunde)}${FL("Anlagenstandort",[a.str,(String(a.plz||"")+" "+String(a.ort||"")).trim()].filter(Boolean).join(", "))}${FL("Datum",fmt(r.zd||b.datum)+(r.zv?", "+r.zv+(r.zb?"–"+r.zb:"")+" Uhr":""))}</div>
+  <div class="c3s">${FL("Kältemittel",w.km||"")}${FL("Füllmenge laut Akte [kg]",soll!=null?de(soll,2):"")}${FL("CO₂-Äquivalent [t]",co2!=null?de(co2,co2<0.1?3:2):"")}</div>
+  <div class="c3s">${FL("Fachbetrieb","NOVIS Anlagentechnik GmbH i. G., Bornweg 34a, 63599 Biebergemünd")}${FL("Unternehmenszertifikat Nr.",S.cfg.firma.zertifikat||"")}${FL("Techniker",d.t.name)}</div>
+  ${SEC("WÄGUNGEN")}<table class="mtb l"><thead><tr><th>Flasche</th><th>Art</th><th>Inhalt</th><th>Tara [kg]</th><th>Brutto vorher [kg]</th><th>Brutto nachher [kg]</th><th>Menge [kg]</th><th>Richtung</th></tr></thead><tbody>
+   ${B.map(x=>{const f=fl(x.fl),m=menge(x);return`<tr><td>${esc(x.fl)}</td><td>${esc(KKB.ARTEN[f.art]||"")}</td><td>${esc(f.km||"")}</td><td>${zB(f.tara,"",2)}</td><td>${zB(x.vor,"",2)}</td><td>${zB(x.nach,"",2)}</td><td><b>${m!=null?(x.art==="ab"?"+":"−")+de(m,2):"–"}</b></td><td>${x.art==="ab"?"aus der Anlage abgesaugt":"in die Anlage eingefüllt"}</td></tr>`}).join("")||'<tr><td colspan="8">Kein Kältemittel bewegt</td></tr>'}</tbody></table>
+  ${n2?SEC("STICKSTOFF")+`<div class="c3s">${FL("Flasche",n2.fl)}${FL("Gewicht vorher / nachher [kg]",zB(n2.vor,"",2)+" / "+zB(n2.nach,"",2))}${FL("Verbrauch",n2m!=null?de(n2m,2)+" kg ≈ "+de(KKB.n2Liter(n2m),0)+" l":"")}</div>`:""}
+  ${SEC("FÜLLMENGENBILANZ")}<div class="c3s">${FL("Abgesaugt [kg]",de(ab,2))}${FL("Eingefüllt [kg]",de(ein,2))}${FL("Differenz zur Akte [kg]",soll!=null&&ab?de(soll-ab,2):"")}</div>
+  <p class="pgsm">Automatisch erzeugt aus N-Flow aus den Wägungen des Monteurs. Die Mengen sind auf den genannten Flaschen gebucht. Aufbewahrung mindestens 5 Jahre.</p>
+ </div>${PF("Wiegeliste Kältemittel",n)}</div>`}
+/** Wiegeliste einer Flasche über ihr ganzes Leben, A4 quer. Wird bei der Rückgabe in SharePoint abgelegt. */
+function flaDoc(id){const f=NF.get("flaschen",id)||{},B=f.buchungen||[],bil=KKB.bilanz(f),n2=f.art==="n2",ein=B.find(x=>x.art==="eingang")||{};
+ let best=0;const zeilen=B.map((x,i)=>{best+=+x.menge||0;const t=x.tech?tech(x.tech):null;return`<tr><td>${i+1}</td><td>${new Date(x.zeit).toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"})}</td><td>${esc(KKB.BUCHUNG[x.art]||x.art)}${x.sb?"<br>"+esc(x.sb):""}${x.ziel?"<br>in "+esc(x.ziel):""}${x.quelle?"<br>aus "+esc(x.quelle):""}${x.beleg?"<br>Beleg "+esc(x.beleg):""}</td><td>${esc(x.ort||"")}</td><td>${zB(x.vor,"",2)}</td><td>${zB(x.nach,"",2)}</td><td><b>${(x.menge>0?"+":"")+de(+x.menge||0,2)}</b></td><td>${de(best,2)}</td><td>${esc(x.name||(t&&t.name)||"")}</td></tr>`});
+ const kopf=`<thead><tr><th>Nr.</th><th>Datum, Uhrzeit</th><th>Vorgang</th><th>Ort mit Anschrift</th><th>Brutto vorher [kg]</th><th>Brutto nachher [kg]</th><th>Menge [kg]</th><th>Bestand [kg]</th><th>Techniker</th></tr></thead>`;
+ const seiten=[];for(let i=0;i<Math.max(1,zeilen.length);i+=14)seiten.push(zeilen.slice(i,i+14));PGT=seiten.length;
+ const daten=`<div class="c3"><div>${FL("Flasche",id+(f.hnr?" · Hersteller-Nr. "+f.hnr:""))}${FL("Inhalt",n2?"Stickstoff":f.km+" ("+(KKB.ARTEN[f.art]||"")+")")}${FL("Eigentümer",f.pfand?(f.lieferant||"Lieferant")+" (Pfandflasche)":"NOVIS Anlagentechnik")}</div>
+  <div>${FL("Leergewicht [kg]",zB(f.tara,"",2))}${FL("Nenninhalt",zB(f.nenn,n2?"l":"kg"))}${FL("Prüffrist Flasche",f.pruef||"")}</div>
+  <div>${FL("Eingang",ein.zeit?fmt(String(ein.zeit).slice(0,10))+(f.ls?", Lieferschein "+f.ls:""):"")}${FL("Rückgabe",f.zurueck?fmt(String(f.zurueck.zeit).slice(0,10))+(f.zurueck.beleg?", Beleg "+f.zurueck.beleg:""):f.status==="rueckgabe"?"gemeldet":"noch im Bestand")}${FL("Status",f.status==="zurueck"?"abgeschlossen":"im Bestand")}</div></div>`;
+ const bilanz=n2?`${SEC("BILANZ")}<div class="c3s">${FL("Eingang [kg]",de(bil.eingang,2))}${FL("Verbraucht [kg]",de(bil.n2,2)+" ≈ "+de(KKB.n2Liter(bil.n2),0)+" l")}${FL("Rest [kg]",de(bil.inhalt,2))}</div>`
+  :`${SEC("BILANZ")}<div class="c3s">${FL("Eingang inkl. Absaugung und Umpumpen [kg]",de(bil.eingang,2))}${FL("In Anlagen eingefüllt [kg]",de(bil.anlagen,2))}${FL("Umgepumpt [kg]",de(bil.umgepumpt,2))}</div><div class="c3s">${FL("Rückgabe Rest [kg]",de(bil.rueckgabe,2))}${FL("Korrektur aus Kontrollwägungen [kg]",de(bil.differenz,2))}${FL("Bestand [kg]",de(bil.inhalt,2))}</div>`;
+ return seiten.map((z,i)=>`<div class="pg">${PH("WIEGELISTE FLASCHE",id,1)}<div class="pg-b">${i===0?daten:""}${SEC("WÄGUNGEN"+(seiten.length>1?` (${i+1}/${seiten.length})`:""))}<table class="mtb l">${kopf}<tbody>${z.join("")||'<tr><td colspan="9">Keine Buchung</td></tr>'}</tbody></table>
+  ${i===seiten.length-1?bilanz+`<p class="pgsm">Automatisch erzeugt aus N-Flow aus allen Scans und Wägungen. Aufbewahrung mindestens 5 Jahre ab Abschluss.</p>`:""}</div>${PF("Wiegeliste Flasche",i+1)}</div>`).join("")}
+function flaschenBuero(){const L=NF.liste("flaschen").sort((x,y)=>String(x.id).localeCompare(String(y.id))),aktiv=L.filter(f=>f.status!=="zurueck"),zur=L.filter(f=>f.status==="zurueck");
+ const zeile=f=>`<button type="button" class="li" data-go="fla:${esc(f.id)}"><span class="dot ${f.status==="rueckgabe"?"wa":f.status==="zurueck"?"":"ok"}"></span><span><b>${esc(f.id)} · ${esc(f.art==="n2"?"Stickstoff":f.km||"")} · ${f.art==="n2"?de(KKB.n2Liter(f.inhalt)||0,0)+" l":de(+f.inhalt||0,2)+" kg"}</b><small>${esc(KKB.ARTEN[f.art]||"")}${f.pfand?" · Pfand":""} · ${f.status==="zurueck"?"zurückgegeben":f.status==="rueckgabe"?"zur Rückgabe gemeldet":f.bei?esc(tech(f.bei).name)+(f.fz?", "+esc(f.fz):""):"Lager"}${f.lieferant?" · "+esc(f.lieferant):""}</small></span><span class="hint">›</span></button>`;
+ return`<div class="panel"><h3>Kältemittel- und Stickstoffflaschen <span class="hint">${aktiv.length} im Bestand · ${zur.length} zurückgegeben</span></h3>
+  ${L.length?`<div class="list">${aktiv.map(zeile).join("")}</div>${zur.length?`<details><summary class="hint">Zurückgegebene Flaschen (${zur.length})</summary><div class="list">${zur.map(zeile).join("")}</div></details>`:""}`
+   :'<p class="hint">Noch keine Flasche. Die Monteure nehmen Flaschen in der App auf, wenn bei ihnen unter Administration › Mitarbeiter das Wiegesystem freigeschaltet ist.</p>'}
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn sec sm" data-go="flaleer:1">Leere Flaschenanhänger drucken</button></div></div>`}
+function dFla(id){const f=NF.get("flaschen",id)||{},bil=KKB.bilanz(f),n2=f.art==="n2",B=(f.buchungen||[]).slice().reverse();
+ return{title:id+" · "+(n2?"Stickstoff":f.km||""),sub:(KKB.ARTEN[f.art]||"")+(f.pfand?" · Pfandflasche":"")+(f.lieferant?" · "+f.lieferant:""),body:`
+  <div class="box"><b>Bestand</b><span>${n2?de(KKB.n2Liter(f.inhalt)||0,0)+" l Stickstoff ("+de(+f.inhalt||0,2)+" kg)":de(+f.inhalt||0,2)+" kg"} · ${f.status==="zurueck"?"zurückgegeben":f.bei?esc(tech(f.bei).name)+(f.fz?", "+esc(f.fz):""):"Lager"}</span><span class="hint">Soll-Bruttogewicht ${f.tara!=null?de(f.tara+(+f.inhalt||0),2)+" kg":"–"} · Leergewicht ${f.tara!=null?de(f.tara,2)+" kg":"–"}${f.pruef?" · Prüffrist "+esc(f.pruef):""}</span></div>
+  ${n2?"":`<div class="box"><b>Bilanz</b><span>Eingang ${de(bil.eingang,2)} kg · in Anlagen ${de(bil.anlagen,2)} kg · umgepumpt ${de(bil.umgepumpt,2)} kg · Rückgabe ${de(bil.rueckgabe,2)} kg · Korrekturen ${de(bil.differenz,2)} kg</span>${Math.abs(bil.differenz)>0.2?'<span class="hint"><b>Mehr als 0,2 kg Abweichung aus Kontrollwägungen. Bitte mit dem Monteur klären.</b></span>':""}</div>`}
+  <div><b style="font-size:14px">Verlauf</b><div class="list">${B.map(x=>`<div class="li" style="cursor:default"><span class="dot ${x.menge<0?"wa":"ok"}"></span><span><b>${esc(KKB.BUCHUNG[x.art]||x.art)} · ${(x.menge>0?"+":"")+de(+x.menge||0,2)} kg</b><small>${new Date(x.zeit).toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"})} · ${esc([x.ort,x.sb,x.ziel?"in "+x.ziel:"",x.quelle?"aus "+x.quelle:"",x.name].filter(Boolean).join(" · "))}</small></span></div>`).join("")||'<p class="hint">Noch keine Buchung.</p>'}</div></div>`,
+  foot:`<button type="button" class="btn" data-flaprint="${esc(id)}">Wiegeliste drucken / PDF</button><button type="button" class="btn sec" data-flaanh="${esc(id)}">Anhänger drucken</button><button type="button" class="btn ghost" data-close="1">Schließen</button>`}}
+function dFlaLeer(){return{title:"Leere Flaschenanhänger drucken",sub:"Bogen A4 mit 3 × 8 Etiketten à 70 × 37 mm, wetterfest (z. B. Polyester)",body:`
+  <p class="hint">Jeder Anhänger bekommt eine eigene Kennung und ist noch keiner Flasche zugeordnet. Der Monteur befestigt ihn mit einem Kabelbinder an der Flasche und scannt ihn in der App, dann nimmt er die Flasche auf.</p>
+  <label class="f">Anzahl Anhänger<input type="number" id="flaN" min="1" max="96" value="24"></label>
+  <label class="f">Erstes Etikett auf dem Bogen<input type="number" id="flaS" min="1" max="24" value="1"></label>
+  <p class="hint">Im Druckdialog „Tatsächliche Größe“ bzw. 100 % wählen, Ränder: keine.</p>`,
+  foot:`<button type="button" class="btn" data-flaleergo="1">Drucken</button><button type="button" class="btn ghost" data-close="1">Abbrechen</button>`}}
+function anhaengerDrucken(codes,start){const w=window.open("","_blank");if(!w){toast("Bitte Pop-ups für N-Flow erlauben");return}
+ const leer=Array.from({length:Math.max(0,(start||1)-1)},()=>'<div class="lab"></div>').join("");
+ w.document.write(`<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Flaschenanhänger</title><style>
+ @page{size:A4;margin:0}body{margin:0;font-family:Figtree,Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .bogen{display:grid;grid-template-columns:repeat(3,70mm);grid-auto-rows:37mm}
+ .lab{box-sizing:border-box;width:70mm;height:37mm;padding:3mm 3mm 3mm 4mm;display:flex;gap:3mm;align-items:center;overflow:hidden;break-inside:avoid}
+ .lab img{width:29mm;height:29mm}.tx{display:flex;flex-direction:column;gap:1.2mm;font-size:7.5pt;line-height:1.25;color:#1d222b}
+ .tx b{font-size:10pt;font-family:monospace}.tx .o{color:#e9660f;font-weight:800;font-size:9pt}
+ </style></head><body><div class="bogen">${leer}${codes.map(c=>`<div class="lab"><img src="/api/qr/f/${encodeURIComponent(c)}" alt=""><div class="tx"><span class="o">NOVIS Flasche</span><b>${esc(c)}</b><span>Bitte nicht entfernen.<br>Nachweis Kältemittel</span></div></div>`).join("")}</div>
+ <script>Promise.all([...document.images].map(i=>i.complete?1:new Promise(r=>{i.onload=i.onerror=r}))).then(()=>setTimeout(()=>print(),250))<\/script></body></html>`);w.document.close()}
 /* ---------- Druckmodus für die PDF-Ablage (Server, druck.ts) ---------- */
 async function drucken(art,id){
  const fertig=f=>{window.NF_DRUCK={fertig:true,fehler:f||""}};
@@ -1197,6 +1299,7 @@ async function drucken(art,id){
   else if(art==="belegliste"){if(!/^\d{4}-\d{2}$/.test(id))return fertig("Monat ungültig");html=belegListeDoc(id)}
   else if(art==="mahnung"){const m=NF.get("mahnungen",id);if(!m)return fertig("Mahnung "+id+" nicht gefunden");html=mahnDoc(m)}
   else if(art==="bestellung"){if(!NF.get("bestellungen",id))return fertig("Bestellung "+id+" nicht gefunden");html=bestDoc(id)}
+  else if(art==="flasche"){if(!NF.get("flaschen",id))return fertig("Flasche "+id+" nicht gefunden");html=flaDoc(id)}
   else if(art==="kontierung"){if(!NF.get("eingangsrechnungen",id))return fertig("Eingangsrechnung "+id+" nicht gefunden");html=kontDoc(id)}
   else if(art==="angebot"){const a=NF.get("angebote",id);if(!a)return fertig("Angebot "+id+" nicht gefunden");L.innerHTML=`<div class="a4v"><div class="a4s"><div class="a4p" id="angz"></div></div></div>`;await Promise.all([...document.images].map(im=>im.complete?0:new Promise(r=>{im.onload=im.onerror=r})));if(document.fonts&&document.fonts.ready)await document.fonts.ready;angebotSeiten($("#angz"),a);await new Promise(r=>setTimeout(r,80));if(document.fonts&&document.fonts.ready)await document.fonts.ready;angebotSeiten($("#angz"),a);await new Promise(r=>setTimeout(r,50));return fertig()}
   else return fertig("Unbekannte Druckart");
@@ -1304,6 +1407,7 @@ function vFz(){
     ${f.tankkarte?`<dt>Tankkarte</dt><dd>${esc(f.tankkarte)}</dd>`:""}</dl>
    <button type="button" class="li" data-go="fzlager:${esc(f.id)}"><span class="dot ${fe.length?"wa":"ok"}"></span><span><b>Lager im Fahrzeug</b><small>${(f.lager&&f.lager.soll||[]).length?(fe.length?fe.length+" Artikel fehlen: "+fe.slice(0,3).map(p=>art[p.nr]||p.nr).join(", ")+(fe.length>3?" …":""):"vollständig"):"noch kein Sortiment hinterlegt"}</small></span><span class="hint">›</span></button>
   </div>`}).join("")}</div>`:`<div class="panel"><h3>Noch keine Fahrzeuge</h3><p class="hint">Fahrzeug anlegen, einem Monteur zuordnen und das Lager-Sortiment hinterlegen. Der Verbrauch berechnet sich aus den Tankquittungen der Monteur-App (Liter und km-Stand).</p></div>`}
+ ${NF.liste("flaschen").length||TECHS.some(t=>t.kaelte)?flaschenBuero():""}
  </div>`}
 function dFz(id){const f=id==="neu"?{id:"neu",reifen:{}}:Object.assign({reifen:{}},NF.get("fahrzeuge",id)||{});const r=f.reifen||{};
  const I1=(k,l,typ,v)=>`<label class="f">${l}<input type="${typ||"text"}" data-fzf="${k}" value="${esc(v!=null?v:(f[k]!=null?f[k]:""))}"></label>`;
@@ -1441,7 +1545,7 @@ function mTabelle(m,a,side){const sd=m[side]||{rows:[]},T=MTB[m.typ]||MTB.heiz;
  const rows=(sd.rows||[]).filter(r=>Object.entries(r).some(([k,v])=>k!=="pkt"&&k!=="azl"&&String(v??"").trim()!==""));
  if(!rows.length)return'<p class="pgsm">Keine Messwerte erfasst.</p>';
  return`<table class="mtb"><thead><tr>${cols.map(c=>`<th>${esc(c[1])}${c[2]?" ["+esc(c[2])+"]":""}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${cols.map(c=>{if(c[0]==="qa"){const q=qaRow(m,a,r);return`<td>${q!=null?de(q,1):esc(r.qa||"")}</td>`}return`<td>${esc(r[c[0]]??"")}</td>`}).join("")}</tr>`).join("")}</tbody></table>`}
-function docData(b){const a=anl(b.nv),t=tech(b.tech),r=(S.voll[b.sb]&&S.voll[b.sb].daten)||{},m=r.mess&&r.mess.typ?r.mess:null,gas=a.en!=="Öl",o=order(b.id)||{};
+function docData(b){const a=anl(b.nv),t=tech(b.tech),r=(S.voll[b.sb]&&S.voll[b.sb].daten)||{},m=r.mess&&r.mess.typ&&!r.wp?r.mess:null,gas=a.en!=="Öl",o=order(b.id)||{};
  /* Nur Arbeitszeit. Reisezeit und Kilometer gehören der Tagestour und stehen beim
   * Unterschreiben noch nicht fest — der Kunde bestätigt, was er bestätigen kann. */
  const zt=[],dt=r.zd||b.datum;if(r.zv&&r.zb){const v=hm(r.zv),e=hm(r.zb);zt.push({art:"Arbeitszeit",datum:dt,von:r.zv,bis:r.zb,h:(e-v)/60})}
@@ -1467,7 +1571,8 @@ function a4Page1(b,mini){const d=docData(b),a=d.a,r=d.r,k=NF.get("kunden",a.knr)
 function a4Doc(b){const d=docData(b),a=d.a,r=d.r,m=d.m,sumA=d.zt.filter(z=>z.art==="Arbeitszeit").reduce((s,z)=>s+z.h,0);
  const fotos=Array.isArray(r.fotos)&&!DRUCK_OHNE_FOTOS?r.fotos:[],mb=d.gas&&!!m&&r.merkblatt!==false;
  const sch=r.schritte&&Array.isArray(r.schritte.items)&&r.schritte.items.length?r.schritte:null,fc=String(r.fehlercode||"").trim();
- PGT=3+(m?2:0)+(mb?1:0)+(sch||fc?1:0)+Math.ceil(fotos.length/9);let n=1;
+ const wpD=r.wp||null,kaeD=r.kae&&(((r.kae.bew||[]).some(x=>x.fl))||(r.kae.n2&&r.kae.n2.fl))?r.kae:null;
+ PGT=3+(m?2:0)+(mb?1:0)+(sch||fc?1:0)+(wpD?2:0)+(kaeD?1:0)+Math.ceil(fotos.length/9);let n=1;
  const img=id=>id?`<img class="sigimg" src="/api/dateien/${esc(id)}" alt="">`:"";
  const p2=`<div class="pg">${PH("SERVICEBERICHT",b.sb)}<div class="pg-b"><div class="c2 w7">
   <div>${SEC("ZEITERFASSUNG")}<table class="mtb l"><thead><tr><th>Art</th><th>Datum</th><th>von</th><th>bis</th><th>Dauer [h]</th></tr></thead><tbody>${d.zt.map(z=>`<tr><td>${z.art}</td><td>${fmt(z.datum)}</td><td>${z.von}</td><td>${z.bis}</td><td>${de(z.h,2)}</td></tr>`).join("")||'<tr><td colspan="5">–</td></tr>'}</tbody></table></div>
@@ -1484,6 +1589,7 @@ function a4Doc(b){const d=docData(b),a=d.a,r=d.r,m=d.m,sumA=d.zt.filter(z=>z.art
   ${fc?SEC("STÖRMELDUNG")+FL("Fehlercode / Anzeige",fc):""}
   ${sch?SEC("ARBEITSSCHRITTE · "+esc(sch.name||""))+`<ul class="schl">${sch.items.map(x=>`<li><span class="cb ${x.s==="ok"?"on":""}"></span><span>${esc(x.t)}${x.s==="na"?" <i>(entfällt)</i>":!x.s?" <i>(offen)</i>":""}</span></li>`).join("")}</ul>`:""}
  </div>${PF("Servicebericht",++n)}</div>`:"";
+ const pW=wpD?wpDruck(b,d,wpD,()=>++n):"",pK=kaeD?kaeDruck(b,d,wpD||{},kaeD,++n):"";
  const T=m?MTB[m.typ]||MTB.heiz:null,betr=(m&&m.betr)||{},dicht=(m&&m.dicht)||{},oel=(m&&m.oel)||{};
  const mHead=`<div class="c3s">${FL("Anlage",a.nv+" · "+a.kunde)}${FL("Messung am",fmt(r.zd||b.datum))}${FL("Techniker",d.t.name)}</div>`;
  const ubs=(side,list)=>{const u=(m[side]&&m[side].ub)||{};const x=list.filter((_,j)=>u[j]);return x.length?`<p class="pgsm">${x.map(esc).join(" · ")}</p>`:""};
@@ -1501,7 +1607,7 @@ function a4Doc(b){const d=docData(b),a=d.a,r=d.r,m=d.m,sumA=d.zt.filter(z=>z.art
   ${SEC("WICHTIGE NUMMERN")}<div class="c3">${FL("Gasnetzbetreiber / Entstörnummer","siehe Gaszähler")}${FL("NOVIS Service",S.cfg.firma.tel||S.cfg.firma.mail)}${FL("Feuerwehr / Notruf","112")}</div>
   <div class="c2">${FL("Anlage",a.nv)}${FL("Übergeben am",fmt(b.datum))}</div></div>${PF("Merkblatt Gasanlagen",++n)}</div>`:"";
  const p7=Array.from({length:Math.ceil(fotos.length/9)},(_,i)=>fotos.slice(i*9,i*9+9)).map((teil,i,alle)=>`<div class="pg">${PH("FOTOS ZU SERVICEBERICHT"+(alle.length>1?` (${i+1}/${alle.length})`:""),b.sb,1)}<div class="pg-b"><div class="fotos">${teil.map(id=>`<img src="/api/dateien/${esc(id)}" alt="">`).join("")}</div></div>${PF("Fotos",++n)}</div>`).join("");
- return a4Page1(b)+p2+p3+pS+p4+p5+p6+p7;
+ return a4Page1(b)+p2+p3+pS+pW+pK+p4+p5+p6+p7;
 }
 function openA4(sb){S.a4=sb;save();viewer()}
 async function vollLaden(sb){try{S.voll[sb]=await NF.holen("berichte",sb)}catch(e){S.voll[sb]={};toast("Bericht konnte nicht vollständig geladen werden")}}
@@ -1555,7 +1661,8 @@ function setAllg(){const F=S.cfg.firma,acc=TECHS.filter(t=>t.rolle!=="Monteur"&&
    <label class="f">Service-E-Mail<input type="text" data-cfg="firma.mail" value="${esc(F.mail)}"></label>
    <label class="f">Handelsregister (HRB)<input type="text" data-cfg="firma.hrb" value="${esc(F.hrb)}" placeholder="nach Eintragung"></label>
    <label class="f">IBAN<input type="text" data-cfg="firma.iban" value="${esc(F.iban)}"></label>
-   <label class="f">USt-IdNr.<input type="text" data-cfg="firma.ust" value="${esc(F.ust)}" placeholder="DE…"></label></div></div>`}
+   <label class="f">USt-IdNr.<input type="text" data-cfg="firma.ust" value="${esc(F.ust)}" placeholder="DE…"></label>
+   <label class="f">Unternehmenszertifikat F-Gase (§ 10 ChemKlimaschutzV)<input type="text" data-cfg="firma.zertifikat" value="${esc(F.zertifikat||"")}" placeholder="Nummer, erscheint auf der Wiegeliste"></label></div></div>`}
 /* ---------- Einstellungen: Vorlagen für den Bericht (Arbeitsschritte, Textbausteine) ---------- */
 function setVorl(){const V=S.vorl||(S.vorl=JSON.parse(JSON.stringify(NFVORLAGEN.aktuell(NF.get("einstellungen","vorlagen"))))),dis=RECHTE.planung?"":"disabled";
  const sel=(i,k,opts)=>`<select data-vl="${i}|${k}" ${dis}>${opts.map(([v,l])=>`<option value="${v}" ${String(V.checklisten[i][k]||"")===v?"selected":""}>${l}</option>`).join("")}</select>`;
@@ -1669,6 +1776,9 @@ function empForm(E){const neu=!E.id;
    ${E.rolle==="Monteur"&&!ISID()?`<label class="f">Selbstkosten je Stunde<input type="number" step="0.01" data-emp="kosten" value="${esc(E.kosten??"")}" placeholder="aus Stundensatz-Kalkulation"></label>`:""}</div>
   ${E.rolle==="Monteur"?`<div><b style="font-size:13px;color:var(--muted)">Qualifikationen</b><div class="skills">${SKILLS.map(k=>`<label class="sk"><input type="checkbox" data-empsk="${k}" ${E.skills.includes(k)?"checked":""}>${k}</label>`).join("")}</div>
    <p class="hint">Bestimmt, welche Anlagen in seinen Pool dürfen und wofür er empfohlen wird.</p></div>`:""}
+  ${E.rolle!=="Innendienst"&&ISADM()?`<div><b style="font-size:13px;color:var(--muted)">Kälte</b>
+   <label class="sk" style="align-self:flex-start"><input type="checkbox" data-empkaelte="1" ${E.kaelte?"checked":""}>Wiegesystem freischalten</label>
+   <p class="hint">Nur dann sieht er in der App die Kältemittel- und Stickstoffflaschen, kann Flaschen aufnehmen, umpumpen und im Einsatz wiegen.${E.kaelte&&!E.skills.includes("Kältemittel (F-Gase)")?' <b>Achtung: die Qualifikation „Kältemittel (F-Gase)“ ist nicht angehakt.</b> Arbeiten am Kältekreis nur mit Sachkundebescheinigung.':""}</p></div>`:""}
   ${RECHTE.einkauf?`<div><b style="font-size:13px;color:var(--muted)">Obergrenzen im Einkauf</b>
    <div class="f3"><label class="f">Bedarf selbst abholen<span class="unit"><input type="text" inputmode="decimal" data-emp="gBedarf" value="${esc(E.gBedarf??"")}" placeholder="Vorgabe"><em>€</em></span></label>
     <label class="f">Bestellung rausgeben<span class="unit"><input type="text" inputmode="decimal" data-emp="gBestellung" value="${esc(E.gBestellung??"")}" placeholder="Vorgabe"><em>€</em></span></label>
@@ -1687,7 +1797,7 @@ function drawerFeder(){if(!BD)BD=NFB.seite({behaelter:$("#layer"),panel:()=>$("#
  weg:()=>{if(S.drawer&&$("#layer .drawer")&&BD.offen())return;S.drawer=null;S.af=null;S.kf=null;S.lagerForm=null;save();$("#layer").innerHTML=""}});return BD}
 function drawer(){setTimeout(()=>translate($("#layer")),0);
  const L=$("#layer");if(!S.drawer){const b=drawerFeder();if(b.offen()&&L.querySelector(".drawer"))b.zu();else L.innerHTML="";return}
- const [k,id]=S.drawer.split(/:(.*)/);const d=k==="anlform"?dAnlForm(id):k==="kunde"?dKunde(id):k==="aufk"?dAufk(id):k==="order"?dOrder(id):k==="anl"?dAnl(id):k==="neu"?dNeu(id):k==="stat"?dStat():k==="rec"?dRec(id):k==="csv"?dCsv(id):k==="fz"?dFz(id):k==="fzlager"?dFzLager(id):k==="mahn"?dMahn(id):dBer(id);
+ const [k,id]=S.drawer.split(/:(.*)/);const d=k==="anlform"?dAnlForm(id):k==="kunde"?dKunde(id):k==="aufk"?dAufk(id):k==="order"?dOrder(id):k==="anl"?dAnl(id):k==="neu"?dNeu(id):k==="stat"?dStat():k==="rec"?dRec(id):k==="csv"?dCsv(id):k==="fz"?dFz(id):k==="fzlager"?dFzLager(id):k==="mahn"?dMahn(id):k==="fla"?dFla(id):k==="flaleer"?dFlaLeer():dBer(id);
  L.innerHTML=`<div class="scrim" data-close="1"></div><div class="drawer" role="dialog" aria-label="${esc(d.title)}"><header><div><h2>${esc(d.title)}</h2><p>${esc(d.sub)}</p></div><button type="button" class="ico" data-close="1" aria-label="Schließen" style="margin-left:auto">${I.x}</button></header><div class="body">${d.body}</div><footer>${d.foot}</footer></div>`;
  drawerFeder().auf();
 }
@@ -2729,6 +2839,9 @@ document.addEventListener("click",e=>{
  if(d.afqr&&S.af){S.af.qr=newCode();drawer();return}
  if(t.id==="afSave"){afSave();return}
  if(t.id==="kfSave"){const nr=S.kf._for,F=S.kf,tr=x=>String(x??"").trim();if(!tr(F.name1)){toast("Bitte einen Namen eintragen");return}NF.setze("kunden",nr,{name1:tr(F.name1),name2:tr(F.name2),str:tr(F.str),plz:tr(F.plz),ort:tr(F.ort),tel:tr(F.tel),mobil:tr(F.mobil),mail:tr(F.mail),benachrichtigen:F.benachrichtigen!==false});S.kf=null;aufbauen();save();render();toast(nr+" gespeichert");return}
+ if(d.flaprint){window.open("/api/druck/flasche/"+encodeURIComponent(d.flaprint),"_blank","noopener");return}
+ if(d.flaanh){anhaengerDrucken([d.flaanh],1);return}
+ if(d.flaleergo){const nn=Math.max(1,Math.min(96,+$("#flaN").value||24)),st=Math.max(1,Math.min(24,+$("#flaS").value||1));anhaengerDrucken(Array.from({length:nn},()=>KKB.neueKennung()),st);S.drawer=null;save();render();return}
  if(d.aufkgo){const x=d.aufkgo,nn=Math.max(1,Math.min(96,+$("#aufkN").value||1)),st=Math.max(1,Math.min(24,+$("#aufkS").value||1));
   const liste=x==="leer"?Array.from({length:nn},()=>({code:newCode(),nv:""})):Array.from({length:nn},()=>({code:anl(x).qr,nv:x}));aufkleberDrucken(liste,st);return}
  if(d.remail||d.retest){const re=d.remail||d.retest,an=d.retest?($("#reTest").value||"").trim():"";if(d.retest&&!an){toast("Bitte eine E-Mail-Adresse eintragen");return}
@@ -2810,6 +2923,7 @@ document.addEventListener("click",e=>{
   const body={name:E.name.trim(),email:E.mail.trim(),rolle:E.rolle,kuerzel:(E.kurz||initials(E.name)).toUpperCase(),telefon:E.tel||"",standort:E.base||"Biebergemünd",einsatzgebiet:E.region||"",
    wochenstunden:+E.std||40,qualifikationen:E.rolle==="Monteur"?E.skills:[],farbe:+E.fi||1,eintritt:E.start||null};
   if(E.id)body.aktiv=E.aktiv!==false;if(RECHTE.preise&&E.kosten!=null&&E.kosten!=="")body.selbstkosten=+E.kosten;
+  if(ISADM())body.kaelte=!!E.kaelte;
   if(RECHTE.einkauf){const z=x=>{const v=String(x??"").trim();if(!v)return null;const n=parseFloat(v.replace(",","."));return isFinite(n)&&n>=0?n:null};
    body.grenzen={bedarf:z(E.gBedarf),bestellung:z(E.gBestellung),freigabe:z(E.gFreigabe)}}
   NF.api(E.id?`/api/mitarbeiter/${E.id}`:"/api/mitarbeiter",{method:E.id?"PATCH":"POST",body}).then(teamNeu).then(()=>{S.emp=null;render();toast(E.id?E.name+" gespeichert":`${E.name} angelegt · Zugang über Microsoft mit ${E.mail}`)}).catch(e=>toast(e.message));return}
@@ -2849,13 +2963,13 @@ document.addEventListener("change",e=>{const t=e.target;
  if(t.dataset.cfg){const v=t.type==="checkbox"?t.checked:t.type==="number"?(parseFloat(t.value)||0):t.value;setCfg(t.dataset.cfg,v);save();setTimeout(render,0);return}
  if(t.dataset.pausch){const a=anl(t.dataset.pausch);a.pausch=parseFloat(t.value)||undefined;if(!a.pausch)delete a.pausch;save();setTimeout(render,0);return}
  if(t.dataset.mat){const[i,f]=t.dataset.mat.split("|");S.mat[+i][f]=f==="ek"?(parseFloat(t.value)||0):t.value;save();setTimeout(render,0);return}
- if(t.dataset.am){const[i,f]=t.dataset.am.split("|");S.am[+i][f]=f==="iv"?(parseInt(t.value)||12):t.value;save();setTimeout(render,0);return}if(t.dataset.emp&&S.emp){S.emp[t.dataset.emp]=t.type==="checkbox"?t.checked:t.value;if(t.dataset.emp==="name"&&!S.emp.kurz)S.emp.kurz=initials(t.value);save();if(t.tagName==="SELECT"||t.dataset.emp==="name")setTimeout(render,0);return}if(t.dataset.empsk&&S.emp){const k=t.dataset.empsk;S.emp.skills=t.checked?[...new Set([...S.emp.skills,k])]:S.emp.skills.filter(x=>x!==k);save();return}if(t.dataset.nf&&S.nf){S.nf[t.dataset.nf]=t.value;save();if(t.tagName==="SELECT")setTimeout(drawer,0);return}if(t.dataset.betr){const a=anl(t.dataset.betr);a.betreuer=t.value||null;save();render();toast(a.nv+(a.betreuer?" → Pool "+tech(a.betreuer).name:" ohne Monteur"));return}if(t.dataset.wsel){const s=new Set(S.wsel||[]);t.checked?s.add(t.dataset.wsel):s.delete(t.dataset.wsel);S.wsel=[...s];save();render()}});
+ if(t.dataset.am){const[i,f]=t.dataset.am.split("|");S.am[+i][f]=f==="iv"?(parseInt(t.value)||12):t.value;save();setTimeout(render,0);return}if(t.dataset.emp&&S.emp){S.emp[t.dataset.emp]=t.type==="checkbox"?t.checked:t.value;if(t.dataset.emp==="name"&&!S.emp.kurz)S.emp.kurz=initials(t.value);save();if(t.tagName==="SELECT"||t.dataset.emp==="name")setTimeout(render,0);return}if(t.dataset.empkaelte&&S.emp){S.emp.kaelte=t.checked;save();setTimeout(render,0);return}if(t.dataset.empsk&&S.emp){const k=t.dataset.empsk;S.emp.skills=t.checked?[...new Set([...S.emp.skills,k])]:S.emp.skills.filter(x=>x!==k);save();return}if(t.dataset.nf&&S.nf){S.nf[t.dataset.nf]=t.value;save();if(t.tagName==="SELECT")setTimeout(drawer,0);return}if(t.dataset.betr){const a=anl(t.dataset.betr);a.betreuer=t.value||null;save();render();toast(a.nv+(a.betreuer?" → Pool "+tech(a.betreuer).name:" ohne Monteur"));return}if(t.dataset.wsel){const s=new Set(S.wsel||[]);t.checked?s.add(t.dataset.wsel):s.delete(t.dataset.wsel);S.wsel=[...s];save();render()}});
 document.addEventListener("input",e=>{const t=e.target;if(t.dataset.af&&S.af&&t.tagName!=="SELECT"){S.af[t.dataset.af]=t.value;return}if(t.dataset.kf&&S.kf){S.kf[t.dataset.kf]=t.value;return}if(t.id==="dbq"){S.dbQ=t.value;save();const p=t.selectionStart;render();const n=$("#dbq");if(n){n.focus();try{n.setSelectionRange(p,p)}catch(x){}}return}if(t.dataset.emp&&S.emp&&t.type!=="checkbox"){S.emp[t.dataset.emp]=t.value;save()}if(t.dataset.nf&&S.nf&&t.tagName!=="SELECT"){S.nf[t.dataset.nf]=t.value;save()}});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&(S.drawer||S.sel||S.a4||S.rv)){if(S.rv)S.rv=null;else if(S.a4)S.a4=null;else{if(S.drawer&&BD){BD.weg();$("#layer").innerHTML=""}S.drawer=null;S.sel=null}save();render()}});
 (async()=>{
  $("#view").innerHTML='<div class="lade">N-Flow lädt …</div>';
  let ich=null;
- try{ich=await NF.start({sammlungen:["kunden","anlagen","auftraege","berichte","rechnungen","abwesenheiten","belege","zeiten","artikel","arbeitsmittel","einstellungen","fahrzeuge","mahnungen","angebote","bestellungen","eingangsrechnungen","lieferanten","bedarf","kostenstellen"],kurz:true,nummern:DRUCK?[]:["A","NV","K"]})}
+ try{ich=await NF.start({sammlungen:["kunden","anlagen","auftraege","berichte","rechnungen","abwesenheiten","belege","zeiten","artikel","arbeitsmittel","einstellungen","fahrzeuge","mahnungen","angebote","bestellungen","eingangsrechnungen","lieferanten","bedarf","kostenstellen","flaschen"],kurz:true,nummern:DRUCK?[]:["A","NV","K"]})}
  catch(e){if(DRUCK){window.NF_DRUCK={fertig:true,fehler:e.message};return}$("#view").innerHTML=`<div class="lade">${esc(e.message)}</div>`;return}
  if(!ich){if(DRUCK)window.NF_DRUCK={fertig:true,fehler:"Druckmodus nicht angemeldet"};return}
  if(DRUCK){RECHTE=ich.rechte||{};S.voll={};aufbauen();drucken(DRUCK,DRUCK_Q.get("id")||"");return}

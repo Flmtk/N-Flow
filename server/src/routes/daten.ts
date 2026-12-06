@@ -54,6 +54,9 @@ export const SAMMLUNGEN: Record<string, Regel> = {
   // Bedarfsmeldung: der Monteur meldet, was er braucht. Das Büro macht daraus eine Bestellung.
   bedarf: { lesen: "eigene", schreiben: "eigene", loeschen: "einkauf", eigen: true, kreis: "BM", schluessel: "nr" },
   kostenstellen: { lesen: "eigene", schreiben: "einkauf", loeschen: "admin", schluessel: "nr" },
+  // Kälte: Kältemittel- und Stickstoffflaschen mit allen Wägungen. Schreiben nur, wer das
+  // Wiegesystem freigeschaltet hat (oder das Büro mit Plantafel-Recht), siehe pruefe().
+  flaschen: { lesen: "eigene", schreiben: "eigene", loeschen: "admin", schluessel: "id" },
 };
 
 /** Einstellungen: „preise“ (Preise, Warnungen) nur mit Recht „preise“, „allgemein“ für alle lesbar. */
@@ -165,11 +168,30 @@ function pruefe(s: string, b: Benutzer, r: Rechte, alt: Daten | null, neu: Daten
       Object.assign(neu, { status: "offen", erstellt: { von: b.id, name: b.name, zeit: new Date().toISOString() }, verlauf: [] });
     }
   }
+  if (s === "flaschen" && !r.planung) {
+    if (!b.kaelte) return "Das Wiegesystem ist für dich nicht freigeschaltet. Das macht die Administration unter Mitarbeiter.";
+  }
+  if (s === "flaschen") flaschenBuchungen(alt, neu);
   if (s === "anlagen" && !r.planung && alt) {
     // Vertragsdaten und Pool-Zuordnung bestimmt das Büro
     for (const k of ["betreuer", "pausch", "vertrag", "zyk", "hinweise"]) neu[k] = alt[k];
   }
   return null;
+}
+
+/**
+ * Wägungen einer Flasche werden nur angehängt, nie geändert oder gelöscht: sie sind der Nachweis
+ * über das Kältemittel. Zwei Handys können offline gleichzeitig buchen, darum werden die Buchungen
+ * hier nach ihrer ID zusammengeführt statt überschrieben. Der Inhalt ist immer die Summe der Mengen.
+ */
+function flaschenBuchungen(alt: Daten | null, neu: Daten): void {
+  const altB = Array.isArray(alt?.buchungen) ? (alt!.buchungen as Daten[]) : [];
+  const neuB = Array.isArray(neu.buchungen) ? (neu.buchungen as Daten[]) : [];
+  const da = new Set(altB.map((x) => String(x.id)));
+  const alle = altB.concat(neuB.filter((x) => x && typeof x === "object" && x.id && !da.has(String(x.id))));
+  alle.sort((x, y) => String(x.zeit ?? "").localeCompare(String(y.zeit ?? "")));
+  neu.buchungen = alle;
+  neu.inhalt = Math.round(alle.reduce((s, x) => s + (Number(x.menge) || 0), 0) * 1000) / 1000;
 }
 
 interface Zeile {

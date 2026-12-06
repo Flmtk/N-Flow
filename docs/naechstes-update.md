@@ -1,3 +1,48 @@
+## Update vom 06.12.2026 — Wärmepumpe, Kälte und Wiegesystem
+
+Einspielen: `cd /docker/n-flow-test && sh ops/update.sh`. **Migration 010** (Spalte `kaelte` bei Mitarbeiter, läuft beim Start automatisch). App-Cache v23.
+
+**Nach dem Einspielen:**
+1. Büro neu laden, N-Flow am Handy einmal ganz schließen und neu öffnen.
+2. Administration › Mitarbeiter: bei jedem Monteur, der Kältemittel bewegen darf, **„Wiegesystem freischalten“** anhaken. Das darf nur die Administration, jede Änderung steht im Protokoll. Ohne Haken sieht der Monteur keine Flaschen und keinen Schritt „Kältemittel“, und der Server lehnt Flaschenbuchungen ab.
+3. Einstellungen › Allgemein: die **Nummer des Unternehmenszertifikats F-Gase** eintragen (erscheint auf jeder Wiegeliste).
+4. Bei Wärmepumpen in den Anlagen **Kältemittel und Füllmenge** nachtragen (Anlage bearbeiten). Ohne Kältemittel rechnet das Messblatt keine Überhitzung und Unterkühlung.
+5. Fahrzeuge › „Leere Flaschenanhänger drucken“: Bogen 3 × 8 auf wetterfeste Etiketten drucken, an die Flaschen hängen.
+
+---
+
+### 1. Wärmepumpen-Wartung in der App
+
+- Aufträge auf Wärmepumpen und Kälteanlagen bekommen eigene Schritte: **Anlage** (Hydraulik, Puffer, Hybrid, Warmwasserspeicher ja/nein mit Marke und Inhalt, Software, online ja/nein mit Zugangscode), **Messung** (Quelle, Kältekreis, Heizseite für Luft-, Sole- und Wasser-Wärmepumpen), **Elektrik** (Spannungen, Ströme, Drehfeld, Fehlerspeicher), dann wie gewohnt Befund, Material, Prüfung, Zeiten und Abschluss.
+- t₀, t_c, Überhitzung, Unterkühlung, Heißgasüberhitzung, Druckverhältnis, Spreizungen, Heizleistung und Leistungszahl rechnet N-Flow selbst, mit Ampel gegen Richtwerte. Die Sättigungstabellen kommen aus CoolProp (R290, R32, R410A, R134a, R407C, R1234ze, R744, R404A, R507A).
+- Die Anlagendaten werden beim Abschluss in die Anlage übernommen und beim nächsten Mal vorbefüllt.
+- Der Zugangscode bleibt intern und steht **nicht** im Servicebericht.
+- Im Servicebericht zwei neue Seiten „Messblatt Wärmepumpe“ statt des Brenner-Messblatts.
+
+### 2. Abschluss und Tagesabschluss
+
+- Nach „Abschluss“ beim Kunden: Bestätigung mit „Abschluss › Nächster Auftrag“ und Knopf direkt zum nächsten Einsatz. Gilt für alle Auftragsarten.
+- Der Tagesabschluss steht unten in der Liste „Heute“, ist immer zugeklappt und zeigt aufgeklappt die Aufträge des Tages.
+
+### 3. Wiegesystem Kältemittel und Stickstoff (nur mit Freischaltung)
+
+- Flaschen bekommen einen NOVIS-Anhänger mit QR-Code. Scannen öffnet die Flasche, ein unbekannter Anhänger startet „Flasche aufnehmen“ (Art, Kältemittel, Lieferant, Pfand, Leergewicht, Bruttogewicht).
+- Im Einsatz: Schritt **Kältemittel** mit Absaugen und Befüllen (Flasche scannen, vorher/nachher wiegen) und Stickstoff nach Gewicht, Liter rechnet N-Flow (1,185 kg/m³, 15 °C).
+- An der Flasche: Kontrollwägung, Umpumpen von Neuware in Anlagen- oder Recyclingflasche, Lager/Fahrzeug, Rückgabe an den Händler.
+- Jede Bewegung ist eine Buchung. Der Server führt Buchungen von mehreren Handys zusammen, löscht nie eine und rechnet den Bestand selbst.
+- Zurückgegebene Flaschen bleiben mit ganzem Verlauf gelistet. Bei der Rückgabe legt N-Flow die **Wiegeliste der Flasche** als PDF in SharePoint ab (Kältemittel › Flaschen › Jahr), Aufbewahrung mindestens 5 Jahre.
+- Pro Auftrag kommt eine Seite **„Wiegeliste Kältemittel“** in den Servicebericht (Anschrift, Datum, Flaschen, Mengen, CO₂-Äquivalent, Bilanz).
+- Büro: Fahrzeuge › Flaschenübersicht mit Verlauf, Bilanz und Abweichungswarnung (> 0,2 kg aus Kontrollwägungen), Wiegeliste als PDF, Anhänger nachdrucken.
+
+### Offen
+
+- Enthalpien und echte Leistungsbilanz des Kältekreises sind noch nicht drin (nur Kennwerte über Temperaturen und Drücke).
+- R454B und R454C haben noch keine Tabelle, dort t₀/t_c vom Manometer eintragen.
+- Stickstoff-Bezugstemperatur 15 °C mit dem Lieferanten abgleichen.
+- Noch zu besprechen: Einkauf, DATEV-Anbindung, E-Rechnung.
+
+---
+
 ## Update vom 05.12.2026 — Kalkulation
 
 Einspielen: `cd /docker/n-flow-test && sh ops/update.sh`. **Keine Migration.** App-Cache v22.

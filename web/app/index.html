@@ -194,6 +194,15 @@ table.t td.r,table.t th.r{text-align:right}
 .sum div{background:var(--surface2);border-radius:10px;padding:8px 10px}
 .sum b{display:block;font-family:var(--f-mono);font-size:18px}
 .sum span{font-size:11px;color:var(--muted)}
+.wpk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.wpk div{background:var(--surface2);border-radius:10px;padding:8px 10px;border-top:3px solid var(--line)}
+.wpk div.ok{border-top-color:var(--ok)}.wpk div.wa{border-top-color:var(--warn)}.wpk div.cr{border-top-color:var(--crit)}
+.wpk b{display:block;font-family:var(--f-mono);font-size:17px}.wpk span,.wpk small{display:block;font-size:12px;color:var(--muted)}
+@media(min-width:700px){.wpk{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.kbew{border-top:1px solid var(--line);padding-top:10px;margin-top:10px;display:grid;gap:8px}
+.tagkopf{background:none;border:0;padding:0;margin:0;width:100%;display:flex;align-items:center;gap:10px;color:inherit;font:inherit;text-align:left;cursor:pointer;min-height:44px}
+.tagkopf h4{margin:0;flex:1}.tagkopf i{font-style:normal;color:var(--accent);transition:transform .2s}
+.tagkopf:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
 /* Messung */
 .result{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border-radius:10px;background:var(--surface2)}
 .result b{font-family:var(--f-mono);font-size:22px}
@@ -456,6 +465,7 @@ td .mvor{text-align:center;margin-top:1px}
 <link rel="stylesheet" href="/css/app-ios.css">
 <script src="/js/design.js"></script>
 <script src="/js/fahrzeug.js"></script>
+<script src="/js/kaelte.js"></script>
 <script src="/js/bewegung.js"></script>
 <script src="/js/vorlagen.js"></script>
 </head>
@@ -505,7 +515,7 @@ const qOf=nv=>{const a=NF.get("anlagen",nv);return nv==="INTERN"?"INTERN":a?(a.q
 function lastDone(a){let m=a.letzte||"";NF.liste("auftraege").forEach(o=>{if(o.nv===a.nv&&o.art==="Wartung"&&o.status==="erledigt"&&o.date>m)m=o.date});NF.liste("berichte").forEach(b=>{if(b.nv===a.nv&&b.art==="Wartung"&&b.datum>m)m=b.datum});return m||iso(new Date())}
 function aufbauen(){
  const ich=NF.ich.benutzer,als=S.alsTech&&RECHTE.planung?(NF.team||[]).find(t=>t.id===S.alsTech):null;
- TECH=als?{id:als.id,nr:als.kuerzel,name:als.name}:{id:ich.id,nr:ich.kuerzel,name:ich.name};
+ TECH=als?{id:als.id,nr:als.kuerzel,name:als.name,kaelte:!!als.kaelte}:{id:ich.id,nr:ich.kuerzel,name:ich.name,kaelte:!!ich.kaelte};
  const T=iso(new Date()),ber=NF.liste("berichte");
  ANLAGEN={INTERN};
  for(const a of NF.liste("anlagen")){const k=NF.get("kunden",a.knr)||{},key=a.qr||a.nv;
@@ -609,7 +619,7 @@ function header(title,back,extra){
 }
 /* Vor/Zurück: neue Seite kommt von rechts, zurück geht sie dorthin. Reiterwechsel bleiben ohne Animation (zu häufig). */
 let RICHTUNG=null;
-function go(view,extra){const r=RICHTUNG;RICHTUNG=null;const f=()=>{Object.assign(S,{view},extra||{});save();render();main.scrollTop=0};
+function go(view,extra){if(view!=="heute")TAG_AUF=false;const r=RICHTUNG;RICHTUNG=null;const f=()=>{Object.assign(S,{view},extra||{});save();render();main.scrollTop=0};
  if(!r||!document.startViewTransition||NFB.reduziert()||view===S.view){f();return}
  document.documentElement.dataset.richtung=r;const t=document.startViewTransition(f);t.finished.finally(()=>{delete document.documentElement.dataset.richtung})}
 
@@ -639,19 +649,23 @@ function tagTeile(gesamt,anz,dez){
  if(dez){const e=Math.round(gesamt/anz*100)/100,L=Array(anz).fill(e);L[anz-1]=Math.round((gesamt-e*(anz-1))*100)/100;return L}
  const b=Math.floor(gesamt/anz),r=Math.round(gesamt)-b*anz;
  return Array.from({length:anz},(_,i)=>b+(i<r?1:0))}
+/* Tagesabschluss steht unten in der Tagesliste, immer zugeklappt. Aufgeklappt zeigt er die Einsätze des Tages. */
+let TAG_AUF=false;
 function tagCard(){const L=tagBerichte();if(!L.length)return"";
  const F=S.tag||(S.tag={km:"",fz:""}),kmG=n(F.km)||0,fzG=n(F.fz)||0;
  const roh=L.reduce((x,b)=>x+(+b.km||0),0),rohF=L.reduce((x,b)=>x+(+b.fz||0),0);
  const vor=kmG>0?tagTeile(kmG,L.length):null,vorF=fzG>0?tagTeile(fzG,L.length,true):null;
  const fertig=tagGeteilt();
- return`<div class="panel"><h4>Tag abschließen${fertig?' <span class="chip ok">aufgeteilt</span>':""}</h4>
+ const azG=L.reduce((x,b)=>x+(+b.az||0),0);
+ return`<div class="panel"><button type="button" class="tagkopf" data-tagauf="1" aria-expanded="${TAG_AUF}"><h4>Tagesabschluss${fertig?' <span class="chip ok">aufgeteilt</span>':""}</h4><span class="hint">${L.length} Einsatz${L.length>1?"e":""} · ${de(azG,2)} h</span><i aria-hidden="true" style="transform:rotate(${TAG_AUF?180:0}deg)">⌄</i></button>
+  ${TAG_AUF?`<div style="display:grid;gap:6px;margin:10px 0">${L.map(b=>{const an=ANLAGEN[qOf(b.nv)];return`<div class="check" style="justify-content:space-between"><span><b>${esc(b.sb)}</b> ${esc(an?an.kunde.name1:b.nv)}<br><small class="hint">${esc(b.art||"")}${an?" · "+esc(an.kunde.ort):""}</small></span><span style="text-align:right;white-space:nowrap"><b>${de(+b.az||0,2)} h</b>${b.tagKm?`<br><small class="hint">${b.km} km · ${de(+b.fz||0,2)} h Fahrt</small>`:""}</span></div>`}).join("")}</div>
   <p class="hint" style="margin:0 0 10px">${L.length} Einsatz${L.length>1?"e":""} heute. Die gefahrenen Kilometer und die Fahrzeit des Tages werden gleichmäßig darauf verteilt — eine Tour, nicht ${L.length>1?L.length+" Einzelfahrten":"eine Einzelfahrt"}.</p>
   <div class="grid2">
    <label class="f"><span>Kilometer heute gesamt</span><span class="unit"><input type="text" inputmode="numeric" class="num" data-tag="km" value="${esc(F.km)}" placeholder="${roh||"0"}"><em>km</em></span></label>
    <label class="f"><span>Fahrzeit heute gesamt</span><span class="unit"><input type="text" inputmode="decimal" class="num" data-tag="fz" value="${esc(F.fz)}" placeholder="${rohF?de(rohF,2):"0"}"><em>h</em></span></label></div>
   ${vor?`<div class="alert" style="margin-top:10px">${kmG} km ÷ ${L.length} = <b>${vor[0]} km</b> je Einsatz${vor[0]!==vor[L.length-1]?`, der letzte ${vor[L.length-1]} km`:""}${vorF?` · ${de(vorF[0],2)} h Fahrzeit je Einsatz`:""}</div>`:""}
   <button type="button" class="btn" id="tagTeilen" style="margin-top:10px" ${kmG>0?"":"disabled"}>${fertig?"Neu aufteilen":"Aufteilen und abschließen"}</button>
-  ${fertig?`<p class="hint" style="margin:8px 0 0">Schon aufgeteilt: ${L.map(b=>b.km+" km").join(" · ")}</p>`:""}</div>`}
+  ${fertig?`<p class="hint" style="margin:8px 0 0">Schon aufgeteilt: ${L.map(b=>b.km+" km").join(" · ")}</p>`:""}`:""}</div>`}
 function tagAbschliessen(){const L=tagBerichte(),F=S.tag||{},kmG=n(F.km),fzG=n(F.fz);
  if(!L.length)return;
  if(!(kmG>0)){toast("Bitte die gefahrenen Kilometer des Tages eintragen");return}
@@ -673,10 +687,10 @@ function vHeute(){
   ${nx?`<button type="button" class="naechst" data-job="${esc(nx.id)}"><span class="nz">${esc(nx.zeit)}</span><span class="nd"><b>${esc(na.kunde.name1)}</b><span>${esc(na.kunde.str)}, ${esc(na.kunde.ort)}</span><span>${esc(geraetTxt(na))}</span></span></button>`:""}
   ${offen.length?`<div class="sekt"><span>Tour · ${offen.length} offen</span>${erledigt?`<span>${erledigt} erledigt</span>`:""}</div>
   <div class="liste">${offen.map(j=>zeileHeute(j,st(j.id))).join("")}</div>`:`<p class="empty">Alle Einsätze für heute erledigt. Feierabend in Sicht.</p>`}
-  ${tagCard()}
   ${ekCard()}
   ${bedarfCard()}
   ${poolCard()}
+  ${tagCard()}
   ${isDesk()?"":`<button type="button" class="btn sec" data-tab="scan">${I.scan.replace('<svg','<svg width="20" height="20"')} Anlage per QR scannen</button>`}
  </div>`;
  main.querySelectorAll(".zw").forEach(zeileWisch);
@@ -768,7 +782,8 @@ async function scanStart(){scanStopp();const v=$("#scanV"),pEl=$("#scanP");if(!v
   setTimeout(schritt,250)};
  schritt()}
 function kennungAus(text){const m=String(text).match(/\/a\/([A-Za-z0-9]{6,16})/);if(m)return m[1];return/^[A-Za-z0-9]{6,16}$/.test(text)?text:null}
-function kennungOeffnen(text){const k=kennungAus(text);if(!k){toast("Kein NOVIS-Aufkleber erkannt");return}
+function kennungOeffnen(text){const fm=String(text).match(/\/f\/([A-Za-z0-9]{6,16})/)||String(text).match(/^(FL[A-Z0-9]{8})$/);if(fm){flascheOeffnen(fm[1]);return}
+ const k=kennungAus(text);if(!k){toast("Kein NOVIS-Aufkleber erkannt");return}
  if(ANLAGEN[k]){toast("Aufkleber erkannt: "+ANLAGEN[k].nv);go("anlage",{q:k,from:"scan"});return}
  S.neu=neuBlank(k);toast("Neuer Aufkleber · Anlage anlegen");go("neu")}
 async function hochladen(files,fertig){const ids=[];for(const f of[...files]){try{const b=await NF.bildVerkleinern(f);ids.push(await NF.datei(b,f.name))}catch(e){toast("Datei konnte nicht gelesen werden")}}if(ids.length)fertig(ids)}
@@ -806,13 +821,14 @@ function vAnlage(){
 }
 
 /* ---------- Einsatz-Assistent ---------- */
-const STEPS=[["auftrag","Auftrag"],["befund","Befund"],["messung","Messung"],["material","Material"],["fest","Prüfung"],["zeiten","Zeiten"],["abschluss","Abschluss"]];
+let STEPS=[["auftrag","Auftrag"],["befund","Befund"],["messung","Messung"],["material","Material"],["fest","Prüfung"],["zeiten","Zeiten"],["abschluss","Abschluss"]];
 function newReport(job){const a=ANLAGEN[job.q];return{
  job:job.id,q:job.q,step:0,einsatzart:job.art,grund:job.grund,bestell:"",ansprech:a.ansprech.split(" (")[0],
  zv:"",zb:"",fz:"",km:"",diagnose:"",arbeiten:"",fotos:[],
  mess:newMess(a),
  material:[],zustand:"",sbt:"ok",hinweis:"",nachverfolgen:false,merkblatt:false,nichtVorOrt:false,mailKunde:true,sigK:null,sigT:null,sigName:"",fehlercode:"",schritte:null}}
-function R(){return S.reports[S.cur]}
+/* Die Schritte hängen an der Anlage: Wärmepumpe und Kälte haben mehr. */
+function R(){const r=S.reports[S.cur];if(r&&ANLAGEN[r.q])STEPS=stepsFuer(r);return r}
 function auftragInfo(r,a){const fo=(S.folgen||[]).filter(f=>f.q===r.q);return`
  <div class="panel"><h4>Anlage ${a.nv}</h4><dl class="kv"><dt>Gerät</dt><dd>${esc(a.hersteller)} ${esc(a.typ)}</dd><dt>Seriennr.</dt><dd>${esc(a.sernr)}</dd><dt>Baujahr</dt><dd>${a.baujahr}</dd><dt>Leistung</dt><dd>${a.kw} kW</dd><dt>Brennstoff</dt><dd>${esc(a.gas)}</dd><dt>Vertrag</dt><dd>${esc(a.vertrag)}</dd></dl></div>
  ${a.maengel.length||fo.length?`<div class="panel"><h4>Offen an der Anlage</h4>${a.maengel.map(m=>`<div class="alert wa">${esc(m)}</div>`).join("")}${fo.map(f=>`<div class="alert wa"><b>${f.id}</b> · ${esc(f.text)}</div>`).join("")}</div>`:""}
@@ -833,7 +849,10 @@ function stepOk(i){const r=R();switch(STEPS[i][0]){
  case"auftrag":return!!r.einsatzart;
  case"zeiten":return arbH(r)>0&&n(r.fz)!=null;
  case"befund":{const c=schritteVon(r);return r.diagnose.trim().length>3&&(c?c.items.every(x=>x.s):r.arbeiten.trim().length>3)}
- case"messung":{const m=mig(r);return messWerte(m)||String(m.bem||"").trim().length>=10}
+ case"messung":{if(istKreis(ANLAGEN[r.q])){const w=wpVon(r);return wpGemessen(w)||String(w.bem||"").trim().length>=10}const m=mig(r);return messWerte(m)||String(m.bem||"").trim().length>=10}
+ case"wpanlage":return!!wpVon(r).km;
+ case"elektrik":return true;
+ case"kaelte":{const K2=r.kae||{bew:[]};return K2.bew.every(b=>b.fl&&bewMenge(b)!=null)&&(!K2.n2||!K2.n2.fl||bewMenge(K2.n2)!=null)}
  case"material":return true;
  case"fest":return!!r.zustand;
  case"abschluss":return(r.nichtVorOrt||(r.papier&&r.papScan)||(r.sigK&&r.sigName.trim()));
@@ -922,7 +941,7 @@ async function unterwegsSenden(){if(!UW||UW.sendet)return;if(!S.online){toast("O
   UW=null;zeigeHinweise(null);toast(j.kanal==="sms"?"SMS an "+j.an+" gesendet":"E-Mail an "+j.an+" gesendet");render()}
  catch(e){if(UW){UW.sendet=false;zeigeUnterwegs(UW.id)}toast(e.message)}}
 function vEinsatz(){
- const r=R(),a=ANLAGEN[r.q],k=STEPS[r.step][0];
+ const r=R(),a=ANLAGEN[r.q];if(r.step>=STEPS.length)r.step=STEPS.length-1;wpVon(r);const k=STEPS[r.step][0];
  header(a.nv+" · "+r.einsatzart,"anlage",`<button type="button" class="ico icotxt" data-go="folge" aria-label="Folgeauftrag anlegen">${isDesk()?"+ Folgeauftrag":"+ Folge"}</button>`);
  const sb=`<div class="steps" role="tablist">${STEPS.map(([id,l],i)=>`<button type="button" data-step="${i}" class="${i===r.step?"cur":stepOk(i)?"done":""}"><span class="dot">${stepOk(i)&&i!==r.step?"✓":i+1}</span>${l}</button>`).join("")}</div>`;
  main.innerHTML=sb+`<div class="pad" id="stepBody">${STEP[k](r,a)}</div>`;
@@ -962,7 +981,7 @@ const STEP={
   <div class="tb">${VOR().bausteine.arbeiten.map(t=>`<button type="button" data-add="arbeiten" data-t="${esc(t)}">+ ${esc(t)}</button>`).join("")}</div>
   <div class="panel"><h4>Fotos</h4><p class="hint">${(r.fotos||[]).length?(r.fotos||[]).length+" Foto(s) angehängt. Sie gehören zum Bericht.":"Typenschild, Befund vorher/nachher."}</p><div class="fotos" id="fotoVorschau"></div>
    <label class="btn sec" for="foto">Foto aufnehmen oder wählen</label><input id="foto" type="file" accept="image/*" multiple hidden></div>`,
- messung:(r,a)=>{const m=mig(r),T=MT[m.typ];return`
+ messung:(r,a)=>{if(istKreis(a))return wpMessung(r,a);const m=mig(r),T=MT[m.typ];return`
   <div class="mtyp"><span class="chip or">Messblatt ${T.label}</span><span class="hint">aus den Anlagendaten: ${esc(a.hersteller)} ${esc(a.typ)} · ${a.energie==="Öl"?"Öl":esc(a.gas)}</span></div>
   ${vorHinweis(r)}
   ${mTable(r,a,"ang","Messwerte Anlage angetroffen")}
@@ -1108,20 +1127,29 @@ async function finish(){
  mig(r);const qs=r.mess.ver.rows.map(x=>rowQa(r,a,x)).filter(x=>x!=null),qa=qs.length?r2(Math.max(...qs)):null;
  // Unterschriften als Dateien ablegen
  for(const k of["sigK","sigT"])if(r[k]&&String(r[k]).startsWith("data:")){try{r[k]=await NF.datei(await NF.dataUrlZuBlob(r[k]),k+".png")}catch(e){}}
+ if(r.wp){kaeBuchen(r,a,sb);wpStammSichern(r,a)}
+ const ks=r.wp?kaeSummen(r):null;
  const daten=JSON.parse(JSON.stringify(r));delete daten.step;
  NF.setze("berichte",sb,{sb,id:r.job,nv:a.nv,tech:TECH.id,art:r.einsatzart,datum:r.zd||iso(new Date()),status:"neu",az:r2(arbH(r)),fz:n(r.fz)||0,km:n(r.km)||0,
-  mat:r.material.length,materialListe:r.material.map(m=>({nr:m.nr,menge:m.menge})),qa,zustand:r.zustand,folge:folgeFor(r.job).length,plan:o?o.dauer:null,daten});
+  mat:r.material.length,materialListe:r.material.map(m=>({nr:m.nr,menge:m.menge})),qa,zustand:r.zustand,folge:folgeFor(r.job).length,plan:o?o.dauer:null,kreis:!!r.wp,kaeAb:ks?ks.ab:null,kaeEin:ks?ks.ein:null,daten});
  if(o)NF.setze("auftraege",r.job,{status:"erledigt"});
- const entry={sb,job:r.job,q:r.q,kunde:a.kunde.name1,nv:a.nv,art:r.einsatzart,zeit:new Date().toLocaleString("de-DE"),status:"queued",zustand:r.zustand,qa,folge:folgeFor(r.job).length};
- delete S.reports[r.job];S.cur=null;S.last=entry;go("berichte",{tab:"berichte"});toast(S.online?sb+" gespeichert, das Büro sieht ihn gleich":sb+" auf dem Handy gespeichert – wird bei Netz gesendet");
+ const entry={sb,job:r.job,q:r.q,kunde:a.kunde.name1,nv:a.nv,art:r.einsatzart,zeit:new Date().toLocaleString("de-DE"),status:"queued",zustand:r.zustand,qa,folge:folgeFor(r.job).length,kae:ks,az:r2(arbH(r))};
+ delete S.reports[r.job];S.cur=null;S.last=entry;go("fertig",{tab:"heute"});toast(S.online?sb+" gespeichert, das Büro sieht ihn gleich":sb+" auf dem Handy gespeichert – wird bei Netz gesendet");
 }
 function vFertig(){
- const e=S.last;header("Bericht abgeschlossen");foot.innerHTML=`<div class="foot"><button class="btn" type="button" data-tab="heute">Zur Tagesliste</button></div>`;
+ const e=S.last;if(!e||!ANLAGEN[e.q]){go("heute",{tab:"heute"});return}
+ /* Nach dem Abschluss beim Kunden: oben der Ablauf „Abschluss › Nächster Auftrag“, unten direkt der nächste Einsatz.
+  * Den Tag schließt der Monteur abends unten in der Tagesliste ab. */
+ const nx=JOBS.find(j=>!isDone(j.id)&&j.id!==e.job),na=nx&&ANLAGEN[nx.q];
+ header("Abschluss");
+ foot.innerHTML=`<div class="foot">${nx?`<button class="btn sec" type="button" data-tab="heute" style="flex:0 0 36%">Tagesliste</button><button class="btn" type="button" data-job="${esc(nx.id)}">Nächster Auftrag</button>`:`<button class="btn" type="button" data-tab="heute">Zur Tagesliste</button>`}</div>`;
  const a=ANLAGEN[e.q],y=e.sb.slice(3,7);
  const sent=e.status==="sent";
  main.innerHTML=`<div class="pad">
-  <div><div class="eyebrow">Servicebericht</div><p class="big mono">${e.sb}</p></div>
-  <dl class="kv"><dt>Kunde</dt><dd>${esc(e.kunde)}</dd><dt>Anlage</dt><dd>${e.nv} · ${esc(a.hersteller)} ${esc(a.typ)}</dd><dt>Einsatz</dt><dd>${e.art} · ${e.zeit}</dd>${e.qa!=null?`<dt>qA verlassen</dt><dd class="mono">${de(e.qa,1)} %</dd>`:""}</dl>
+  <div style="display:flex;gap:8px;align-items:center"><span class="chip ok">✓ Abschluss</span><span class="hint" aria-hidden="true">›</span><span class="chip ${nx?"or":""}">${nx?"Nächster Auftrag":"Tag abschließen"}</span></div>
+  <div class="ltitel"><h1>Auftrag abgeschlossen</h1><p>${esc(e.kunde)} · ${esc(e.sb)}</p></div>
+  ${nx?`<div class="panel"><h4>Als Nächstes · ${esc(nx.zeit)}</h4><p style="margin:0"><b>${esc(na.kunde.name1)}</b><br>${esc(na.kunde.str)}, ${esc(na.kunde.ort)} · ${esc(artKurz(nx.art))}</p></div>`:'<div class="panel"><h4>Für heute</h4><p class="hint" style="margin:0">Alle Einsätze erledigt. Den Tag schließt du abends unten in der Tagesliste ab.</p></div>'}
+  <dl class="kv"><dt>Kunde</dt><dd>${esc(e.kunde)}</dd><dt>Anlage</dt><dd>${e.nv} · ${esc(a.hersteller)} ${esc(a.typ)}</dd><dt>Einsatz</dt><dd>${e.art} · ${e.zeit}</dd>${e.az?`<dt>Arbeitszeit</dt><dd>${de(e.az,2)} h</dd>`:""}${e.qa!=null?`<dt>qA verlassen</dt><dd class="mono">${de(e.qa,1)} %</dd>`:""}${e.kae&&(e.kae.ab||e.kae.ein)?`<dt>Kältemittel</dt><dd>${de(e.kae.ab,2)} kg abgesaugt · ${de(e.kae.ein,2)} kg eingefüllt</dd>`:""}${e.folge?`<dt>Folgeaufträge</dt><dd>${e.folge}</dd>`:""}</dl>
   <div class="panel"><h4>Weg des Berichts</h4><div class="sync" id="sync">
    <div class="ok">Auf dem Handy gespeichert<small>auch ohne Netz sicher</small></div>
    <div class="${sent?"ok":"wait"}">${sent?"An N-Flow-Server übertragen":"Wartet auf Netz"}<small>${sent?"app.novis-anlagentechnik.de":"wird automatisch gesendet, sobald Empfang da ist"}</small></div>
@@ -1185,7 +1213,7 @@ function ichEinst(){const th=NFDESIGN.theme();
  <div class="row" style="gap:8px">${RECHTE.planung?'<a class="btn sec" href="/buero/" style="text-decoration:none">Zum Büro</a>':""}<button type="button" class="btn ghost" id="abmelden">Abmelden</button></div>`}
 const meinFahrzeug=()=>NF.liste("fahrzeuge").find(f=>f.fahrer===TECH.id)||null;
 function ichFahrzeug(){const fz=meinFahrzeug();
- if(!fz)return`<div class="panel"><h4>Fahrzeug</h4><p class="hint" style="margin:0">Dir ist noch kein Fahrzeug zugeordnet. Das macht das Büro unter Fahrzeuge.</p></div>`+kontaktePanel();
+ if(!fz)return`<div class="panel"><h4>Fahrzeug</h4><p class="hint" style="margin:0">Dir ist noch kein Fahrzeug zugeordnet. Das macht das Büro unter Fahrzeuge.</p></div>`+flaschenPanel()+kontaktePanel();
  const v=NFFZ.verbrauch(NF.liste("belege"),fz),F=NFFZ.faellig(fz,isoD()),l=fz.lager||{},fehl=NFFZ.fehlt(l),art=Object.fromEntries(NF.liste("artikel").map(a=>[a.nr,a.bez]));
  const zahl1=x=>x==null?"–":x.toLocaleString("de-DE",{minimumFractionDigits:1,maximumFractionDigits:1});
  return`<div class="panel"><h4>${esc(fz.kennzeichen||"")} · ${esc(fz.modell||"")}</h4>
@@ -1197,6 +1225,7 @@ function ichFahrzeug(){const fz=meinFahrzeug();
  <div class="panel"><h4>Lager im Fahrzeug ${fehl.length?`<span class="chip wa">${fehl.length} fehlt</span>`:'<span class="chip ok">vollständig</span>'}</h4>
   ${(l.soll||[]).length?`<table class="t lagert"><thead><tr><th>Artikel</th><th class="r">Bestand</th><th class="r">Soll</th><th></th></tr></thead><tbody>${(l.soll||[]).map(p=>{const b=NFFZ.bestand(l,p),f=b<=Number(p.min||0);return`<tr class="${f?"fehlt":""}"><td><b>${esc(art[p.nr]||p.nr)}</b><br><small class="mono">${esc(p.nr)}</small></td><td class="r mono">${b}</td><td class="r mono">${p.menge}</td><td class="r">${b<p.menge?`<button type="button" class="chip" data-auff="${esc(p.nr)}">Aufgefüllt</button>`:""}</td></tr>`}).join("")}</tbody></table>
    <p class="hint" style="margin:0">Material aus deinen Berichten wird automatisch abgezogen. Fällt etwas unter die Mindestmenge, bekommt der Einkauf eine Mail.</p>`:'<p class="hint" style="margin:0">Für dieses Fahrzeug ist noch kein Lager-Sortiment hinterlegt.</p>'}</div>
+ ${flaschenPanel()}
  ${kontaktePanel()}`}
 function kontaktePanel(){return ichAuto()}
 function kalAboPanel(){return`<div class="panel"><h4>Im iPhone-Kalender anzeigen</h4>
@@ -1870,9 +1899,190 @@ function render(){
  if(S.view==="anlage"&&!ANLAGEN[S.q])S.view="heute";
  if(S.view==="neu"&&!S.neu)S.view="scan";
  if(panelModus()){vAnlage();const m=main.innerHTML,f=foot.innerHTML;vHeute();dpanelZeigen(m,f)}
- else{dpanelWeg();({heute:vHeute,scan:vScan,anlage:vAnlage,einsatz:vEinsatz,fertig:vFertig,berichte:vBerichte,ich:vIch,suche:vSuche,neu:vNeu,pool:vPool,info:vInfo,intra:vInfo,fehl:vFehl,folge:vFolge,lieferung:vLieferung,rechnung:vRechnung,bedarf:vBedarf}[S.view]||vHeute)()}
+ else{dpanelWeg();({heute:vHeute,scan:vScan,anlage:vAnlage,einsatz:vEinsatz,fertig:vFertig,berichte:vBerichte,ich:vIch,suche:vSuche,neu:vNeu,pool:vPool,info:vInfo,intra:vInfo,fehl:vFehl,folge:vFolge,lieferung:vLieferung,rechnung:vRechnung,bedarf:vBedarf,flaauf:vFlaAuf,flasche:vFlasche}[S.view]||vHeute)()}
  fotoVorschau();
 }
+
+/* ---------- Wärmepumpe, Kälte und Wiegesystem ---------- */
+/* Wärmepumpen und Kälteanlagen bekommen eigene Schritte: „Anlage“ (Stammdaten, beim nächsten Besuch
+ * vorausgefüllt), Messung am Kältekreis, „Elektrik“ mit Fehlerspeicher und – nur wenn das Wiegesystem in der
+ * Administration freigeschaltet ist – „Kältemittel“ mit den Wägungen. Formeln stehen in /js/kaelte.js. */
+const KK=window.NFKAELTE;
+const istKreis=a=>!!a&&(a.energie==="Wärmepumpe"||a.energie==="Kälte");
+function stepsFuer(r){const a=ANLAGEN[r.q],k=istKreis(a),L=[["auftrag","Auftrag"]];
+ if(k)L.push(["wpanlage","Anlage"]);
+ L.push(["befund","Befund"],["messung","Messung"]);
+ if(k)L.push(["elektrik","Elektrik"]);
+ if(k&&TECH.kaelte)L.push(["kaelte","Kältemittel"]);
+ L.push(["material","Material"],["fest","Prüfung"],["zeiten","Zeiten"],["abschluss","Abschluss"]);return L}
+const WP_STAMM={steil:"",par:"",rTag:"",rAbs:"",hg:"",schema:"",schemaNr:"",weiche:"",vsSoll:"",pumpen:[],puffer:"",pufVol:"",pufTyp:"",pufSn:"",
+ hybrid:"",hybArt:"",hybTyp:"",hybSn:"",ww:"",wwMarke:"",wwVol:"",anArt:"",anDatum:"",swR:"",swA:"",swS:"",online:"",onCode:""};
+function wpVon(r){const a=ANLAGEN[r.q];if(!istKreis(a))return null;
+ if(!r.wp){const x=a._a||{};r.wp={quelle:x.wpq||"luft",km:x.km||"",stamm:Object.assign({},WP_STAMM,JSON.parse(JSON.stringify(x.wp||{}))),
+  vsIst:"",upd:"",anGeprueft:"",anZustand:"",wasser:{ph:"",lf:"",alu:""},mess:{},el:{netz:"3",dreh:""},fehler:[],fehlerGel:false,bem:""}}
+ if(!r.kae)r.kae={bew:[],n2:{fl:"",vor:"",nach:""}};return r.wp}
+const WSEG=(path,val,opts,cls)=>`<div class="seg ${cls||""}" role="group">${opts.map(([v,l])=>`<button type="button" data-wset="${path}" data-val="${esc(v)}" aria-pressed="${String(val)===String(v)}">${esc(l)}</button>`).join("")}</div>`;
+const JN=(path,val)=>WSEG(path,val,[["ja","Ja"],["nein","Nein"]],"g2");
+const WF=(path,label,val,o={})=>F("w_"+path.replace(/\W/g,"_"),label,val??"",Object.assign({bind:path},o));
+const kgTxt=x=>x==null||!isFinite(x)?"–":de(x,2)+" kg";
+const wpGemessen=w=>["nd","hd","vl","rl","qe","t0m"].some(k=>String(w.mess[k]??"").trim()!=="");
+function wpKennHtml(kn){return kn.liste.map(x=>`<div class="${x.a||""}"><span>${esc(x.l)}</span><b>${x.v==null||!isFinite(x.v)?"–":de(x.v,x.d)+(x.e?" "+x.e:"")}</b><small>${esc(x.n)}</small></div>`).join("")}
+function wpKenn(w){return KK.kennwerte(Object.assign({quelle:w.quelle,km:w.km},w.mess))}
+
+STEP.wpanlage=(r,a)=>{const w=wpVon(r),s=w.stamm,P="wp.stamm.",wp=a.energie==="Wärmepumpe";
+ const x=KK.zahl(s.vsSoll),y=KK.zahl(w.vsIst),abw=x&&y!=null?(y-x)/x*100:null;
+ const an=s.anDatum?Math.floor((Date.now()-new Date(s.anDatum+"T12:00"))/(30.44*864e5)):null;
+ const ph=KK.zahl(w.wasser.ph),lf=KK.zahl(w.wasser.lf),phMax=w.wasser.alu==="ja"?9:10;
+ return`<p class="hint" style="margin:0 0 10px">${s.steil||s.schema||s.ww||s.swR?"Vom letzten Besuch vorausgefüllt. Bitte nur prüfen und ändern, was nicht mehr stimmt.":"Erster Besuch mit N-Flow: einmal vollständig erfassen, beim nächsten Mal ist alles vorausgefüllt."}</p>
+ <div class="panel"><h4>Bauart</h4>${wp?WSEG("wp.quelle",w.quelle,[["luft","Luft-Wasser"],["sole","Sole-Wasser"],["wasser","Wasser-Wasser"]]):'<p class="hint" style="margin:0 0 8px">Kälte- oder Klimaanlage</p>'}
+  <label class="f req"><span>Kältemittel</span><select data-bind="wp.km">${["",...KK.KAELTEMITTEL].map(k=>`<option value="${esc(k)}" ${w.km===k?"selected":""}>${k?esc(k):"– bitte wählen –"}</option>`).join("")}</select></label></div>
+ ${wp?`<div class="panel"><h4>Regelung</h4><div class="grid2">${WF(P+"steil","Heizkennlinie Steilheit",s.steil,{num:1})}${WF(P+"par","Parallelverschiebung",s.par,{num:1,unit:"K"})}${WF(P+"rTag","Raumsoll Tag",s.rTag,{num:1,unit:"°C"})}${WF(P+"rAbs","Raumsoll Absenkung",s.rAbs,{num:1,unit:"°C"})}${WF(P+"hg","Heizgrenze",s.hg,{num:1,unit:"°C"})}</div></div>
+ <div class="panel"><h4>Hydraulik</h4><label class="f"><span>Hydraulikschema</span>${WSEG(P+"schema",s.schema,[["direkt","Direkt, ohne Puffer"],["reihen","Reihenpuffer"],["trenn","Trennpuffer"],["weiche","Mit Weiche"]],"g2")}</label>
+  ${WF(P+"schemaNr","Schema-Nr. laut Hersteller",s.schemaNr)}
+  <label class="f"><span>Hydraulische Weiche</span>${JN(P+"weiche",s.weiche)}</label>
+  <div class="grid2">${WF(P+"vsSoll","Volumenstrom Soll",s.vsSoll,{num:1,unit:"l/h"})}${WF("wp.vsIst","Volumenstrom Ist",w.vsIst,{num:1,unit:"l/h"})}</div>
+  ${abw!=null?`<div class="alert ${Math.abs(abw)<=10?"ok":"wa"}">Abweichung Ist zu Soll: ${abw>0?"+":""}${de(abw,1)} %</div>`:""}</div>
+ <div class="panel"><h4>Pumpen</h4>${(s.pumpen||[]).map((p,i)=>`<div class="kbew"><div class="grid3">${WF(P+"pumpen."+i+".pos","Einbauort",p.pos)}${WF(P+"pumpen."+i+".typ","Hersteller, Typ",p.typ)}${WF(P+"pumpen."+i+".einst","Einstellung",p.einst)}</div><button type="button" class="chip" data-wpdel="${i}">Pumpe entfernen</button></div>`).join("")||'<p class="hint">Noch keine Pumpe erfasst.</p>'}
+  <button type="button" class="btn sec" data-wpadd="1" style="margin-top:8px">+ Pumpe</button></div>
+ <div class="panel"><h4>Pufferspeicher</h4>${JN(P+"puffer",s.puffer)}${s.puffer==="ja"?`<div class="grid3">${WF(P+"pufVol","Inhalt",s.pufVol,{num:1,unit:"l"})}${WF(P+"pufTyp","Hersteller, Typ",s.pufTyp)}${WF(P+"pufSn","Seriennummer",s.pufSn)}</div>`:""}</div>
+ <div class="panel"><h4>Hybridanlage</h4>${JN(P+"hybrid",s.hybrid)}${s.hybrid==="ja"?`<div class="grid3">${WF(P+"hybArt","Zweiter Erzeuger",s.hybArt,{ph:"z. B. Gas-Brennwert"})}${WF(P+"hybTyp","Hersteller, Typ",s.hybTyp)}${WF(P+"hybSn","Seriennummer",s.hybSn)}</div>`:""}</div>
+ <div class="panel"><h4>Warmwasserspeicher</h4>${JN(P+"ww",s.ww)}${s.ww==="ja"?`<div class="grid2">${WF(P+"wwMarke","Marke",s.wwMarke)}${WF(P+"wwVol","Inhalt",s.wwVol,{num:1,unit:"l"})}</div>
+  <label class="f"><span>Opferanode</span>${WSEG(P+"anArt",s.anArt,[["mg","Magnesium"],["fremd","Fremdstrom"]],"g2")}</label>
+  ${s.anArt==="fremd"?'<p class="hint">Fremdstromanode: nur die Funktionsanzeige prüfen.</p>':`<p class="hint">${an==null?"Noch nie geprüft.":"Zuletzt geprüft vor "+an+" Monaten"+(an>12?", Prüfung fällig.":".")}</p>
+  <label class="f"><span>Heute geprüft</span>${JN("wp.anGeprueft",w.anGeprueft)}</label>${w.anGeprueft==="ja"?WF("wp.anZustand","Zustand",w.anZustand,{ph:"z. B. etwa 50 % abgetragen, kein Tausch"}):""}`}`:""}</div>
+ <div class="panel"><h4>Heizungswasser</h4><div class="grid2">${WF("wp.wasser.ph","pH-Wert",w.wasser.ph,{num:1})}${WF("wp.wasser.lf","Leitfähigkeit",w.wasser.lf,{num:1,unit:"µS/cm"})}</div>
+  <label class="f"><span>Aluminium im System</span>${JN("wp.wasser.alu",w.wasser.alu)}</label>
+  ${ph!=null||lf!=null?`<div class="alert ${(ph==null||(ph>=8.2&&ph<=phMax))&&(lf==null||lf<=100)?"ok":"wa"}">${ph!=null?(ph>=8.2&&ph<=phMax?"pH in Ordnung":"pH außerhalb 8,2 bis "+de(phMax,1)):""}${ph!=null&&lf!=null?" · ":""}${lf!=null?(lf<=100?"salzarm":"salzhaltig, Herstellervorgabe prüfen"):""}</div>`:""}
+  <p class="hint">Richtwerte nach VDI 2035 für salzarme Fahrweise, Herstellerangaben gehen vor.</p></div>`:""}
+ <div class="panel"><h4>Software</h4><div class="grid3">${WF(P+"swR","Regler",s.swR)}${WF(P+"swA",wp?"Außeneinheit":"Inneneinheit",s.swA)}${WF(P+"swS","Sonstiges",s.swS)}</div>
+  <label class="f"><span>Update bei dieser Wartung</span>${JN("wp.upd",w.upd)}</label>
+  <label class="f"><span>Anlage online</span>${JN(P+"online",s.online)}</label>
+  ${s.online==="ja"?WF(P+"onCode","Seriennummer oder Code für den Online-Zugang",s.onCode)+'<p class="hint">Bleibt intern. Der Code erscheint nicht im Bericht für den Kunden.</p>':""}</div>`};
+
+function wpMessung(r,a){const w=wpVon(r),M="wp.mess.",m=w.mess,q=w.quelle,ka=a.energie==="Kälte";
+ const quelle=ka?[["qe","Luft Eintritt Verdampfer","°C"],["qa","Luft Austritt Verdampfer","°C"]]:{luft:[["qe","Luft Eintritt","°C"],["qa","Luft Austritt","°C"]],
+  sole:[["qe","Sole Eintritt","°C"],["qa","Sole Austritt","°C"],["qv","Volumenstrom Sole","l/h"],["qp","Druck Solekreis","bar"],["qf","Frostschutz bis","°C"]],
+  wasser:[["qe","Brunnenwasser Eintritt","°C"],["qa","Brunnenwasser Austritt","°C"],["qv","Volumenstrom Brunnen","l/h"],["qp","Druck Zwischenkreis","bar"]]}[q]||[];
+ const FL=L=>`<div class="grid2">${L.map(([k,l,u])=>WF(M+k,l,m[k],{num:1,unit:u})).join("")}</div>`;
+ return`<div class="mtyp"><span class="chip or">Messblatt ${ka?"Kälteanlage":"Wärmepumpe"}</span><span class="hint">${esc(a.hersteller)} ${esc(a.typ)} · ${w.km?esc(w.km):"Kältemittel fehlt (Schritt Anlage)"}</span></div>
+ <div class="panel"><h4>${ka?"Verdampferseite":"Quelle · Verdampfer"}</h4>${FL(quelle)}</div>
+ <div class="panel"><h4>Kältekreis <span class="hint" style="font-weight:500">Drücke als Überdruck</span></h4>${FL([["nd","Niederdruck","bar"],["sg","Sauggastemperatur","°C"],["hd","Hochdruck","bar"],["hg","Heißgastemperatur","°C"],["fl","Flüssigkeit vor ExV","°C"],["exv","ExV Stellung","%"],["hz","Verdichter","Hz"],["pel","El. Leistungsaufnahme","kW"]])}
+  ${KK.TAB[w.km]?"":`<p class="hint">Für ${w.km?esc(w.km):"dieses Kältemittel"} hat N-Flow keine Drucktabelle. Bitte t₀ und t_c vom digitalen Manometer eintragen.</p>${FL([["t0m","Verdampfung t₀ (Manometer)","°C"],["tcm","Kondensation t_c (Manometer)","°C"]])}`}</div>
+ <div class="panel"><h4>${ka?"Verflüssigerseite":"Heizung · Verflüssiger"}</h4>${FL(ka?[["rl","Luft Eintritt Verflüssiger","°C"],["vl","Luft Austritt Verflüssiger","°C"]]:[["rl","Eintritt (Rücklauf)","°C"],["vl","Austritt (Vorlauf)","°C"],["hv","Volumenstrom","l/h"],["hp","Anlagendruck","bar"]])}</div>
+ <div class="panel"><h4>Berechnet</h4><div class="wpk" id="wpKenn">${wpKennHtml(wpKenn(w))}</div><p class="hint" style="margin:8px 0 0">Richtwerte allgemein, die Angaben des Herstellers gehen vor.</p></div>
+ <label class="f ${wpGemessen(w)?"":"req"}"><span>${wpGemessen(w)?"Bemerkungen zur Messung":"Begründung, warum nicht gemessen wurde"}</span><textarea data-bind="wp.bem" style="min-height:70px">${esc(w.bem||"")}</textarea></label>`}
+
+STEP.elektrik=(r)=>{const w=wpVon(r),e=w.el,E="wp.el.",drei=e.netz!=="1",sl=KK.scheinleistung(e);
+ return`<div class="panel"><h4>Elektrik Verdichter</h4>${WSEG(E+"netz",e.netz,[["1","1~ 230 V"],["3","3~ 400 V"]],"g2")}
+  <div class="grid3" style="margin-top:10px">${(drei?[["u12","Spannung L1–L2","V"],["u23","Spannung L2–L3","V"],["u31","Spannung L3–L1","V"],["i1","Strom L1","A"],["i2","Strom L2","A"],["i3","Strom L3","A"]]:[["un","Spannung L–N","V"],["i1p","Strom Verdichter","A"]]).map(([k,l,u])=>WF(E+k,l,e[k],{num:1,unit:u})).join("")}</div>
+  ${drei?`<label class="f"><span>Drehfeld</span>${WSEG(E+"dreh",e.dreh,[["rechts","Rechtsdrehfeld"],["links","Linksdrehfeld"]],"g2")}</label>${e.dreh==="links"?'<div class="alert">Linksdrehfeld: Verdichter nicht betreiben, Anschluss prüfen.</div>':""}`:""}
+  <p class="hint" id="wpSl">${sl!=null?"Scheinleistung "+de(sl,2)+" kVA":"Bei Inverter-Geräten den Strom vom Display oder mit der Stromzange."}</p></div>
+ <div class="panel"><h4>Fehlerspeicher</h4>
+  ${w.fehler.map((f,i)=>`<div class="kbew"><div class="grid2">${WF("wp.fehler."+i+".code","Code",f.code)}${WF("wp.fehler."+i+".anz","Anzahl",f.anz,{num:1})}</div>${WF("wp.fehler."+i+".text","Meldung",f.text)}${WF("wp.fehler."+i+".datum","Zuletzt aufgetreten",f.datum,{ph:"TT.MM.JJJJ hh:mm"})}<button type="button" class="chip" data-wfdel="${i}">Eintrag entfernen</button></div>`).join("")||'<p class="hint">Kein Eintrag. Ist der Speicher leer, einfach so lassen.</p>'}
+  <button type="button" class="btn sec" data-wfadd="1" style="margin-top:8px">+ Eintrag</button>
+  <label class="check" style="margin-top:10px"><input type="checkbox" data-wflag="fehlerGel" ${w.fehlerGel?"checked":""}>Fehlerspeicher nach dem Auslesen gelöscht</label>
+  <p class="hint">Ein Foto vom Display hängst du im Schritt Befund unter Fotos an.</p></div>`};
+
+/* Kältemittel: der Monteur wiegt die Flasche vor und nach dem Umfüllen. Gebucht wird erst beim Abschluss. */
+function meineFlaschen(){return NF.liste("flaschen").filter(f=>f&&f.status!=="zurueck"&&f.bei===TECH.id)}
+const flName=f=>f?(f.art==="n2"?`${f.id} · Stickstoff`:`${f.id} · ${f.km||""} · ${KK.ARTEN[f.art]||""}`):"";
+const flInhalt=f=>f.art==="n2"?de(KK.n2Liter(f.inhalt)||0,0)+" l":kgTxt(f.inhalt);
+function bewMenge(b){const v=KK.zahl(b&&b.vor),n=KK.zahl(b&&b.nach);return v!=null&&n!=null?Math.round(Math.abs(n-v)*1000)/1000:null}
+function kaeSummen(r){const B=(r.kae&&r.kae.bew)||[],s=art=>B.filter(b=>b.art===art).reduce((x,b)=>x+(bewMenge(b)||0),0);return{ab:s("ab"),ein:s("ein")}}
+STEP.kaelte=(r,a)=>{const w=wpVon(r),K2=r.kae,F2=meineFlaschen(),soll=KK.zahl(a._a&&a._a.kmkg),{ab,ein}=kaeSummen(r);
+ const opt=(sel,filter)=>`<option value="">– Flasche wählen –</option>${F2.filter(filter).map(f=>`<option value="${esc(f.id)}" ${sel===f.id?"selected":""}>${esc(flName(f))} · ${flInhalt(f)}</option>`).join("")}`;
+ const n2=K2.n2||(K2.n2={fl:"",vor:"",nach:""}),n2kg=bewMenge(n2),co2=KK.co2e(w.km,soll);
+ return`<div class="panel"><h4>Anlage</h4><dl class="kv"><dt>Kältemittel</dt><dd>${esc(w.km||"– fehlt, bitte im Schritt Anlage wählen –")}</dd><dt>Füllmenge laut Akte</dt><dd>${soll!=null?kgTxt(soll)+(co2!=null?" · "+de(co2,co2<0.1?3:2)+" t CO₂-Äq.":""):"– nicht hinterlegt –"}</dd></dl></div>
+ ${F2.length?"":`<div class="alert wa">Auf deinem Fahrzeug ist noch keine Flasche gebucht. Flaschen nimmst du unter Ich › Fahrzeug auf.</div>`}
+ <div class="panel"><h4>Stickstoff</h4><label class="f"><span>Flasche</span><select data-bind="kae.n2.fl">${opt(n2.fl,f=>f.art==="n2")}</select></label>
+  <div class="grid2">${WF("kae.n2.vor","Gewicht vorher",n2.vor,{num:1,unit:"kg"})}${WF("kae.n2.nach","Gewicht nachher",n2.nach,{num:1,unit:"kg"})}</div>
+  <p class="hint" id="kbmn2">${n2kg!=null?de(n2kg,2)+" kg ≈ "+de(KK.n2Liter(n2kg),0)+" l Stickstoff":"Flasche vor und nach der Druckprobe wiegen. Die Liter rechnet N-Flow."}</p></div>
+ <div class="panel"><h4>Kältemittel gewogen</h4>
+  ${K2.bew.map((b,i)=>{const f=b.fl&&NF.get("flaschen",b.fl),m=bewMenge(b),fremd=f&&w.km&&f.km&&f.km!==w.km;return`<div class="kbew">
+   <div class="row" style="justify-content:space-between"><b>${b.art==="ab"?"Abgesaugt in":"Eingefüllt aus"}</b><button type="button" class="chip" data-kdel="${i}">Entfernen</button></div>
+   <label class="f"><span>Flasche</span><select data-bind="kae.bew.${i}.fl">${opt(b.fl,x=>x.art!=="n2"&&(b.art!=="ab"||x.art!=="neu"))}</select></label>
+   <div class="grid2">${WF("kae.bew."+i+".vor","Brutto vorher",b.vor,{num:1,unit:"kg"})}${WF("kae.bew."+i+".nach","Brutto nachher",b.nach,{num:1,unit:"kg"})}</div>
+   <p class="hint" id="kbm${i}">${m!=null?"Menge "+kgTxt(m):"Flasche vor und nach dem Umfüllen auf die Waage stellen."}</p>
+   ${fremd?`<div class="alert">Die Flasche enthält ${esc(f.km)}, die Anlage ${esc(w.km)}.</div>`:""}
+   ${b.art==="ein"&&f&&m!=null&&m>(f.inhalt||0)+0.05?`<div class="alert wa">Mehr als laut Buchung in der Flasche ist (${kgTxt(f.inhalt)}). Bitte die Flasche kontrollwiegen.</div>`:""}</div>`}).join("")||'<p class="hint">Noch keine Wägung. Wird am Kältekreis nichts entnommen oder eingefüllt, bleibt dieser Teil leer.</p>'}
+  <div class="grid2" style="margin-top:10px"><button type="button" class="btn sec" data-kadd="ab">+ Abgesaugt</button><button type="button" class="btn sec" data-kadd="ein">+ Eingefüllt</button></div></div>
+ <div class="panel"><h4>Bilanz</h4><div class="sum"><div><b>${kgTxt(ab)}</b><span>abgesaugt</span></div><div><b>${kgTxt(ein)}</b><span>eingefüllt</span></div><div><b>${soll!=null&&ab>0?kgTxt(soll-ab):"–"}</b><span>Differenz zur Akte</span></div></div>
+  ${soll!=null&&ab>0&&(soll-ab)/soll>0.1?'<div class="alert wa" style="margin-top:8px">Mehr als 10 % weniger abgesaugt, als laut Akte eingefüllt ist. Bitte Lecksuche und Befund dokumentieren.</div>':""}
+  <p class="hint" style="margin:8px 0 0">Beim Abschluss bucht N-Flow die Mengen auf die Flaschen und hängt die Wiegeliste an den Bericht.</p></div>`};
+
+/* Beim Abschluss: Wägungen auf die Flaschen buchen. Buchungen werden nur angehängt (Nachweis). */
+function flBuche(id,b){const f=NF.get("flaschen",id);if(!f)return null;const B=(f.buchungen||[]).concat([Object.assign({id:neueId(),zeit:new Date().toISOString(),tech:TECH.id,name:TECH.name},b)]);
+ NF.setze("flaschen",id,{buchungen:B,inhalt:Math.round(B.reduce((s,x)=>s+(+x.menge||0),0)*1000)/1000});return B}
+function kaeBuchen(r,a,sb){const K2=r.kae;if(!K2||!TECH.kaelte)return;
+ const ort=[a.kunde.name1,a.kunde.str,(a.kunde.plz+" "+a.kunde.ort).trim()].filter(Boolean).join(", "),basis={sb,nv:a.nv,auftrag:r.job,ort};
+ for(const b of K2.bew){const m=bewMenge(b);if(!b.fl||m==null||!m)continue;flBuche(b.fl,Object.assign({art:b.art==="ab"?"absaugung":"befuellung",menge:b.art==="ab"?m:-m,vor:KK.zahl(b.vor),nach:KK.zahl(b.nach)},basis))}
+ const n2=K2.n2,m2=n2&&bewMenge(n2);if(n2&&n2.fl&&m2)flBuche(n2.fl,Object.assign({art:"n2",menge:-m2,vor:KK.zahl(n2.vor),nach:KK.zahl(n2.nach),liter:Math.round(KK.n2Liter(m2))},basis))}
+/* Stammdaten der Wärmepumpe an die Anlage zurückschreiben, damit sie beim nächsten Mal vorausgefüllt sind */
+function wpStammSichern(r,a){const w=r.wp;if(!w)return;const s=JSON.parse(JSON.stringify(w.stamm));if(w.anGeprueft==="ja")s.anDatum=r.zd||iso(new Date());
+ const t={wp:s};if(w.km)t.km=w.km;if(a.energie==="Wärmepumpe")t.wpq=w.quelle;NF.setze("anlagen",a.nv,t)}
+
+/* ---------- Flaschen: aufnehmen, ansehen, wiegen, umpumpen, zurückgeben ---------- */
+function flaschenPanel(){if(!TECH.kaelte)return"";const L=meineFlaschen().sort((x,y)=>String(x.art+x.id).localeCompare(String(y.art+y.id)));
+ return`<div class="panel"><h4>Flaschen auf dem Fahrzeug</h4>
+  ${L.length?L.map(f=>`<button type="button" class="doc" data-fl="${esc(f.id)}"><span class="dt"><b>${esc(f.id)} · ${esc(f.art==="n2"?"Stickstoff":f.km||"")}</b><span>${esc(KK.ARTEN[f.art]||"")}${f.pfand?" · Pfand":""}${f.status==="rueckgabe"?" · zur Rückgabe":""}</span></span><span class="dg mono">${flInhalt(f)}</span></button>`).join(""):'<p class="hint">Noch keine Flasche gebucht.</p>'}
+  <div class="grid2" style="margin-top:10px"><button type="button" class="btn sec" data-flneu="1">Flasche aufnehmen</button><button type="button" class="btn sec" data-tab="scan">Anhänger scannen</button></div>
+  <p class="hint" style="margin:8px 0 0">Jede Flasche trägt einen NOVIS-QR-Anhänger. Scannen öffnet sie, ein noch unbekannter Anhänger startet die Aufnahme.</p></div>`}
+function flaNeu(kennung){return{id:kennung||KK.neueKennung(),art:"neu",km:"R32",nenn:"",tara:"",brutto:"",hnr:"",pruef:"",lieferant:"",ls:"",pfand:true}}
+function flaInhHtml(N){const b=KK.zahl(N.brutto),t=KK.zahl(N.tara),i=b!=null&&t!=null?b-t:null;
+ return`<div><b>${kgTxt(i)}</b><span>Inhalt</span></div>${N.art==="n2"?`<div><b>${i!=null?de(KK.n2Liter(i),0)+" l":"–"}</b><span>Stickstoff</span></div>`:`<div><b>${i!=null&&KK.co2e(N.km,i)!=null?de(KK.co2e(N.km,i),KK.co2e(N.km,i)<0.1?3:2)+" t":"–"}</b><span>CO₂-Äquivalent</span></div>`}`}
+function vFlaAuf(){const N=S.fla;if(!N||!TECH.kaelte){go("ich");return}header("Flasche aufnehmen","ich");const n2=N.art==="n2";
+ const FA=(k,l,o={})=>`<label class="f ${o.req?"req":""}"><span>${l}</span>${o.unit?'<span class="unit">':""}<input type="text" ${o.num?'inputmode="decimal" class="num"':""} data-fla="${k}" value="${esc(N[k]??"")}" ${o.ph?`placeholder="${o.ph}"`:""}>${o.unit?`<em>${o.unit}</em></span>`:""}</label>`;
+ main.innerHTML=`<div class="pad">
+  <div class="panel"><h4>Anhänger ${esc(N.id)}</h4><p class="hint" style="margin:0">${N._gescannt?"Vom Anhänger gescannt.":"Neue Kennung. Den passenden Anhänger druckt das Büro unter Fahrzeuge › Flaschen, oder du scannst einen vorgedruckten."}</p></div>
+  <div class="panel"><h4>Was ist es für eine Flasche?</h4><div class="seg g2" role="group">${Object.entries(KK.ARTEN).map(([k,l])=>`<button type="button" data-flaset="${k}" aria-pressed="${N.art===k}">${l}</button>`).join("")}</div>
+   ${n2?"":`<label class="f req"><span>Inhalt</span><select data-fla="km">${KK.KAELTEMITTEL.map(k=>`<option value="${esc(k)}" ${N.km===k?"selected":""}>${esc(k)}</option>`).join("")}</select></label>`}
+   <div class="grid2">${FA("nenn","Nenninhalt",{num:1,unit:n2?"l":"kg"})}${FA("hnr","Hersteller-Nr. der Flasche")}${FA("pruef","Prüffrist",{ph:"MM/JJJJ"})}${FA("lieferant","Lieferant")}${FA("ls","Lieferschein")}</div>
+   <label class="check" style="margin-top:8px"><input type="checkbox" data-flachk="pfand" ${N.pfand?"checked":""}>Pfandflasche (gehört dem Lieferanten)</label></div>
+  <div class="panel"><h4>Auf die Waage stellen</h4><div class="grid2">${FA("tara","Leergewicht laut Flasche",{num:1,unit:"kg",req:1})}${FA("brutto","Gewicht auf der Waage",{num:1,unit:"kg",req:1})}</div>
+   <div class="sum" id="flaInh" style="margin-top:8px">${flaInhHtml(N)}</div></div></div>`;
+ foot.innerHTML=`<div class="foot"><button type="button" class="btn" id="flaSave">Flasche anlegen</button></div>`}
+function flaSave(){const N=S.fla,tara=KK.zahl(N.tara),br=KK.zahl(N.brutto);
+ if(tara==null||br==null||br<tara){toast("Bitte Leergewicht und Gewicht von der Waage eintragen");return}
+ if(NF.get("flaschen",N.id)){toast("Diese Flasche gibt es schon");go("flasche",{fl:N.id,flAkt:null});return}
+ const fz=meinFahrzeug(),inh=Math.round((br-tara)*1000)/1000,z=new Date().toISOString(),t=x=>String(x||"").trim();
+ NF.setze("flaschen",N.id,{id:N.id,art:N.art,km:N.art==="n2"?"N2":N.km,nenn:KK.zahl(N.nenn),tara,hnr:t(N.hnr),pruef:t(N.pruef),lieferant:t(N.lieferant),ls:t(N.ls),pfand:!!N.pfand,
+  bei:TECH.id,fz:fz?(fz.kennzeichen||fz.id):"",status:"aktiv",angelegt:{von:TECH.id,name:TECH.name,zeit:z},inhalt:inh,
+  buchungen:[{id:neueId(),zeit:z,art:"eingang",menge:inh,vor:null,nach:br,ls:t(N.ls),ort:t(N.lieferant)||"Aufnahme",tech:TECH.id,name:TECH.name}]});
+ S.fla=null;toast(N.id+" angelegt");go("flasche",{fl:N.id,flAkt:null})}
+function vFlasche(){const f=NF.get("flaschen",S.fl);if(!f||!TECH.kaelte){go("ich");return}header(f.id,"ich");foot.innerHTML="";
+ const n2=f.art==="n2",B=(f.buchungen||[]).slice().reverse(),A=S.flAkt&&S.flAkt.fl===f.id?S.flAkt:null,soll=f.tara!=null?f.tara+(f.inhalt||0):null;
+ const andere=n2?[]:meineFlaschen().filter(x=>x.id!==f.id&&(x.art==="anl"||x.art==="rec")&&x.km===f.km);
+ main.innerHTML=`<div class="pad">
+  <div class="ltitel"><h1>${flInhalt(f)}</h1><p>${esc(n2?"Stickstoff":f.km)} · ${esc(KK.ARTEN[f.art]||"")}${f.pfand?" · Pfandflasche":""}${f.status==="rueckgabe"?" · zur Rückgabe gemeldet":f.status==="zurueck"?" · zurückgegeben":""}</p></div>
+  <div class="panel"><dl class="kv"><dt>Bestand</dt><dd>${f.status==="zurueck"?"beim Lieferanten":f.bei?esc(f.fz||"Fahrzeug"):"Lager"}</dd><dt>Soll-Bruttogewicht</dt><dd>${kgTxt(soll)}</dd><dt>Leergewicht</dt><dd>${kgTxt(f.tara)}</dd><dt>Lieferant</dt><dd>${esc(f.lieferant||"–")}${f.ls?" · LS "+esc(f.ls):""}</dd><dt>Hersteller-Nr.</dt><dd>${esc(f.hnr||"–")}</dd><dt>Prüffrist</dt><dd>${esc(f.pruef||"–")}</dd></dl></div>
+  ${f.status==="zurueck"?"":A?flAktForm(f,A,andere):`<div class="grid2"><button type="button" class="btn sec" data-flstart="kontrolle">Kontrollwägung</button>${n2?"":`<button type="button" class="btn sec" data-flstart="umpumpen" ${andere.length?"":"disabled"}>Umpumpen</button>`}
+   <button type="button" class="btn sec" data-flort="${f.bei===TECH.id?"lager":"fz"}">${f.bei===TECH.id?"Ins Lager buchen":"Auf mein Fahrzeug"}</button><button type="button" class="btn sec" data-flstart="rueckgabe">${f.status==="rueckgabe"?"Rückgabe abschließen":"Zur Rückgabe"}</button></div>`}
+  <div class="panel"><h4>Verlauf</h4>${B.length?`<div class="hist">${B.map(b=>`<div><time>${new Date(b.zeit).toLocaleDateString("de-DE")}</time><span><b>${esc(KK.BUCHUNG[b.art]||b.art)} · ${(b.menge>0?"+":"")+de(b.menge,2)} kg</b><br>${esc([b.ort,b.sb,b.ziel?"in "+b.ziel:"",b.quelle?"aus "+b.quelle:"",b.name].filter(Boolean).join(" · "))}</span></div>`).join("")}</div>`:'<p class="hint" style="margin:0">Noch keine Buchung.</p>'}</div>
+ </div>`}
+function flAktForm(f,A,andere){
+ const AF=(k,l,o={})=>`<label class="f"><span>${l}</span>${o.unit?'<span class="unit">':""}<input type="text" ${o.num?'inputmode="decimal" class="num"':""} data-flakt="${k}" value="${esc(A[k]??"")}">${o.unit?`<em>${o.unit}</em></span>`:""}</label>`;
+ const fuss=l=>`<div class="grid2" style="margin-top:10px"><button type="button" class="btn" id="flAktOk">${l}</button><button type="button" class="btn ghost" data-flx="1">Abbrechen</button></div>`;
+ if(A.art==="kontrolle")return`<div class="panel"><h4>Kontrollwägung</h4>${AF("brutto","Gewicht auf der Waage",{num:1,unit:"kg"})}<p class="hint">Soll laut Buchungen: ${kgTxt(f.tara+(f.inhalt||0))}. Eine Abweichung wird als Korrektur gebucht.</p>${fuss("Wägung buchen")}</div>`;
+ if(A.art==="umpumpen")return`<div class="panel"><h4>Umpumpen</h4><label class="f"><span>In Flasche</span><select data-flakt="ziel"><option value="">– wählen –</option>${andere.map(x=>`<option value="${esc(x.id)}" ${A.ziel===x.id?"selected":""}>${esc(flName(x))} · ${kgTxt(x.inhalt)}</option>`).join("")}</select></label>
+  <div class="grid2">${AF("vor","Diese Flasche vorher",{num:1,unit:"kg"})}${AF("nach","Diese Flasche nachher",{num:1,unit:"kg"})}</div><p class="hint">Die Menge wird hier abgebucht und der Zielflasche mit Herkunft gutgeschrieben. Ziel sind nur Anlagen- und Recyclingflaschen, nie Neuware.</p>${fuss("Umpumpen buchen")}</div>`;
+ return f.status==="rueckgabe"?`<div class="panel"><h4>Rückgabe abschließen</h4>${AF("brutto","Gewicht bei Rückgabe",{num:1,unit:"kg"})}${AF("beleg","Rücknahmebeleg oder Lieferschein")}<p class="hint">Der Restinhalt wird ausgebucht. Die Flasche bleibt mit ihrem Verlauf im System, die Wiegeliste ist damit abgeschlossen.</p>${fuss("Rückgabe buchen")}</div>`
+  :`<div class="panel"><h4>Zur Rückgabe melden</h4><p class="hint">Die Flasche steht dann im Büro bei den Rückgaben. Abgeschlossen wird beim Abgeben.</p>${fuss("Zur Rückgabe melden")}</div>`}
+function flAktOk(){const f=NF.get("flaschen",S.fl),A=S.flAkt,z=KK.zahl;if(!f||!A)return;
+ if(A.art==="kontrolle"){const br=z(A.brutto);if(br==null){toast("Bitte das Gewicht eintragen");return}const d=Math.round((br-f.tara-(f.inhalt||0))*1000)/1000;
+  flBuche(f.id,{art:"kontrolle",menge:d,nach:br,ort:"Kontrollwägung"});toast(d?"Abweichung "+de(d,2)+" kg gebucht":"Stimmt mit den Buchungen überein")}
+ else if(A.art==="umpumpen"){const v=z(A.vor),n=z(A.nach),m=v!=null&&n!=null?Math.round((v-n)*1000)/1000:null;
+  if(!A.ziel||m==null||m<=0){toast("Bitte Zielflasche und beide Gewichte eintragen");return}
+  flBuche(f.id,{art:"umpumpen_ab",menge:-m,vor:v,nach:n,ziel:A.ziel,ort:"Umpumpen"});flBuche(A.ziel,{art:"umpumpen_zu",menge:m,quelle:f.id,ort:"Umpumpen"});toast(de(m,2)+" kg in "+A.ziel+" gebucht")}
+ else if(f.status!=="rueckgabe"){NF.setze("flaschen",f.id,{status:"rueckgabe"});toast("Zur Rückgabe gemeldet")}
+ else{const br=z(A.brutto);if(br==null){toast("Bitte das Gewicht bei der Rückgabe eintragen");return}
+  const rest=Math.round((br-f.tara)*1000)/1000,korr=Math.round((rest-(f.inhalt||0))*1000)/1000,beleg=String(A.beleg||"").trim();
+  if(korr)flBuche(f.id,{art:"kontrolle",menge:korr,nach:br,ort:"Kontrollwägung vor Rückgabe"});
+  flBuche(f.id,{art:"rueckgabe",menge:-rest,vor:br,ort:f.lieferant||"Lieferant",beleg});
+  NF.setze("flaschen",f.id,{status:"zurueck",bei:null,zurueck:{zeit:new Date().toISOString(),beleg,von:TECH.name}});toast("Rückgabe gebucht, die Wiegeliste ist abgeschlossen")}
+ S.flAkt=null;save();render()}
+function flascheOeffnen(k){if(!TECH.kaelte){toast("Das Wiegesystem ist für dich nicht freigeschaltet");return}
+ if(NF.get("flaschen",k)){S.ichTab="fahrzeug";go("flasche",{fl:k,flAkt:null});return}
+ S.ichTab="fahrzeug";S.fla=Object.assign(flaNeu(k),{_gescannt:true});toast("Neuer Anhänger · Flasche aufnehmen");go("flaauf")}
 
 /* ---------- Ereignisse ---------- */
 function setPath(r,path,val){const p=path.split(".");if(p[0]==="m"){let o=r.mess;for(let i=1;i<p.length-1;i++)o=o[p[i]];o[p[p.length-1]]=val}else{let o=r;for(let i=0;i<p.length-1;i++)o=o[p[i]]=o[p[i]]||{};o[p[p.length-1]]=val}}
@@ -1882,6 +2092,8 @@ document.addEventListener("input",e=>{
  if(t.dataset.mv&&S.view==="einsatz"&&R()){const[sd,i,c]=t.dataset.mv.split("|");R().mess[sd].rows[+i][c]=t.value;save();mSum();refreshFoot();return}
  if(t.id==="iq"){S.intraQ=t.value;save();INFO.treffer=null;infoSuchen(t.value);const pos=t.selectionStart;render();const n2=$("#iq");if(n2){n2.focus();try{n2.setSelectionRange(pos,pos)}catch(e){}}}
  if(t.dataset.tag&&S.tag){S.tag[t.dataset.tag]=t.value;save();if(S.view==="heute")render();return}
+ if(t.dataset.fla&&S.fla){S.fla[t.dataset.fla]=t.value;save();const fi=$("#flaInh");if(fi)fi.innerHTML=flaInhHtml(S.fla);return}
+ if(t.dataset.flakt&&S.flAkt){S.flAkt[t.dataset.flakt]=t.value;save();return}
  if(t.dataset.ekm&&S.ekWe){S.ekWe.mengen[t.dataset.ekm]=t.value;save();return}
  if(t.dataset.ekhin&&S.ekWe){S.ekWe.hinweis=t.value;save();return}
  if(t.dataset.ekrt&&S.ekRf){S.ekRf.text=t.value;save();return}
@@ -1898,6 +2110,11 @@ document.addEventListener("input",e=>{
  if(t.id==="q"){suche(t.value);save()}
  if(!b)return;
  if(S.view==="einsatz"&&R()){setPath(R(),b,t.value);save();const zs=$("#zsum");if(zs)zs.innerHTML=zsum(R());if(b.startsWith("m."))calc();refreshFoot();
+  if(t.tagName==="SELECT"&&(b.startsWith("wp.")||b.startsWith("kae."))){render();return}
+  if(b.startsWith("wp.mess.")){const el=$("#wpKenn");if(el)el.innerHTML=wpKennHtml(wpKenn(R().wp))}
+  if(b.startsWith("wp.el.")){const el=$("#wpSl"),sl=KK.scheinleistung(R().wp.el);if(el&&sl!=null)el.textContent="Scheinleistung "+de(sl,2)+" kVA"}
+  const kb=b.match(/^kae\.(?:bew\.(\d+)|(n2))\./);if(kb){const K2=R().kae,x=kb[2]?K2.n2:K2.bew[+kb[1]],m=bewMenge(x),el=$("#kbm"+(kb[2]?"n2":kb[1]));
+   if(el&&m!=null)el.textContent=kb[2]?de(m,2)+" kg ≈ "+de(KK.n2Liter(m),0)+" l Stickstoff":"Menge "+kgTxt(m)}
 }
 });
 function matSearch(q){const box=$("#mres");q=q.trim().toLowerCase();if(!q){box.innerHTML="";return}
@@ -1908,6 +2125,8 @@ document.addEventListener("change",e=>{
  if(t.id==="ocrIn"&&t.files&&t.files[0]){ocrStart(t.dataset.side||"ver",t.files[0]);return}
  if(t.dataset.schrittliste&&r){const l=VOR().checklisten.find(x=>x.id===t.value);r.schritte=l?{id:l.id,name:l.name,items:l.schritte.map(x=>({t:x,s:""}))}:false;save();render();return}
  if(t.dataset.fa&&S.fa){S.fa[t.dataset.fa]=t.checked;save()}
+ if(t.dataset.flachk&&S.fla){S.fla[t.dataset.flachk]=t.checked;save();return}
+ if(t.dataset.wflag&&r&&r.wp){r.wp[t.dataset.wflag]=t.checked;save();return}
  if(t.id==="faFoto"&&S.fa&&t.files[0]){hochladen(t.files,ids=>{S.fa.fotos=(S.fa.fotos||[]).concat(ids);S.fa.foto=S.fa.fotos.length;save();render();toast("Foto angehängt")})}
  if(t.dataset.fdchk&&S.fd){S.fd[t.dataset.fdchk]=t.checked;save()}
  if(t.id==="fdFoto"&&S.fd&&t.files[0]){hochladen(t.files,ids=>{S.fd.fotos=(S.fd.fotos||[]).concat(ids);S.fd.foto=S.fd.fotos.length;save();render();toast("Foto angehängt")})}
@@ -1935,6 +2154,15 @@ document.addEventListener("click",async e=>{
  const t=e.target.closest("button,[data-q],[data-hwzu]");if(!t)return;const d=t.dataset,r=S.view==="einsatz"&&R();
 
  if(t.id==="tagTeilen"){tagAbschliessen();return}
+ if(d.tagauf){TAG_AUF=!TAG_AUF;render();return}
+ if(d.flneu){if(!TECH.kaelte)return;S.fla=flaNeu();go("flaauf");return}
+ if(d.fl){go("flasche",{fl:d.fl,flAkt:null});return}
+ if(d.flaset&&S.fla){S.fla.art=d.flaset;save();render();return}
+ if(t.id==="flaSave"){flaSave();return}
+ if(d.flstart){S.flAkt={fl:S.fl,art:d.flstart};save();render();return}
+ if(d.flx){S.flAkt=null;save();render();return}
+ if(t.id==="flAktOk"){flAktOk();return}
+ if(d.flort){const fz=meinFahrzeug();NF.setze("flaschen",S.fl,d.flort==="lager"?{bei:null,fz:""}:{bei:TECH.id,fz:fz?(fz.kennzeichen||fz.id):""});toast(d.flort==="lager"?"Ins Lager gebucht":"Auf dein Fahrzeug gebucht");render();return}
  if(t.id==="pushAn"){pushAnmelden();return}
  if(t.id==="pushAus"){pushAbmelden();return}
  if(t.id==="pushTest"){NF.api("/api/push/test",{method:"POST"}).then(x=>toast(x.gesendet?"Test gesendet, gleich kommt die Mitteilung":"Kein Gerät angemeldet")).catch(e=>toast(e.message));return}
@@ -2053,6 +2281,13 @@ document.addEventListener("click",async e=>{
  if(t.id==="next"){if(!stepOk(r.step))toast("Pflichtfelder in diesem Schritt fehlen noch – du kannst trotzdem weiter.");r.step++;save();render();main.scrollTop=0;return}
  if(t.id==="prev"){r.step--;save();render();main.scrollTop=0;return}
  if(t.id==="finish"){finish();return}
+ if(d.wset){setPath(r,d.wset,d.val);save();render();return}
+ if(d.wpadd){const s=wpVon(r).stamm;s.pumpen=(s.pumpen||[]).concat([{pos:"",typ:"",einst:""}]);save();render();return}
+ if(d.wpdel){wpVon(r).stamm.pumpen.splice(+d.wpdel,1);save();render();return}
+ if(d.wfadd){wpVon(r).fehler.push({code:"",text:"",datum:"",anz:"1"});save();render();return}
+ if(d.wfdel){wpVon(r).fehler.splice(+d.wfdel,1);save();render();return}
+ if(d.kadd){wpVon(r);r.kae.bew.push({art:d.kadd,fl:"",vor:"",nach:""});save();render();return}
+ if(d.kdel){r.kae.bew.splice(+d.kdel,1);save();render();return}
  if(d.set){r[d.set]=d.val;if(d.set==="einsatzart"&&r.schritte&&!r.schritte.items.some(x=>x.s))r.schritte=null;save();render();return}
  if(d.schritt){const c=schritteVon(r);if(c){const x=c.items[+d.schritt];x.s=x.s===d.val?"":d.val;save();render()}return}
  if(d.schritteallen){const c=schritteVon(r);if(c)c.items.forEach(x=>{if(!x.s)x.s="ok"});save();render();return}
@@ -2101,7 +2336,7 @@ let belegDatei=null;
 (async()=>{
  main.innerHTML='<div class="lade">N-Flow lädt …</div>';
  let ich=null;
- try{ich=await NF.start({sammlungen:["kunden","anlagen","auftraege","berichte","abwesenheiten","belege","zeiten","artikel","kontakte","bestaetigungen","einstellungen","fahrzeuge","bestellungen","bedarf","kostenstellen"],kurz:true,nummern:["A","SB","NV","K"]})}
+ try{ich=await NF.start({sammlungen:["kunden","anlagen","auftraege","berichte","abwesenheiten","belege","zeiten","artikel","kontakte","bestaetigungen","einstellungen","fahrzeuge","bestellungen","bedarf","kostenstellen","flaschen"],kurz:true,nummern:["A","SB","NV","K"]})}
  catch(e){main.innerHTML=`<div class="lade">${esc(e.message)}</div>`;return}
  if(!ich)return;
  RECHTE=ich.rechte||{};uiLaden();if(!S.reports)S.reports={};
@@ -2117,9 +2352,10 @@ let belegDatei=null;
   if(m){history.replaceState(null,"",location.pathname);S.tab="heute";S.bed=null;go("bedarf")}};
  render();lastDk=isDesk();sprung();ekLaden();ekGrenzen();
  if(h){history.replaceState(null,"",location.pathname);kennungOeffnen(h[1])}
- window.addEventListener("hashchange",()=>{const x=location.hash.match(/a=([A-Za-z0-9]+)/);if(x){history.replaceState(null,"",location.pathname);kennungOeffnen(x[1])}sprung()});
+ const hf=location.hash.match(/f=([A-Za-z0-9]+)/);if(hf){history.replaceState(null,"",location.pathname);flascheOeffnen(hf[1])}
+ window.addEventListener("hashchange",()=>{const x=location.hash.match(/a=([A-Za-z0-9]+)/);if(x){history.replaceState(null,"",location.pathname);kennungOeffnen(x[1])}const xf=location.hash.match(/f=([A-Za-z0-9]+)/);if(xf){history.replaceState(null,"",location.pathname);flascheOeffnen(xf[1])}sprung()});
  setTimeout(()=>vorladen().catch(()=>{}),6000);
- const formular=()=>["einsatz","neu","fehl","folge"].includes(S.view)||/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||"");
+ const formular=()=>["einsatz","neu","fehl","folge","flaauf"].includes(S.view)||(S.view==="flasche"&&!!S.flAkt)||/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||"");
  NF.bei("aenderung",()=>{if(formular()){aufbauen();renderTabs();return}render();wartPruefen()});
  NF.bei("status",()=>{if(formular())renderTabs();else render()});
  NF.bei("fehler",m=>toast("Nicht gespeichert: "+m));

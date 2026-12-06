@@ -36,10 +36,8 @@ Einspielen: `cd /docker/n-flow-test && sh ops/update.sh`. **Migration 010** (Spa
 
 ### Offen
 
-- Enthalpien und echte Leistungsbilanz des Kältekreises sind noch nicht drin (nur Kennwerte über Temperaturen und Drücke).
-- R454B und R454C haben noch keine Tabelle, dort t₀/t_c vom Manometer eintragen.
 - Stickstoff-Bezugstemperatur 15 °C mit dem Lieferanten abgleichen.
-- Noch zu besprechen: Einkauf, DATEV-Anbindung, E-Rechnung.
+- Nach diesem Update ausarbeiten: Einkauf und DATEV-Anbindung. E-Rechnung bleibt auf der Liste.
 
 ---
 

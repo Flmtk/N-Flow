@@ -158,8 +158,10 @@ export async function angebotRouten(app: FastifyInstance) {
     if (a.status !== "pruef") throw nein("Das Angebot liegt nicht zur Freigabe vor.");
     const ersteller = String((a.erstellt as Daten | undefined)?.von ?? ""), einreicher = String((a.eingereicht as Daten | undefined)?.von ?? "");
     if (b.id === ersteller || b.id === einreicher) throw nein("Vier-Augen-Prinzip: Freigeben muss die andere Geschäftsführung.", 403);
-    const tage = Number(a.gueltigTage ?? 30);
-    const bis = new Date(Date.now() + tage * 86400000).toISOString().slice(0, 10);
+    // Gültig bis: von Hand festgelegtes Datum, sonst Standard-Tage ab heute
+    const tage = Number(a.gueltigTage ?? 30), hand = typeof a.gueltigHand === "string" && /^\d{4}-\d{2}-\d{2}$/.test(a.gueltigHand) ? a.gueltigHand : null;
+    if (hand && hand < jetzt().slice(0, 10)) throw nein(`Das Gültig-bis-Datum ${datum(hand)} liegt in der Vergangenheit. Bitte im Angebot anpassen.`);
+    const bis = hand ?? new Date(Date.now() + tage * 86400000).toISOString().slice(0, 10);
     let d = await aendern(id, { status: "frei", freigabe: wer(b), gueltigBis: bis, datum: jetzt().slice(0, 10), anmerkung: null }, b, "Freigegeben");
     await protokolliere(b.name, "Angebot freigegeben", `${id} · ${eur(angebotSummen(a).netto)} netto`);
     const v = await versandVorbereiten(id, d);

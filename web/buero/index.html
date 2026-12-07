@@ -2519,7 +2519,8 @@ function kAngebot(a){const P=KP(),dis=a.status!=="entwurf"?"disabled":"",k=a.kun
    ${p.typ==="frei"?`<label class="kstd">Zeit intern <input class="knum" inputmode="decimal" data-kp="${i}|std" value="${de(p.std||0,1)}" ${dis}> Std. je Einheit</label>`:""}</td></tr>`;
  const nbZeile=(n,i)=>`<tr class="kpos"><td>${pos.length+i+1}</td><td><b>${esc(n.bez)}</b> <span class="kst">*</span></td>
    <td style="text-align:right;white-space:nowrap"><input class="knum" inputmode="decimal" data-kn="${i}|menge" value="${de(n.menge||0,0)}" ${dis} aria-label="${esc(n.bez)} Menge"> <span class="kein0">${esc(n.einheit)}</span></td>
-   <td style="text-align:right">${eur(n.ep)}</td><td style="text-align:right;white-space:nowrap"><b id="kn-${i}">${eur((+n.menge||0)*(+n.ep||0))}</b></td><td></td></tr>
+   <td style="text-align:right">${eur(n.ep)}</td><td style="text-align:right;white-space:nowrap"><b id="kn-${i}">${eur((+n.menge||0)*(+n.ep||0))}</b></td>
+   <td>${dis?"":`<button type="button" class="kx" data-kndel="${i}" aria-label="${esc(n.bez)} entfernen">${I.x}</button>`}</td></tr>
   <tr class="ktext"><td></td><td colspan="5"><textarea class="kta" rows="1" data-kn="${i}|text" placeholder="Freitext zur Position" ${dis}>${esc(n.text||"")}</textarea></td></tr>`;
  const ich=ICH_ID(),erst=a.erstellt||{},ein=a.eingereicht||{},frei=a.freigabe||{};
  const andere=(TECHS||[]).filter(t=>t.id!==ich&&t.rolle==="Geschäftsführung").map(t=>t.name.split(" ")[0]).join(" / ")||"andere Geschäftsführung";
@@ -2571,6 +2572,9 @@ function kAngebot(a){const P=KP(),dis=a.status!=="entwurf"?"disabled":"",k=a.kun
   <div class="panel"><h3>Intern <span style="margin-left:auto;font-size:28px;font-weight:700;font-variant-numeric:tabular-nums" id="km">${de(r.marge,1)} %</span></h3>
    <div class="kbal" id="kbal"><i></i><b style="left:${Math.max(0,Math.min(100,P.margeMin))}%"></b></div><div class="kint" id="kint"></div>
    <p class="hint" id="kprae" style="margin:0"></p></div>
+  <div class="panel"><h3>Gültigkeit</h3>${a.gueltigBis&&a.status!=="entwurf"?`<p style="margin:0">Gültig bis <b>${fmt(a.gueltigBis)}</b></p><p class="hint" style="margin:0">Festgelegt bei der Freigabe. Ändern geht über „Neue Fassung“.</p>`
+   :`<label class="f">Gültig bis<input type="date" data-kgueltig="1" value="${esc(a.gueltigHand||"")}" min="${new Date().toISOString().slice(0,10)}" ${dis}></label>
+   <p class="hint" style="margin:0">${a.gueltigHand?`Von Hand festgelegt.${dis?"":' <button type="button" class="btn ghost sm" data-kgueltigweg="1">Zurück auf Standard</button>'}`:`Leer lassen: ${de(+(a.gueltigTage??P.gueltig),0)} Tage ab Freigabe.`}</p>`}</div>
   ${(a.positionen||[]).some(p=>p.typ==="k01")?`<div class="panel"><h3>Vertragslaufzeit</h3>
    <label class="f">Laufzeit in Monaten<input class="knum" inputmode="numeric" data-kf="laufzeit" value="${esc(a.laufzeit??P.laufzeit)}" ${dis}></label>
    <p class="hint" style="margin:0">Ab ${P.praemieMonate} Monaten bekommt der Monteur die Prämie: ${de(P.praemieSatz,0)} % vom Netto-Jahreswert je Vertrag, höchstens ${eur(P.praemieMax)}. Sie steht oben als Kostenblock, damit die Marge den echten Gewinn zeigt.</p></div>`:""}
@@ -2656,6 +2660,8 @@ document.addEventListener("click",async e=>{if(S.view!=="kalk")return;const t=e.
  if(d.ksparte!=null&&t.dataset.ksparte!==undefined){S.kSparte=d.ksparte;save();render();return}
  if(d.krball){S.kAlleRb=!S.kAlleRb;save();render();return}
  if(d.kdel&&a){const pos=[...(a.positionen||[])];pos.splice(+d.kdel,1);kSpeichere({positionen:pos});render();return}
+ if(d.kgueltigweg&&a){kSpeichere({gueltigHand:null});render();return}
+ if(d.kndel&&a){const nb=[...(a.neben||[])];nb.splice(+d.kndel,1);kSpeichere({neben:nb});render();return}
  if(d.kart&&a){kSpeichere({interessent:d.kart==="1"});render();return}
  if(d.krabart&&a){kSpeichere({rabatt:{art:d.krabart,wert:+((a.rabatt||{}).wert)||0}});render();return}
  if(d.kloesch&&a){if(t.dataset.sicher!=="1"){t.dataset.sicher="1";t.textContent="Wirklich löschen?";return}NF.loesche("angebote",a.nr);S.kalkId=null;S.kalkTab="liste";save();render();toast("Entwurf gelöscht");return}
@@ -2681,6 +2687,7 @@ function kFeld(t,speichern){const a=S.kalkId&&NF.get("angebote",S.kalkId),d=t.da
  if(d.kk&&a&&speichern){kSpeichere({kunde:Object.assign({},a.kunde||{},{[d.kk]:t.value.trim()})});return true}
  if(d.krab&&a&&speichern){kSpeichere({rabatt:{art:(a.rabatt||{}).art==="eur"?"eur":"proz",wert:kZ(t.value)}});return true}
  if(d.krab&&a){a.rabatt={art:(a.rabatt||{}).art==="eur"?"eur":"proz",wert:kZ(t.value)};kWerte();return true}
+ if(d.kgueltig&&a&&speichern){kSpeichere({gueltigHand:/^\d{4}-\d{2}-\d{2}$/.test(t.value)?t.value:null});render();return true}
  if(d.ka&&a&&speichern){kSpeichere({[d.ka]:t.value.trim()});if(d.ka==="betreff")$("#top h1").textContent=t.value.trim()||a.nr;return true}
  const P=KP();
  if(d.ks&&speichern){kSetSpeichere({[d.ks]:kZ(t.value)});return true}
@@ -2823,7 +2830,7 @@ document.addEventListener("change",e=>{if(S.view!=="kalk"||!S.kauf)return;const 
 /* Angebot als PDF (A4 wie die Rechnung, mehrseitig). Vor der Freigabe mit Wasserzeichen ENTWURF.
  * angebotSeiten() verteilt die Blöcke auf Seiten und misst dabei, ob sie noch über die Fußzeile passen. */
 function angebotBloecke(a){const P=KP(),k=a.kunde||{},r=kRechnen(a,P),pos=a.positionen||[],nb=(a.neben||[]).filter(n=>+n.menge>0);
- const dat=a.datum||new Date().toISOString().slice(0,10),bis=a.gueltigBis||addD(dat,+(a.gueltigTage??P.gueltig));
+ const dat=a.datum||new Date().toISOString().slice(0,10),bis=a.gueltigBis||a.gueltigHand||addD(dat,+(a.gueltigTage??P.gueltig));
  const rb=a.rbTexte&&a.rbTexte.length&&a.status!=="entwurf"?a.rbTexte:P.bausteine.filter(b=>(a.rb||[]).includes(b.id)).map(b=>({titel:b.titel,text:b.text}));
  const ap=String(k.ansprech||"").trim(),anrede=ap?(/^(Frau|Herr)\s/.test(ap)?`Sehr geehrte${/^Frau/.test(ap)?"":"r"} ${esc(ap)},`:`Guten Tag ${esc(ap)},`):"Sehr geehrte Damen und Herren,";
  const txt=t=>t?`<div class="atx">${esc(t).replace(/\n/g,"<br>")}</div>`:"";

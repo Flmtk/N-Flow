@@ -2,6 +2,10 @@
 
 Einspielen: `cd /docker/n-flow-test && sh ops/update.sh`. **Migration 011** (Tabelle `simulation_log`, läuft beim Start automatisch). App-Cache unverändert.
 
+**Angebote:**
+- Alle Zeilen im Angebot lassen sich löschen, auch die festen Nebenkosten (Anfahrt usw., mit * markiert).
+- Neues Feld „Gültig bis“ rechts im Angebot: Datum von Hand setzen. Leer bleibt es beim Standard (Tage ab Freigabe aus den Einstellungen). Bei der Freigabe wird das Datum übernommen; liegt es in der Vergangenheit, lehnt N-Flow die Freigabe mit Hinweis ab. Nach der Freigabe ändert man es über „Neue Fassung“.
+
 **Ausprobieren:**
 1. Büro › Administration › **Simulation und Prüfung**: Simulation einschalten, Tempo wählen. Unten links erscheint „Simulation läuft“ mit der Uhr der Simulation.
 2. Plantafel, Berichte, Rechnungen, Einkauf und die Monteur-App füllen sich wie im echten Betrieb. Unter „Auffälligkeiten“ steht, was N-Flow dabei bemerkt.

@@ -17,6 +17,8 @@ else
   docker compose exec -T backup sh /backup.sh jetzt
   git rev-parse HEAD > .letzter-stand
   echo "2/4 Neuen Stand holen"
+  # Nach "zurueck" steht das Repository auf einem festen Stand; für das Update zurück auf main
+  git symbolic-ref -q HEAD >/dev/null || git checkout -q main
   git pull --ff-only
 fi
 

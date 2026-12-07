@@ -2414,7 +2414,7 @@ const KDEF={
   /* --- Sonstiges --- */
   {id:"so-beratung",sparte:"sonstiges",art:"beratung",bez:"Beratung und Begehung",text:"",einheit:"Std.",ep:120,std:1,material:[]},
   {id:"std",sparte:"sonstiges",art:"stoerung",bez:"Zusätzliche Leistungen nach Zeitaufwand",text:"",einheit:"Std.",ep:120,std:1,material:[]}],
- kmPersonal:1.10,kmFahrzeug:0.85,messTag:60,nacht:150,intStd:75,intKm:0.45,tempo:70,intNacht:110,intMess:25,margeMin:25,tagStd:8,mwst:19,gueltig:30,ziel:14,
+ kmPersonal:1.10,kmFahrzeug:0.85,messTag:60,nacht:150,intStd:75,intKm:0.45,tempo:70,intNacht:110,intMess:25,margeMin:25,freigabeAb:1000,tagStd:8,mwst:19,gueltig:30,ziel:14,
  /* Praemie fuer vermittelte Wartungsvertraege: zaehlt in der internen Rechnung als Kosten. */
  praemieSatz:5,praemieMax:250,praemieMonate:24,laufzeit:24,
  bausteine:[
@@ -2527,7 +2527,7 @@ function kAngebot(a){const P=KP(),dis=a.status!=="entwurf"?"disabled":"",k=a.kun
  const verlauf=(a.verlauf||[]).slice(-8);
  let akt="";
  const fehlt=a.status==="entwurf"?kFehlt(a):[];
- if(a.status==="entwurf")akt=`${fehlt.length?`<div class="kwarte" id="kFehlt">Vor dem Einreichen fehlt noch: <b>${esc(fehlt.join(", "))}</b></div>`:'<div class="kwarte" id="kFehlt" hidden></div>'}<button type="button" class="btn" data-kaktion="einreichen" ${fehlt.length?"disabled":""}>Zur Freigabe an ${esc(andere)}</button><button type="button" class="btn sec" data-kpdf="1">PDF-Vorschau</button><button type="button" class="btn sec" data-kloesch="1">Entwurf löschen</button>`;
+ if(a.status==="entwurf")akt=`${fehlt.length?`<div class="kwarte" id="kFehlt">Vor dem Einreichen fehlt noch: <b>${esc(fehlt.join(", "))}</b></div>`:'<div class="kwarte" id="kFehlt" hidden></div>'}${(()=>{const k=kEinr(a,r,andere);return`<button type="button" class="btn kEinr" data-andere="${esc(andere)}" data-kaktion="${k.aktion}" ${fehlt.length?"disabled":""}>${esc(k.text)}</button><span class="hint kEinrH">${esc(k.hinweis)}</span>`})()}<button type="button" class="btn sec" data-kpdf="1">PDF-Vorschau</button><button type="button" class="btn sec" data-kloesch="1">Entwurf löschen</button>`;
  else if(a.status==="pruef")akt=kIchFrei(a)?`<button type="button" class="btn" data-kaktion="freigeben">Freigeben</button><button type="button" class="btn sec" data-kpdf="1">PDF-Vorschau</button>
    <textarea class="kta" id="kAnm" rows="2" placeholder="Anmerkung beim Zurückgeben"></textarea><button type="button" class="btn sec" data-kaktion="zurueck">Zurückgeben</button>`
    :`<div class="kwarte">Wartet auf die Freigabe durch ${esc(andere)}</div><button type="button" class="btn sec" data-kaktion="zurueck">Zurückholen</button>`;
@@ -2584,8 +2584,13 @@ function kAngebot(a){const P=KP(),dis=a.status!=="entwurf"?"disabled":"",k=a.kun
 
 /* Werte live aktualisieren, ohne neu aufzubauen */
 let KBAL=null;
+/* Unter der Freigabegrenze gibt der Ersteller selbst frei, darüber die andere Geschäftsführung */
+function kEinr(a,r,andere){const g=+KP().freigabeAb||0,unter=g>0&&r.netto<g;
+ return unter?{aktion:"freigeben",text:"Freigeben",hinweis:`Unter ${eur(g)} netto, keine zweite Freigabe nötig`}
+  :{aktion:"einreichen",text:"Zur Freigabe an "+andere,hinweis:g>0?`Ab ${eur(g)} netto gibt die andere Geschäftsführung frei`:""}}
 function kWerte(){const a=NF.get("angebote",S.kalkId);if(!a)return;
- if(a.status==="entwurf"){const f=kFehlt(a),box=$("#kFehlt"),kn=document.querySelector('[data-kaktion="einreichen"]');if(box){box.hidden=!f.length;box.innerHTML=f.length?`Vor dem Einreichen fehlt noch: <b>${esc(f.join(", "))}</b>`:""}if(kn)kn.disabled=!!f.length}const P=KP(),r=kRechnen(a,P),set=(id,t)=>{const e=document.getElementById(id);if(e&&e.textContent!==t)e.textContent=t};
+ if(a.status==="entwurf"){const f=kFehlt(a),box=$("#kFehlt"),kn=document.querySelector('.kEinr');if(box){box.hidden=!f.length;box.innerHTML=f.length?`Vor dem Einreichen fehlt noch: <b>${esc(f.join(", "))}</b>`:""}if(kn)kn.disabled=!!f.length}const P=KP(),r=kRechnen(a,P),set=(id,t)=>{const e=document.getElementById(id);if(e&&e.textContent!==t)e.textContent=t};
+ {const kn=document.querySelector(".kEinr");if(kn&&a.status==="entwurf"){const k=kEinr(a,r,kn.dataset.andere||"");kn.dataset.kaktion=k.aktion;kn.textContent=k.text;const h=document.querySelector(".kEinrH");if(h)h.textContent=k.hinweis}}
  (a.positionen||[]).forEach((p,i)=>set("kz-"+i,eur((+p.menge||0)*(+p.ep||0))));(a.neben||[]).forEach((n,i)=>set("kn-"+i,eur((+n.menge||0)*(+n.ep||0))));
  set("ks-l",eur(r.leist));set("ks-r","− "+eur(r.rab));const rz=document.querySelector(".krz");if(rz)rz.hidden=!(r.rab>0);set("ks-n",eur(r.nebenSum));set("ks-net",eur(r.netto));set("ks-mw",eur(r.mwst));set("ks-br",eur(r.brutto));set("km",de(r.marge,1)+" %");
  const b=$("#kbal");if(b){b.classList.toggle("wa",r.marge<P.margeMin);const i=b.querySelector("i");KBAL=KBAL&&KBAL.el===i?KBAL:{el:i,f:new NFB.Feder(r.marge,m=>{i.style.transform=`scaleX(${Math.max(0,Math.min(100,m))/100})`})};
@@ -2618,7 +2623,7 @@ function kSet(){const P=KP(),dis=RECHTE.kalkulation?"":"disabled",F=(k,l,e,d=2)=
    <p class="hint" style="margin:0">Das Material kommt aus dem Artikelstamm unter Einstellungen › Preise und Material. Preise und Nummern gelten immer in der dort hinterlegten Fassung; der Verkaufspreis entsteht aus dem EK plus dem Materialaufschlag (${de(S.cfg.preise.matAuf,0)} %).</p></div>
   <div class="panel"><h3>Nebenkosten</h3><div class="f3">${F("kmPersonal","Personal","€/km")}${F("kmFahrzeug","Fahrzeug","€/km")}${F("messTag","Messgerät","€/Tag")}${F("nacht","Übernachtung","€/Nacht")}</div></div>
   <div class="panel"><h3>Interne Kosten</h3><div class="f3">${F("intStd","Stundensatz","€/Std.")}${F("intKm","Fahrzeug","€/km")}${F("tempo","Reisetempo","km/h",0)}${F("tagStd","Arbeitszeit je Tag","Std.",1)}${F("intNacht","Übernachtung","€/Nacht")}${F("intMess","Messgerät","€/Tag")}${F("margeMin","Mindestmarge","%",0)}</div></div>
-  <div class="panel"><h3>Angebot</h3><div class="f3">${F("mwst","MwSt.","%",0)}${F("gueltig","Gültig","Tage",0)}${F("ziel","Zahlungsziel","Tage",0)}</div></div>
+  <div class="panel"><h3>Angebot</h3><div class="f3">${F("mwst","MwSt.","%",0)}${F("gueltig","Gültig","Tage",0)}${F("ziel","Zahlungsziel","Tage",0)}</div>${F("freigabeAb","Zweite Freigabe ab","€ netto",0)}<p class="hint" style="margin:0">Darunter gibt der Ersteller selbst frei. 0 = immer Vier-Augen.</p></div>
   <div class="panel"><h3>Prämie für Wartungsverträge</h3><div class="f3">${F("praemieSatz","Satz","% vom Jahreswert",0)}${F("praemieMax","Höchstbetrag","€",0)}${F("praemieMonate","Mindestlaufzeit","Monate",0)}${F("laufzeit","Laufzeit neuer Verträge","Monate",0)}</div>
    <p class="hint" style="margin:0">Der Monteur bekommt sie nach der ersten bezahlten Wartung. In der Kalkulation zählt sie als einmalige Kosten, damit die Marge den tatsächlichen Gewinn zeigt — und nicht einen, der die Prämie vergisst.</p></div>
   <div class="panel"><h3>Freigabe und Versand</h3><div class="kreg"><div><span>Freigabe</span><b>Vier-Augen-Prinzip, immer</b></div><div><span>Ablage</span><b>SharePoint › Kunden › Angebote</b></div><div><span>Mail</span><b>info@ → rechnung@</b></div></div></div>

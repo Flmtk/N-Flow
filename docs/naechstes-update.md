@@ -3,6 +3,7 @@
 Einspielen: `cd /docker/n-flow-test && sh ops/update.sh`. **Migration 011** (Tabelle `simulation_log`, läuft beim Start automatisch). App-Cache unverändert.
 
 **Angebote:**
+- Angebote unter 1.000 € netto gibt der Ersteller selbst frei („Freigeben“ statt „Zur Freigabe an …“). Ab 1.000 € bleibt es beim Vier-Augen-Prinzip. Grenze einstellbar unter Kalkulation › Einstellungen › „Zweite Freigabe ab“ (0 = immer Vier-Augen). Das Protokoll vermerkt die Freigabe ohne zweite Person.
 - Alle Zeilen im Angebot lassen sich löschen, auch die festen Nebenkosten (Anfahrt usw., mit * markiert).
 - Neues Feld „Gültig bis“ rechts im Angebot: Datum von Hand setzen. Leer bleibt es beim Standard (Tage ab Freigabe aus den Einstellungen). Bei der Freigabe wird das Datum übernommen; liegt es in der Vergangenheit, lehnt N-Flow die Freigabe mit Hinweis ab. Nach der Freigabe ändert man es über „Neue Fassung“.
 

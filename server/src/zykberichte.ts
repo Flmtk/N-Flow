@@ -55,7 +55,7 @@ export async function berichtBauen(art: BerichtArt, vorher = false, sim = false)
   const im = (t: unknown) => { const s = String(t ?? ""); return s >= von && s <= bis; };
   const [auf, ber, re, anl, er, best, team] = await Promise.all([
     sammlung("auftraege"), sammlung("berichte"), sammlung("rechnungen"), sammlung("anlagen"), sammlung("eingangsrechnungen"), sammlung("bestellungen"),
-    sql<{ id: string; name: string; wochenstunden: number }[]>`select id::text, name, wochenstunden::float from mitarbeiter where aktiv and not gesperrt and rolle = 'Monteur' order by name`,
+    sql<{ id: string; name: string; wochenstunden: number }[]>`select id::text, name, wochenstunden::float from mitarbeiter where aktiv and not gesperrt and einplanbar order by name`,
   ]);
   const fakten: [string, string][] = [], absaetze: string[] = [], nachher: string[] = [];
   let tabelle: { kopf: string[]; zeilen: string[][]; rechts?: number[] } | undefined;

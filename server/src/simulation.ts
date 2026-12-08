@@ -83,7 +83,7 @@ async function welt(): Promise<Welt> {
   const [anlagen, kunden, monteure, auftraege, abwesend, artikel, preise] = await Promise.all([
     sammlung("anlagen"), sammlung("kunden"),
     sql<Welt["monteure"]>`select id::text, name, qualifikationen, wochenstunden::float from mitarbeiter
-      where aktiv and not gesperrt and rolle = 'Monteur' order by name`,
+      where aktiv and not gesperrt and einplanbar order by name`,
     sammlung("auftraege"), sammlung("abwesenheiten"), sammlung("artikel"),
     sql<{ daten: Daten }[]>`select daten from daten where sammlung = 'einstellungen' and id = 'preise' and not geloescht`,
   ]);

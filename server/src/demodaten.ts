@@ -50,8 +50,8 @@ export async function demodatenEinspielen(wer: string): Promise<{ anlagen: numbe
     const [m] = await sql<{ id: string }[]>`select id from mitarbeiter where lower(email) = ${email}`;
     if (m) return m.id;
     const [neu] = await sql<{ id: string }[]>`
-      insert into mitarbeiter (kuerzel, name, email, rolle, standort, einsatzgebiet, qualifikationen, selbstkosten, farbe, eintritt)
-      values (${name.split(" ").map((t) => t[0]).join("")}, ${name}, ${email}, 'Monteur', ${standort}, ${gebiet}, ${qual}, ${kosten}, ${farbe}, ${heute()})
+      insert into mitarbeiter (kuerzel, name, email, rolle, standort, einsatzgebiet, qualifikationen, selbstkosten, farbe, eintritt, einplanbar)
+      values (${name.split(" ").map((t) => t[0]).join("")}, ${name}, ${email}, 'Monteur', ${standort}, ${gebiet}, ${qual}, ${kosten}, ${farbe}, ${heute()}, true)
       returning id`;
     return neu.id;
   }

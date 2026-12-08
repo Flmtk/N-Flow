@@ -1195,7 +1195,7 @@ function vIch(){
  const body={zeiten:ichZeiten,belege:ichBelege,fahrzeug:ichFahrzeug,einst:ichEinst}[t]();
  main.innerHTML=`<div class="pad">
   <div class="greet"><h2>${esc(TECH.name)}</h2><p>Kürzel ${esc(TECH.nr)}${TECH.id!==NF.ich.benutzer.id?" · Ansicht von "+esc(NF.ich.benutzer.name):""}</p></div>
-  ${RECHTE.planung?`<label class="alsbar">Arbeiten für<select id="alsTech"><option value="">mich (${esc(NF.ich.benutzer.name)})</option>${(NF.team||[]).filter(t=>t.rolle==="Monteur"&&t.aktiv&&!t.gesperrt).map(t=>`<option value="${t.id}" ${S.alsTech===t.id?"selected":""}>${esc(t.name)}</option>`).join("")}</select></label>`:""}
+  ${RECHTE.planung?`<label class="alsbar">Arbeiten für<select id="alsTech"><option value="">mich (${esc(NF.ich.benutzer.name)})</option>${(NF.team||[]).filter(t=>(t.einplanbar??t.rolle==="Monteur")&&t.aktiv&&!t.gesperrt).map(t=>`<option value="${t.id}" ${S.alsTech===t.id?"selected":""}>${esc(t.name)}</option>`).join("")}</select></label>`:""}
   <div class="seg ichtabs" role="tablist" aria-label="Bereich">${tab("zeiten","Zeiten")}${tab("belege","Belege")}${tab("fahrzeug","Fahrzeug")}${tab("einst","Einstellungen")}</div>
   ${body}
  </div>`;

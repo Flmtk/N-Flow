@@ -538,7 +538,7 @@ const KM_LISTE=Object.keys(KM_GWP);
 const SKILLS=["Gas","Öl","Brenner","Wärmepumpe","Kältemittel (F-Gase)","Elektro (EFKffT)"];
 const ROLLEN=["Monteur","Innendienst","Geschäftsführung"];
 const tech=id=>TECHS.find(t=>t.id===id)||{id,name:"unbekannt",kurz:"?",farbe:"var(--muted)",soft:"var(--surface2)",skills:[],base:"Biebergemünd"};
-function MONT(){return TECHS.filter(t=>t.rolle==="Monteur"&&t.aktiv!==false&&!t.gesperrt)}
+function MONT(){return TECHS.filter(t=>t.einplanbar&&t.aktiv!==false&&!t.gesperrt)}
 /* Orte für die Entfernungsschätzung (Luftlinie × 1,3 ≈ Straße). Später ersetzt ein Routing-Dienst das. */
 const ORT={"Gelnhausen":[50.202,9.187],"Hanau":[50.133,8.917],"Offenbach am Main":[50.101,8.766],"Darmstadt":[49.873,8.651],"Biebergemünd":[50.186,9.302],"Wächtersbach":[50.256,9.293],
  "Frankfurt am Main":[50.110,8.682],"Aschaffenburg":[49.977,9.152],"Bad Orb":[50.227,9.348],"Linsengericht":[50.170,9.215],"Gründau":[50.217,9.105],"Langenselbold":[50.176,9.041],"Bruchköbel":[50.180,8.920],
@@ -590,7 +590,7 @@ function anlBuero(a){const k=NF.get("kunden",a.knr)||{},def={};
 const ANL_FELDER=["km","kmkg","wpq","qr","knr","obj","str","plz","ort","ansprech","zugang","hersteller","typ","geraete","sernr","baujahr","kw","en","gas","ans","druck","zyk","letzte","vertrag","pausch","betreuer","details","maengel","schema","ibn","bem"];
 function anlCanon(a){const o={};ANL_FELDER.forEach(k=>{if(a[k]===undefined)return;if(a._def&&k in a._def&&a[k]===a._def[k])return;o[k]=a[k]});return o}
 const ohne=(x,keys)=>{const o={};for(const k of Object.keys(x))if(!keys.includes(k)&&x[k]!==undefined&&!k.startsWith("_"))o[k]=x[k];return o};
-function teamZuTechs(){TECHS=(NF.team||[]).map(m=>{const fi=m.farbe||1;return{id:m.id,name:m.name,kurz:m.kuerzel,fi,farbe:`var(--t${fi})`,soft:fi===1?"var(--accent-soft)":`var(--t${fi}-soft)`,region:m.einsatzgebiet||"",base:m.standort||"Biebergemünd",skills:m.qualifikationen||[],rolle:m.rolle,std:m.wochenstunden||40,mail:m.email,tel:m.telefon,start:m.eintritt||"",aktiv:m.aktiv,gesperrt:m.gesperrt,kosten:m.selbstkosten,grenzen:m.grenzen||{},kaelte:!!m.kaelte,login:m.letzte_anmeldung?iso(m.letzte_anmeldung)+" "+new Date(m.letzte_anmeldung).toTimeString().slice(0,5):null}})}
+function teamZuTechs(){TECHS=(NF.team||[]).map(m=>{const fi=m.farbe||1;return{id:m.id,name:m.name,kurz:m.kuerzel,fi,farbe:`var(--t${fi})`,soft:fi===1?"var(--accent-soft)":`var(--t${fi}-soft)`,region:m.einsatzgebiet||"",base:m.standort||"Biebergemünd",skills:m.qualifikationen||[],rolle:m.rolle,std:m.wochenstunden||40,mail:m.email,tel:m.telefon,start:m.eintritt||"",aktiv:m.aktiv,gesperrt:m.gesperrt,kosten:m.selbstkosten,grenzen:m.grenzen||{},kaelte:!!m.kaelte,einplanbar:m.einplanbar??m.rolle==="Monteur",login:m.letzte_anmeldung?iso(m.letzte_anmeldung)+" "+new Date(m.letzte_anmeldung).toTimeString().slice(0,5):null}})}
 function stundenAus(z){if(!z||!z.kommen||!z.gehen)return null;const[a,b]=z.kommen.split(":").map(Number),[c,d]=z.gehen.split(":").map(Number);return Math.max(0,(c*60+d-a*60-b-(+z.pause||0))/60)}
 function aufbauen(){
  teamZuTechs();
@@ -1813,8 +1813,11 @@ function empForm(E){const neu=!E.id;
    <label class="f">E-Mail (Microsoft 365)<input type="text" data-emp="mail" value="${esc(E.mail)}" placeholder="vorname.nachname@novis-anlagentechnik.de"></label>
    <label class="f">Mobil<input type="text" data-emp="tel" value="${esc(E.tel||"")}"></label>
    <label class="f">Kürzel<input type="text" data-emp="kurz" value="${esc(E.kurz)}" maxlength="3"></label>
-   ${E.rolle==="Monteur"&&!ISID()?`<label class="f">Selbstkosten je Stunde<input type="number" step="0.01" data-emp="kosten" value="${esc(E.kosten??"")}" placeholder="aus Stundensatz-Kalkulation"></label>`:""}</div>
-  ${E.rolle==="Monteur"?`<div><b style="font-size:13px;color:var(--muted)">Qualifikationen</b><div class="skills">${SKILLS.map(k=>`<label class="sk"><input type="checkbox" data-empsk="${k}" ${E.skills.includes(k)?"checked":""}>${k}</label>`).join("")}</div>
+   ${E.einplanbar&&!ISID()?`<label class="f">Selbstkosten je Stunde<input type="number" step="0.01" data-emp="kosten" value="${esc(E.kosten??"")}" placeholder="aus Stundensatz-Kalkulation"></label>`:""}</div>
+  <div><b style="font-size:13px;color:var(--muted)">Außendienst</b>
+   <label class="sk" style="align-self:flex-start"><input type="checkbox" data-emp="einplanbar" ${E.einplanbar?"checked":""}>Im Außendienst einplanbar</label>
+   <p class="hint">Unabhängig von der Rolle: erscheint auf der Plantafel, in der Empfehlung und kann Anlagen im Wartungspool betreuen. Auch für die Geschäftsführung, wenn sie selbst rausfährt.${E.einplanbar&&E.rolle!=="Monteur"?" Die Wochenstunden oben bestimmen, wie viel Zeit für Einsätze eingeplant wird.":""}</p></div>
+  ${E.einplanbar?`<div><b style="font-size:13px;color:var(--muted)">Qualifikationen</b><div class="skills">${SKILLS.map(k=>`<label class="sk"><input type="checkbox" data-empsk="${k}" ${E.skills.includes(k)?"checked":""}>${k}</label>`).join("")}</div>
    <p class="hint">Bestimmt, welche Anlagen in seinen Pool dürfen und wofür er empfohlen wird.</p></div>`:""}
   ${E.rolle!=="Innendienst"&&ISADM()?`<div><b style="font-size:13px;color:var(--muted)">Kälte</b>
    <label class="sk" style="align-self:flex-start"><input type="checkbox" data-empkaelte="1" ${E.kaelte?"checked":""}>Wiegesystem freischalten</label>
@@ -1875,7 +1878,7 @@ function empAdmin(E){const pool=S.anl.filter(a=>a.betreuer===E.id).length,fut=S.
  return`<div class="panel"><h3>Zugang und Austritt · ${esc(E.name)}</h3>
   <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sec sm" data-resetlogin="${E.id}">Anmeldung zurücksetzen</button><button type="button" class="btn ghost sm" data-lock="${E.id}">${E.gesperrt?"Zugang entsperren":"Zugang sperren"}</button></div>
   <p class="hint">Sperren wirkt sofort auf App und Büro, z. B. wenn ein Handy verloren geht. Die zwischengespeicherten Daten in der App werden beim nächsten Kontakt mit dem Server gelöscht.</p>
-  ${E.aktiv!==false&&E.rolle==="Monteur"?`<div class="box"><b>Austritt</b><span class="hint">${pool} Anlagen im Wartungspool · ${fut} geplante Termine</span>
+  ${E.aktiv!==false&&E.einplanbar?`<div class="box"><b>Austritt</b><span class="hint">${pool} Anlagen im Wartungspool · ${fut} geplante Termine</span>
    <label class="f">Wartungspool übergeben an<select id="exitTo"><option value="">– ohne Monteur –</option>${oth.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join("")}</select></label>
    <button type="button" class="btn sm" style="align-self:flex-start;background:var(--crit);color:#fff" data-exitgo="${E.id}">Austritt durchführen</button>
    <span class="hint">Sperrt den Zugang, übergibt den Pool und stellt künftige Termine zurück in „Einzuplanen“. Berichte und Zeiten bleiben erhalten.</span></div>`:""}</div>`}
@@ -2978,7 +2981,7 @@ document.addEventListener("click",e=>{
  if(t.id==="logout"){fetch("/auth/logout",{method:"POST"}).finally(()=>location.href="/");return}
  if(t.id==="matAdd"){S.mat.push({_id:neueId(),nr:"",bez:"",her:"",ek:0});save();render();return}
  if(t.id==="amAdd"){S.am.push({_id:neueId(),bez:"Neues Arbeitsmittel",art:"Messgerät",sn:"",wer:"",pruef:"Kalibrierung",iv:12,letzte:TODAY});save();render();return}
- if(d.empnew){S.view="adm";S.admTab="user";const used=TECHS.map(t=>t.fi);S.emp={name:"",rolle:"Monteur",start:addD(TODAY,30),base:"Gelnhausen",region:"",std:40,mail:"",tel:"",kurz:"",skills:["Gas"],fi:([1,2,3,4,5,6].find(i=>!used.includes(i))||3),aktiv:true};save();render();const f=$("#empf");if(f&&f.scrollIntoView)f.scrollIntoView({block:"start"});return}
+ if(d.empnew){S.view="adm";S.admTab="user";const used=TECHS.map(t=>t.fi);S.emp={name:"",rolle:"Monteur",start:addD(TODAY,30),base:"Gelnhausen",region:"",std:40,mail:"",tel:"",kurz:"",skills:["Gas"],einplanbar:true,fi:([1,2,3,4,5,6].find(i=>!used.includes(i))||3),aktiv:true};save();render();const f=$("#empf");if(f&&f.scrollIntoView)f.scrollIntoView({block:"start"});return}
  if(d.empedit){S.view="adm";S.admTab="user";S.emp=JSON.parse(JSON.stringify(tech(d.empedit)));S.emp.skills=S.emp.skills||[];
   {const g=S.emp.grenzen||{};S.emp.gBedarf=g.bedarf??"";S.emp.gBestellung=g.bestellung??"";S.emp.gFreigabe=g.freigabe??""}save();render();const f=$("#empf");if(f&&f.scrollIntoView)f.scrollIntoView({block:"start"});return}
  if(d.empx){S.emp=null;save();render();return}
@@ -2986,7 +2989,7 @@ document.addEventListener("click",e=>{
  if(t.id==="empSave"){const E=S.emp;if(E.name.trim().split(/\s+/).length<2){toast("Bitte Vor- und Nachnamen eintragen");return}
   if(!E.mail){toast("Bitte die Microsoft-365-Adresse eintragen");return}
   const body={name:E.name.trim(),email:E.mail.trim(),rolle:E.rolle,kuerzel:(E.kurz||initials(E.name)).toUpperCase(),telefon:E.tel||"",standort:E.base||"Biebergemünd",einsatzgebiet:E.region||"",
-   wochenstunden:+E.std||40,qualifikationen:E.rolle==="Monteur"?E.skills:[],farbe:+E.fi||1,eintritt:E.start||null};
+   wochenstunden:+E.std||40,qualifikationen:E.skills||[],einplanbar:!!E.einplanbar,farbe:+E.fi||1,eintritt:E.start||null};
   if(E.id)body.aktiv=E.aktiv!==false;if(RECHTE.preise&&E.kosten!=null&&E.kosten!=="")body.selbstkosten=+E.kosten;
   if(ISADM())body.kaelte=!!E.kaelte;
   if(RECHTE.einkauf){const z=x=>{const v=String(x??"").trim();if(!v)return null;const n=parseFloat(v.replace(",","."));return isFinite(n)&&n>=0?n:null};
@@ -3028,7 +3031,7 @@ document.addEventListener("change",e=>{const t=e.target;
  if(t.dataset.cfg){const v=t.type==="checkbox"?t.checked:t.type==="number"?(parseFloat(t.value)||0):t.value;setCfg(t.dataset.cfg,v);save();setTimeout(render,0);return}
  if(t.dataset.pausch){const a=anl(t.dataset.pausch);a.pausch=parseFloat(t.value)||undefined;if(!a.pausch)delete a.pausch;save();setTimeout(render,0);return}
  if(t.dataset.mat){const[i,f]=t.dataset.mat.split("|");S.mat[+i][f]=f==="ek"?(parseFloat(t.value)||0):t.value;save();setTimeout(render,0);return}
- if(t.dataset.am){const[i,f]=t.dataset.am.split("|");S.am[+i][f]=f==="iv"?(parseInt(t.value)||12):t.value;save();setTimeout(render,0);return}if(t.dataset.emp&&S.emp){S.emp[t.dataset.emp]=t.type==="checkbox"?t.checked:t.value;if(t.dataset.emp==="name"&&!S.emp.kurz)S.emp.kurz=initials(t.value);save();if(t.tagName==="SELECT"||t.dataset.emp==="name")setTimeout(render,0);return}if(t.dataset.empkaelte&&S.emp){S.emp.kaelte=t.checked;save();setTimeout(render,0);return}if(t.dataset.empsk&&S.emp){const k=t.dataset.empsk;S.emp.skills=t.checked?[...new Set([...S.emp.skills,k])]:S.emp.skills.filter(x=>x!==k);save();return}if(t.dataset.nf&&S.nf){S.nf[t.dataset.nf]=t.value;save();if(t.tagName==="SELECT")setTimeout(drawer,0);return}if(t.dataset.betr){const a=anl(t.dataset.betr);a.betreuer=t.value||null;save();render();toast(a.nv+(a.betreuer?" → Pool "+tech(a.betreuer).name:" ohne Monteur"));return}if(t.dataset.wsel){const s=new Set(S.wsel||[]);t.checked?s.add(t.dataset.wsel):s.delete(t.dataset.wsel);S.wsel=[...s];save();render()}});
+ if(t.dataset.am){const[i,f]=t.dataset.am.split("|");S.am[+i][f]=f==="iv"?(parseInt(t.value)||12):t.value;save();setTimeout(render,0);return}if(t.dataset.emp&&S.emp){S.emp[t.dataset.emp]=t.type==="checkbox"?t.checked:t.value;if(t.dataset.emp==="rolle"&&!S.emp.id)S.emp.einplanbar=t.value!=="Innendienst";if(t.dataset.emp==="einplanbar")setTimeout(render,0);if(t.dataset.emp==="name"&&!S.emp.kurz)S.emp.kurz=initials(t.value);save();if(t.tagName==="SELECT"||t.dataset.emp==="name")setTimeout(render,0);return}if(t.dataset.empkaelte&&S.emp){S.emp.kaelte=t.checked;save();setTimeout(render,0);return}if(t.dataset.empsk&&S.emp){const k=t.dataset.empsk;S.emp.skills=t.checked?[...new Set([...S.emp.skills,k])]:S.emp.skills.filter(x=>x!==k);save();return}if(t.dataset.nf&&S.nf){S.nf[t.dataset.nf]=t.value;save();if(t.tagName==="SELECT")setTimeout(drawer,0);return}if(t.dataset.betr){const a=anl(t.dataset.betr);a.betreuer=t.value||null;save();render();toast(a.nv+(a.betreuer?" → Pool "+tech(a.betreuer).name:" ohne Monteur"));return}if(t.dataset.wsel){const s=new Set(S.wsel||[]);t.checked?s.add(t.dataset.wsel):s.delete(t.dataset.wsel);S.wsel=[...s];save();render()}});
 document.addEventListener("input",e=>{const t=e.target;if(t.dataset.af&&S.af&&t.tagName!=="SELECT"){S.af[t.dataset.af]=t.value;return}if(t.dataset.kf&&S.kf){S.kf[t.dataset.kf]=t.value;return}if(t.id==="dbq"){S.dbQ=t.value;save();const p=t.selectionStart;render();const n=$("#dbq");if(n){n.focus();try{n.setSelectionRange(p,p)}catch(x){}}return}if(t.dataset.emp&&S.emp&&t.type!=="checkbox"){S.emp[t.dataset.emp]=t.value;save()}if(t.dataset.nf&&S.nf&&t.tagName!=="SELECT"){S.nf[t.dataset.nf]=t.value;save()}});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&(S.drawer||S.sel||S.a4||S.rv)){if(S.rv)S.rv=null;else if(S.a4)S.a4=null;else{if(S.drawer&&BD){BD.weg();$("#layer").innerHTML=""}S.drawer=null;S.sel=null}save();render()}});
 (async()=>{

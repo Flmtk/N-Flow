@@ -23,6 +23,8 @@ interface Eingabe {
   grenzen?: Grenzen;
   /** Wiegesystem Kälte. Nur mit dem Recht „Administration“ änderbar. */
   kaelte?: boolean;
+  /** Im Außendienst einplanbar: Plantafel, Qualifikationen, Wartungspool. Unabhängig von der Rolle. */
+  einplanbar?: boolean;
 }
 
 /** Obergrenzen je Person in Euro. null oder 0 heißt: Vorgabe aus Einkauf > Einstellungen. */
@@ -38,6 +40,7 @@ function pruefe(e: Eingabe, neu: boolean): string | null {
   }
   if (e.rolle !== undefined && !ROLLEN.includes(e.rolle)) return "Unbekannte Rolle.";
   if (e.kaelte !== undefined && typeof e.kaelte !== "boolean") return "Freischaltung Kälte bitte als ja oder nein.";
+  if (e.einplanbar !== undefined && typeof e.einplanbar !== "boolean") return "Einplanbar bitte als ja oder nein.";
   if (e.qualifikationen?.some((q) => !QUALIFIKATIONEN.includes(q))) return "Unbekannte Qualifikation.";
   if (e.grenzen !== undefined) {
     if (typeof e.grenzen !== "object" || e.grenzen === null || Array.isArray(e.grenzen)) return "Obergrenzen konnten nicht gelesen werden.";
@@ -52,7 +55,7 @@ function pruefe(e: Eingabe, neu: boolean): string | null {
 }
 
 const SPALTEN = sql`id, kuerzel, name, email, rolle, telefon, standort, einsatzgebiet, wochenstunden::float,
-  selbstkosten::float, qualifikationen, farbe, eintritt, aktiv, gesperrt, letzte_anmeldung, grenzen, kaelte`;
+  selbstkosten::float, qualifikationen, farbe, eintritt, aktiv, gesperrt, letzte_anmeldung, grenzen, kaelte, einplanbar`;
 
 export async function mitarbeiterRouten(app: FastifyInstance): Promise<void> {
   app.get("/api/mitarbeiter", { preHandler: brauche("mitarbeiter") }, async () => ({
@@ -70,10 +73,11 @@ export async function mitarbeiterRouten(app: FastifyInstance): Promise<void> {
     try {
       const [m] = await sql`
         insert into mitarbeiter (kuerzel, name, email, rolle, telefon, standort, einsatzgebiet, wochenstunden,
-          selbstkosten, qualifikationen, farbe, eintritt)
+          selbstkosten, qualifikationen, farbe, eintritt, einplanbar)
         values (${kuerzel}, ${name}, ${e.email!.trim().toLowerCase()}, ${e.rolle ?? "Monteur"}, ${e.telefon ?? ""},
           ${e.standort ?? "Biebergemünd"}, ${e.einsatzgebiet ?? ""}, ${e.wochenstunden ?? 40}, ${e.selbstkosten ?? null},
-          ${e.qualifikationen ?? []}, ${e.farbe ?? 1}, ${e.eintritt || null})
+          ${e.qualifikationen ?? []}, ${e.farbe ?? 1}, ${e.eintritt || null},
+          ${e.einplanbar ?? (e.rolle ?? "Monteur") === "Monteur"})
         returning ${SPALTEN}`;
       await protokolliere(anfrage.benutzer!.name, "Mitarbeiter angelegt", `${name}, ${m.rolle}`);
       return m;
@@ -99,7 +103,7 @@ export async function mitarbeiterRouten(app: FastifyInstance): Promise<void> {
         return antwort.code(400).send({ fehler: "Die eigene Rolle als Geschäftsführung kann man nicht selbst herabsetzen." });
       }
       const erlaubt = ["name", "email", "rolle", "kuerzel", "telefon", "standort", "einsatzgebiet", "wochenstunden",
-        "selbstkosten", "qualifikationen", "farbe", "eintritt", "aktiv", "grenzen", "kaelte"] as const;
+        "selbstkosten", "qualifikationen", "farbe", "eintritt", "aktiv", "grenzen", "kaelte", "einplanbar"] as const;
       const werte: Record<string, unknown> = {};
       for (const k of erlaubt) {
         if (e[k] === undefined) continue;
@@ -113,6 +117,9 @@ export async function mitarbeiterRouten(app: FastifyInstance): Promise<void> {
       await protokolliere(anfrage.benutzer!.name, "Mitarbeiter bearbeitet", `${m.name}: ${Object.keys(werte).join(", ")}`);
       if (e.kaelte !== undefined) {
         await protokolliere(anfrage.benutzer!.name, e.kaelte ? "Wiegesystem Kälte freigeschaltet" : "Wiegesystem Kälte entzogen", m.name);
+      }
+      if (e.einplanbar !== undefined) {
+        await protokolliere(anfrage.benutzer!.name, e.einplanbar ? "Im Außendienst einplanbar" : "Nicht mehr im Außendienst einplanbar", m.name);
       }
       return m;
     },

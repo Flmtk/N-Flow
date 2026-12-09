@@ -713,7 +713,6 @@ function nav(){
   <button type="button" class="klapp" data-klapp="1" aria-expanded="${offen}" aria-label="${offen?"Seitenleiste einklappen":"Seitenleiste aufklappen"}"><span class="lic">${I.klapp}</span><span class="slt">Einklappen</span></button>
   <div class="lliste"><span class="shl" aria-hidden="true"></span>
   ${it.map(([k,l,c])=>`<div class="lbw"><button type="button" class="nav" data-view="${k}" ${S.view===k?'aria-current="page"':""} aria-label="${esc(l)}${c?", "+c:""}"><span class="lic">${I[k]}${c?`<i class="slz">${c}</i>`:""}</span><span class="slt">${l}</span>${c?`<span class="cnt">${c}</span>`:""}</button><span class="stip" aria-hidden="true">${l}${c?`<small>${c}</small>`:""}</span></div>`).join("")}
-  <div class="lbw"><button type="button" class="nav" data-href="/app/" aria-label="Monteur-App"><span class="lic">${I.handy}</span><span class="slt">Monteur-App</span></button><span class="stip" aria-hidden="true">Monteur-App</span></div>
   </div>
   <button type="button" class="foot acct" data-go="set:allg" aria-label="Angemeldet als ${esc(ME().name)}"><span class="sav" style="background:${ME().soft};color:${ME().farbe}">${esc(ME().kurz)}</span><span class="slt">Angemeldet als<br><b>${esc(ME().name)}</b><br>${esc(ME().rolle)}</span></button>${syncHtml()}</div>`;
  dock(it);
@@ -727,7 +726,6 @@ function dock(it){let d=$("#dock");const unten=(S.cfg.navOrt||"links")==="unten"
   d.innerHTML=`<div class="dkw"><span class="dkm" aria-hidden="true"></span>${L.map(([k,l,c])=>`<button type="button" class="dk" data-view="${k}">${esc(kurz[k]||l)}${c?`<i class="dkz">${c}</i>`:""}</button>`).join("")}</div>
    <div class="dmehr"><button type="button" class="dk mehr" data-dmehr="1" aria-expanded="false" aria-haspopup="true">Mehr${rest.some(x=>x[2])?'<i class="dkz">•</i>':""}</button>
     <div class="dmenu" role="menu">${rest.map(([k,l,c])=>`<button type="button" role="menuitem" data-view="${k}">${I[k]}<span>${l}</span>${c?`<i class="cnt">${c}</i>`:""}</button>`).join("")}
-     <button type="button" role="menuitem" data-href="/app/">${I.handy}<span>Monteur-App</span></button>
      <button type="button" role="menuitem" data-go="set:allg"><span class="sav" style="background:${ME().soft};color:${ME().farbe}">${esc(ME().kurz)}</span><span>${esc(ME().name)}<small>${esc(ME().rolle)}</small></span></button>
      <div class="dsync">${syncHtml()}</div></div></div>
    <button type="button" class="plus" data-newo="" aria-label="Neuer Auftrag">${I.plus}</button>`}

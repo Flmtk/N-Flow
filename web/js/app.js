@@ -33,8 +33,11 @@ async function start() {
   try {
     const info = await fetch("/api/ich", { credentials: "same-origin" }).then((r) => r.json());
     if (!info.angemeldet) return anmeldeSeite(info);
-    // Monteure in die App, Büro und Geschäftsführung in die Planung
-    location.replace(ziel || (info.rechte && info.rechte.planung ? "/buero/" : "/app/"));
+    // Monteure in die App, Büro und Geschäftsführung in die Planung.
+    // Wer selbst im Außendienst fährt, landet am Handy direkt in der App (dort gibt es „Zum Büro“).
+    const handy = window.matchMedia("(max-width: 820px)").matches;
+    const planung = info.rechte && info.rechte.planung;
+    location.replace(ziel || (planung && !(handy && info.benutzer && info.benutzer.einplanbar) ? "/buero/" : "/app/"));
   } catch (err) {
     $("#app").innerHTML = `<div class="anmeldung"><div class="karte"><h2>N-Flow ist gerade nicht erreichbar</h2><p class="leise">Bitte später erneut versuchen.</p></div></div>`;
   }

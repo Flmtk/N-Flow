@@ -533,7 +533,7 @@ function aufbauen(){
    hist:ber.filter(b=>b.nv===a.nv).sort((x,y)=>String(y.datum).localeCompare(String(x.datum))).slice(0,10).map(b=>[fmt(b.datum),b.art,[b.zustand,b.qa!=null?"qA "+String(b.qa).replace(".",",")+" %":""].filter(Boolean).join(", ")||b.sb]),
    maengel:a.maengel||[],details:a.details||null,schema:a.schema||"",letzte:a.letzteMessung||null,_a:a}}
  AUFTRAEGE=NF.liste("auftraege");
- JOBS=AUFTRAEGE.filter(o=>o.tech===TECH.id&&o.date===T&&(o.status==="geplant"||o.status==="erledigt")&&ANLAGEN[qOf(o.nv)])
+ JOBS=AUFTRAEGE.filter(o=>o.tech===TECH.id&&(o.date===T||o.id===S.sprungJob)&&(o.status==="geplant"||o.status==="erledigt")&&ANLAGEN[qOf(o.nv)])
   .sort((a,b)=>String(a.time).localeCompare(String(b.time)))
   .map(o=>({id:o.id,q:qOf(o.nv),zeit:o.time||"–",dauer:(o.dauer!=null?String(o.dauer).replace(".",","):"–")+" h",art:o.art,grund:o.leistung&&o.art!=="Wartung"?o.leistung:o.grund,prio:o.prio==="hoch"||o.art==="Störung"?"cr":"",status:o.status,unterwegs:o.unterwegs&&String(o.unterwegs.zeit||"").slice(0,10)===T?o.unterwegs:null}));
  PLAN=AUFTRAEGE.filter(o=>o.tech===TECH.id&&o.date>T&&o.status==="geplant"&&ANLAGEN[qOf(o.nv)]).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).map(o=>({iso:o.date,zeit:o.time||"",q:qOf(o.nv),art:o.art}));
@@ -791,6 +791,15 @@ async function scanStart(){scanStopp();const v=$("#scanV"),pEl=$("#scanP");if(!v
   setTimeout(schritt,250)};
  schritt()}
 function kennungAus(text){const m=String(text).match(/\/a\/([A-Za-z0-9]{6,16})/);if(m)return m[1];return/^[A-Za-z0-9]{6,16}$/.test(text)?text:null}
+/* Aus dem Büro „Bericht ausfüllen“: öffnet genau diesen Auftrag, auch wenn er nicht heute liegt.
+   Gehört er jemand anderem, arbeitet die Planung „für“ diese Person (wie im Ich-Tab). */
+function auftragOeffnen(id){const o=NF.get("auftraege",id),ich=NF.ich.benutzer;
+ if(!o){toast("Auftrag "+id+" nicht gefunden");return}
+ if(o.status!=="geplant"){toast("Auftrag "+id+" ist nicht mehr offen");return}
+ if(o.tech!==ich.id&&!RECHTE.planung){toast("Dieser Auftrag ist nicht dir zugeteilt");return}
+ S.alsTech=o.tech===ich.id?null:o.tech;S.sprungJob=id;save();aufbauen();
+ const j=JOBS.find(x=>x.id===id);if(!j){toast("Zu diesem Auftrag fehlt die Anlage");return}
+ go("anlage",{q:j.q,from:"heute"});if(S.alsTech)toast("Du arbeitest jetzt für "+TECH.name)}
 function kennungOeffnen(text){const fm=String(text).match(/\/f\/([A-Za-z0-9]{6,16})/)||String(text).match(/^(FL[A-Z0-9]{8})$/);if(fm){flascheOeffnen(fm[1]);return}
  const k=kennungAus(text);if(!k){toast("Kein NOVIS-Aufkleber erkannt");return}
  if(ANLAGEN[k]){toast("Aufkleber erkannt: "+ANLAGEN[k].nv);go("anlage",{q:k,from:"scan"});return}
@@ -1145,7 +1154,7 @@ async function finish(){
   mat:r.material.length,materialListe:r.material.map(m=>({nr:m.nr,menge:m.menge})),qa,zustand:r.zustand,folge:folgeFor(r.job).length,plan:o?o.dauer:null,kreis:!!r.wp,kaeAb:ks?ks.ab:null,kaeEin:ks?ks.ein:null,daten});
  if(o)NF.setze("auftraege",r.job,{status:"erledigt"});
  const entry={sb,job:r.job,q:r.q,kunde:a.kunde.name1,nv:a.nv,art:r.einsatzart,zeit:new Date().toLocaleString("de-DE"),status:"queued",zustand:r.zustand,qa,folge:folgeFor(r.job).length,kae:ks,az:r2(arbH(r))};
- delete S.reports[r.job];S.cur=null;S.last=entry;go("fertig",{tab:"heute"});toast(S.online?sb+" gespeichert, das Büro sieht ihn gleich":sb+" auf dem Handy gespeichert – wird bei Netz gesendet");
+ delete S.reports[r.job];if(S.sprungJob===r.job)S.sprungJob=null;S.cur=null;S.last=entry;go("fertig",{tab:"heute"});toast(S.online?sb+" gespeichert, das Büro sieht ihn gleich":sb+" auf dem Handy gespeichert – wird bei Netz gesendet");
 }
 function vFertig(){
  const e=S.last;if(!e||!ANLAGEN[e.q]){go("heute",{tab:"heute"});return}
@@ -2373,7 +2382,7 @@ document.addEventListener("keydown",e=>{const t=e.target;if(e.key!=="Enter"||!t.
  const alle=[...document.querySelectorAll("input[data-mv]")],i=alle.indexOf(t);
  if(i>=0&&i<alle.length-1&&alle[i+1].dataset.mv.split("|")[0]===t.dataset.mv.split("|")[0]&&(mAnsicht()==="tabelle"||alle[i+1].dataset.mv.split("|")[1]===t.dataset.mv.split("|")[1])){alle[i+1].focus();alle[i+1].select&&alle[i+1].select();return}
  const[sd]=t.dataset.mv.split("|"),r=R();if(mAnsicht()==="punkt"&&r){const x=r.mess[sd];if((+x.sel||0)<x.rows.length-1){x.sel=(+x.sel||0)+1;save();render();mFokus(sd);return}}t.blur()});
-let lastDk=null;window.addEventListener("resize",()=>{const dk=isDesk();if(dk!==lastDk){lastDk=dk;if(S.view==="scan"&&dk)S.view="suche";render()}});
+let lastDk=null;window.addEventListener("resize",()=>{if(!NF.ich)return;const dk=isDesk();if(dk!==lastDk){lastDk=dk;if(S.view==="scan"&&dk)S.view="suche";render()}});
 let belegDatei=null;
 (async()=>{
  main.innerHTML='<div class="lade">N-Flow lädt …</div>';
@@ -2390,6 +2399,8 @@ let belegDatei=null;
   if(m){history.replaceState(null,"",location.pathname);S.tab="heute";S.ekWe=null;go("lieferung",{ekLief:decodeURIComponent(m[1])});return}
   m=/^#rechnung=(.+)$/.exec(location.hash);
   if(m){history.replaceState(null,"",location.pathname);S.tab="heute";S.ekRf=null;go("rechnung",{ekRe:decodeURIComponent(m[1])});ekLaden();return}
+  m=/^#auftrag=(.+)$/.exec(location.hash);
+  if(m){history.replaceState(null,"",location.pathname);auftragOeffnen(decodeURIComponent(m[1]));return}
   m=/^#bedarf=(.+)$/.exec(location.hash);
   if(m){history.replaceState(null,"",location.pathname);S.tab="heute";S.bed=null;go("bedarf")}};
  render();lastDk=isDesk();sprung();ekLaden();ekGrenzen();

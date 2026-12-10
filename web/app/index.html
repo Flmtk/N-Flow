@@ -805,7 +805,9 @@ function vAnlage(){
   ${hinweiseOffen(a.nv).map(h=>`<button type="button" class="hwalert" data-hinweis="${esc(a.nv)}"><span class="ihint-app" aria-hidden="true">i</span><span><b>Hinweis vom Büro</b><br>${esc(h.text)}</span></button>`).join("")}
   ${a.maengel.map(m=>`<div class="alert wa"><b>Offener Mangel:</b> ${esc(m)}</div>`).join("")}
   ${(S.folgen||[]).filter(f=>f.q===S.q).map(f=>`<div class="alert wa"><b>Folgeauftrag ${f.id}</b> · ${esc(f.dring)}<br>${esc(f.text)}</div>`).join("")}
+  ${job&&job.id&&(NF.get("auftraege",job.id)||{}).hinw?`<div class="alert wa"><b>Hinweis an dich:</b> ${esc(NF.get("auftraege",job.id).hinw)}</div>`:""}
   <div class="panel"><h4>Vor Ort</h4><dl class="kv"><dt>Ansprechpartner</dt><dd>${esc(a.ansprech)}</dd><dt>Zugang</dt><dd>${esc(a.zugang)}</dd><dt>Telefon</dt><dd class="mono">${esc(a.kunde.tel)}</dd></dl></div>
+  ${verwPanelApp(a.nv)}
   ${a.details?detailPanels(a.details):""}
   ${unterwegsPanel(a,job)}
   <div class="panel"><h4>Historie</h4>${a.hist.length?`<div class="hist">${a.hist.map(h=>`<div><time>${h[0]}</time><span><b>${esc(h[1])}</b><br>${esc(h[2])}</span></div>`).join("")}</div>`:'<p class="hint">Noch keine Einsätze dokumentiert. Das ist der erste Besuch.</p>'}</div>
@@ -1228,6 +1230,10 @@ function ichFahrzeug(){const fz=meinFahrzeug();
  ${flaschenPanel()}
  ${kontaktePanel()}`}
 function kontaktePanel(){return ichAuto()}
+/* Hausverwaltung und Hausmeister der Liegenschaft, zentral im Büro gepflegt */
+function verwPanelApp(nv){const roh=NF.get("anlagen",nv)||{},zeile=(titel,id)=>{const v=id&&NF.get("verwaltungen",id);if(!v)return"";const nr=v.mobil||v.tel;
+ return`<dt>${titel}</dt><dd>${esc(v.name)}${v.ansprech?" · "+esc(v.ansprech):""}${nr?`<br><a href="tel:${esc(nr)}" class="mono">${esc(nr)}</a>`:""}${v.notiz?`<br><span class="hint">${esc(v.notiz)}</span>`:""}</dd>`};
+ const h=zeile("Hausverwaltung",roh.verw)+zeile("Hausmeister",roh.hm);return h?`<div class="panel"><h4>Verwaltung</h4><dl class="kv">${h}</dl></div>`:""}
 function kalAboPanel(){return`<div class="panel"><h4>Im iPhone-Kalender anzeigen</h4>
   <p class="hint">Einsätze, Urlaub und Blocks erscheinen automatisch im Apple Kalender und aktualisieren sich selbst. Einmal einrichten genügt.</p>
   ${S.calAbo?`<ol class="hint" style="padding-left:18px;margin:0;display:flex;flex-direction:column;gap:4px"><li>iPhone: Einstellungen › Apps › Kalender › Kalenderaccounts › Account hinzufügen › Andere › Kalenderabo hinzufügen</li><li>Diese Adresse einfügen:</li></ol>
@@ -2336,7 +2342,7 @@ let belegDatei=null;
 (async()=>{
  main.innerHTML='<div class="lade">N-Flow lädt …</div>';
  let ich=null;
- try{ich=await NF.start({sammlungen:["kunden","anlagen","auftraege","berichte","abwesenheiten","belege","zeiten","artikel","kontakte","bestaetigungen","einstellungen","fahrzeuge","bestellungen","bedarf","kostenstellen","flaschen"],kurz:true,nummern:["A","SB","NV","K"]})}
+ try{ich=await NF.start({sammlungen:["kunden","anlagen","auftraege","berichte","abwesenheiten","belege","zeiten","artikel","kontakte","bestaetigungen","einstellungen","fahrzeuge","bestellungen","bedarf","kostenstellen","flaschen","verwaltungen"],kurz:true,nummern:["A","SB","NV","K"]})}
  catch(e){main.innerHTML=`<div class="lade">${esc(e.message)}</div>`;return}
  if(!ich)return;
  RECHTE=ich.rechte||{};uiLaden();if(!S.reports)S.reports={};

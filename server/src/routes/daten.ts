@@ -57,6 +57,8 @@ export const SAMMLUNGEN: Record<string, Regel> = {
   // Kälte: Kältemittel- und Stickstoffflaschen mit allen Wägungen. Schreiben nur, wer das
   // Wiegesystem freigeschaltet hat (oder das Büro mit Plantafel-Recht), siehe pruefe().
   flaschen: { lesen: "eigene", schreiben: "eigene", loeschen: "admin", schluessel: "id" },
+  // Hausverwaltungen und Hausmeister: einmal gepflegt, an den Anlagen nur verknüpft (verw, hm).
+  verwaltungen: { lesen: "eigene", schreiben: "planung", loeschen: "admin", schluessel: "id" },
 };
 
 /** Einstellungen: „preise“ (Preise, Warnungen) nur mit Recht „preise“, „allgemein“ für alle lesbar. */
@@ -174,7 +176,7 @@ function pruefe(s: string, b: Benutzer, r: Rechte, alt: Daten | null, neu: Daten
   if (s === "flaschen") flaschenBuchungen(alt, neu);
   if (s === "anlagen" && !r.planung && alt) {
     // Vertragsdaten und Pool-Zuordnung bestimmt das Büro
-    for (const k of ["betreuer", "pausch", "vertrag", "zyk", "hinweise"]) neu[k] = alt[k];
+    for (const k of ["betreuer", "pausch", "vertrag", "zyk", "hinweise", "verw", "hm"]) neu[k] = alt[k];
   }
   return null;
 }

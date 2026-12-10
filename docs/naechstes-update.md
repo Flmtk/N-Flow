@@ -1,3 +1,37 @@
+## Update vom 10.12.2026 — Plantafel, Aufgaben, Krankmeldung, Auftragsnummern je Bereich
+
+Einspielen: `cd /docker/n-flow-test && sh ops/update.sh`. **Migration 013** (Spalte `vorgesetzter` bei den Mitarbeitern, läuft beim Start automatisch). App-Cache v26. Enthält auch das Update „Auftrag mit Reitern, Hausverwaltung und Hausmeister“.
+
+**Nach dem Einspielen:**
+1. Büro neu laden, N-Flow am Handy einmal ganz schließen und neu öffnen.
+2. Einstellungen › Allgemein › **Auftragsnummern**: Kennzahlen prüfen (Gas 17, Wärmepumpe 18, Öl 16, Kälte 19, Sonstige 15, Intern 10).
+3. Einstellungen › Allgemein › Firmendaten › **Service-E-Mail**: an diese Adresse geht die Krankmeldung.
+4. Administration › Mitarbeiter: bei jedem den **Vorgesetzten** setzen (leer = Geschäftsführung).
+
+**Plantafel**
+- Unter dem Namen stehen keine Stunden mehr, dafür ein **i**: Telefon, Qualifikationen, Fahrzeug mit Lagerbestand und Link „Fahrzeug und Lager öffnen“ (neues Fenster, Direktlink `#fz=`).
+- Klick auf ein freies Feld: **Neue Aufgabe**, **Auftrag anlegen** (Mitarbeiter und Tag vorbelegt), **Abwesenheit** Krank, Urlaub oder Block. Vom Büro eingetragen gilt sofort, ohne Antrag.
+- Krank steht im Plan nur als rotes **„Abwesend“**. Termine an dem Tag bleiben stehen und sind rot markiert („Aufmerksamkeit erforderlich“), dazu ein Eintrag unter „Braucht Aufmerksamkeit“. Abwesend sperrt die Planung wie Urlaub.
+- Abwesenheiten und Aufgaben im Plan anklicken zum Bearbeiten oder Löschen.
+
+**Aufgaben (neu)**
+- Titel, Kategorie, Von/Bis, Uhrzeit optional, Beschreibung. Mitteilung aufs Handy (neue Mitteilungsart „Aufgaben“).
+- In der App unter „Heute“ zum Abhaken, auch offline. Der Monteur darf nur abhaken, ändern kann das Büro.
+- Mit Uhrzeit hält die Aufgabe die Zeit bei der Einplanung frei. Aufgaben stehen auch im Kalender-Abo.
+
+**Krankmeldung aus der App**
+- Ich › Zeiten › **Krank**: von, bis voraussichtlich, die betroffenen Termine werden angezeigt. Gilt sofort.
+- Sofort eine Mail mit **hoher Priorität** an die Service-E-Mail und an den Vorgesetzten, mit den betroffenen Terminen. Kein Grund, keine Diagnose. **Keine Mail an Kunden.** Das Büro bekommt zusätzlich eine Mitteilung („Krankmeldungen“).
+
+**Auftragsnummern je Bereich**
+- Kennzahl + fortlaufend, ohne Jahr: Gas 1701, 1702 …, Wärmepumpe 1801 … Nach 99 geht es mit 17100 weiter.
+- Der Bereich kommt aus der Energieart der Anlage. Die App hält je Bereich einen kleinen Vorrat für offline. Bisherige Aufträge behalten ihre A-Nummer.
+
+**Weiteres**
+- Wochenbericht: Urlaub und Krankheit senken das Soll in der Auslastung.
+
+---
+
 ## Update vom 06.12.2026 (2) — Simulation und Berichte von Hand
 
 Einspielen: `cd /docker/n-flow-test && sh ops/update.sh`. **Migration 011** (Tabelle `simulation_log`, läuft beim Start automatisch). App-Cache unverändert.

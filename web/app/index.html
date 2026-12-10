@@ -459,6 +459,13 @@ td .mvor{text-align:center;margin-top:1px}
 .ocrw{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .uwmin button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
 .f.erkannt input,.f.erkannt select{box-shadow:0 0 0 2px var(--accent) inset}
+.aufgl{display:flex;flex-direction:column;gap:0;padding:4px 0}
+.aufgz{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-top:1px solid var(--line,#ececea);cursor:pointer}.aufgz:first-child{border-top:0}
+.aufgz input{width:22px;height:22px;margin:0;flex:none;accent-color:var(--accent)}.aufgz>span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.aufgz small{color:var(--muted);font-size:13px}.aufgz.ok b{text-decoration:line-through;color:var(--muted)}
+.aufgz.bald{cursor:default;opacity:.75}.aufgz.bald .dot{width:10px;height:10px;border-radius:50%;background:#8b6bc4;margin:6px 6px 0;flex:none}
+.btn.krank{background:var(--crit);color:#fff}.kz{padding:6px 0;font-size:14px}
+.grid2>label input{min-width:0;max-width:100%;box-sizing:border-box}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&family=Barlow+Condensed:wght@400&display=swap">
 <link rel="stylesheet" href="/css/design.css">
@@ -683,6 +690,8 @@ function vHeute(){
  main.innerHTML=`<div class="pad ios">
   <div class="ltitel"><h1>Heute</h1><p>${esc(datum)} · ${gruss()}, ${esc(TECH.name.split(" ")[0])}</p></div>
   ${JOBS.length?`<div class="tkacheln"><div class="tk akz"><b>${offen.length}</b><span>offen</span></div><div class="tk"><b>${erledigt}</b><span>erledigt</span></div><div class="tk"><b>${de(JOBS.reduce((x,j)=>x+(parseFloat(String(j.dauer||0).replace(",","."))||0),0),1)}</b><span>Std. geplant</span></div></div>`:""}
+  ${krankHint()}
+  ${aufgabenCard()}
   ${wartHint()}
   ${nx?`<button type="button" class="naechst" data-job="${esc(nx.id)}"><span class="nz">${esc(nx.zeit)}</span><span class="nd"><b>${esc(na.kunde.name1)}</b><span>${esc(na.kunde.str)}, ${esc(na.kunde.ort)}</span><span>${esc(geraetTxt(na))}</span></span></button>`:""}
   ${offen.length?`<div class="sekt"><span>Tour · ${offen.length} offen</span>${erledigt?`<span>${erledigt} erledigt</span>`:""}</div>
@@ -805,7 +814,9 @@ function vAnlage(){
   ${hinweiseOffen(a.nv).map(h=>`<button type="button" class="hwalert" data-hinweis="${esc(a.nv)}"><span class="ihint-app" aria-hidden="true">i</span><span><b>Hinweis vom Büro</b><br>${esc(h.text)}</span></button>`).join("")}
   ${a.maengel.map(m=>`<div class="alert wa"><b>Offener Mangel:</b> ${esc(m)}</div>`).join("")}
   ${(S.folgen||[]).filter(f=>f.q===S.q).map(f=>`<div class="alert wa"><b>Folgeauftrag ${f.id}</b> · ${esc(f.dring)}<br>${esc(f.text)}</div>`).join("")}
+  ${job&&job.id&&(NF.get("auftraege",job.id)||{}).hinw?`<div class="alert wa"><b>Hinweis an dich:</b> ${esc(NF.get("auftraege",job.id).hinw)}</div>`:""}
   <div class="panel"><h4>Vor Ort</h4><dl class="kv"><dt>Ansprechpartner</dt><dd>${esc(a.ansprech)}</dd><dt>Zugang</dt><dd>${esc(a.zugang)}</dd><dt>Telefon</dt><dd class="mono">${esc(a.kunde.tel)}</dd></dl></div>
+  ${verwPanelApp(a.nv)}
   ${a.details?detailPanels(a.details):""}
   ${unterwegsPanel(a,job)}
   <div class="panel"><h4>Historie</h4>${a.hist.length?`<div class="hist">${a.hist.map(h=>`<div><time>${h[0]}</time><span><b>${esc(h[1])}</b><br>${esc(h[2])}</span></div>`).join("")}</div>`:'<p class="hint">Noch keine Einsätze dokumentiert. Das ist der erste Besuch.</p>'}</div>
@@ -1200,8 +1211,8 @@ function vIch(){
   ${body}
  </div>`;
 }
-function ichZeiten(){const z=["stempeln","abw","kal"].includes(S.zeitTab)?S.zeitTab:"stempeln";
- return`<div class="seg unterseg" role="group" aria-label="Zeiten">${[["stempeln","Stempeln"],["abw","Urlaub und Block"],["kal","Kalender"]].map(([k,l])=>`<button type="button" data-zt="${k}" aria-pressed="${z===k}">${l}</button>`).join("")}</div>`+({stempeln:ichZeit,abw:ichAbw,kal:ichKal}[z])()}
+function ichZeiten(){const z=["stempeln","abw","krank","kal"].includes(S.zeitTab)?S.zeitTab:"stempeln";
+ return`<div class="seg unterseg" role="group" aria-label="Zeiten">${[["stempeln","Stempeln"],["abw","Urlaub"],["krank","Krank"],["kal","Kalender"]].map(([k,l])=>`<button type="button" data-zt="${k}" aria-pressed="${z===k}">${l}</button>`).join("")}</div>`+({stempeln:ichZeit,abw:ichAbw,krank:ichKrank,kal:ichKal}[z])()}
 function ichEinst(){const th=NFDESIGN.theme();
  return`<div class="panel"><h4>Farbschema</h4><div class="schemawahl">${Object.entries(NFDESIGN.schemata).map(([k,l])=>`<button type="button" data-schema="${k}" aria-pressed="${NFDESIGN.schema()===k}"><span class="sw sw-${k}">${NFDESIGN.n()}</span>${l}</button>`).join("")}</div></div>
  <div class="panel"><h4>Darstellung</h4><div class="seg" role="group">${[["auto","Wie Handy"],["light","Hell"],["dark","Dunkel"]].map(([k,l])=>`<button type="button" data-themeset="${k}" aria-pressed="${th===k}">${l}</button>`).join("")}</div></div>
@@ -1228,6 +1239,10 @@ function ichFahrzeug(){const fz=meinFahrzeug();
  ${flaschenPanel()}
  ${kontaktePanel()}`}
 function kontaktePanel(){return ichAuto()}
+/* Hausverwaltung und Hausmeister der Liegenschaft, zentral im Büro gepflegt */
+function verwPanelApp(nv){const roh=NF.get("anlagen",nv)||{},zeile=(titel,id)=>{const v=id&&NF.get("verwaltungen",id);if(!v)return"";const nr=v.mobil||v.tel;
+ return`<dt>${titel}</dt><dd>${esc(v.name)}${v.ansprech?" · "+esc(v.ansprech):""}${nr?`<br><a href="tel:${esc(nr)}" class="mono">${esc(nr)}</a>`:""}${v.notiz?`<br><span class="hint">${esc(v.notiz)}</span>`:""}</dd>`};
+ const h=zeile("Hausverwaltung",roh.verw)+zeile("Hausmeister",roh.hm);return h?`<div class="panel"><h4>Verwaltung</h4><dl class="kv">${h}</dl></div>`:""}
 function kalAboPanel(){return`<div class="panel"><h4>Im iPhone-Kalender anzeigen</h4>
   <p class="hint">Einsätze, Urlaub und Blocks erscheinen automatisch im Apple Kalender und aktualisieren sich selbst. Einmal einrichten genügt.</p>
   ${S.calAbo?`<ol class="hint" style="padding-left:18px;margin:0;display:flex;flex-direction:column;gap:4px"><li>iPhone: Einstellungen › Apps › Kalender › Kalenderaccounts › Account hinzufügen › Andere › Kalenderabo hinzufügen</li><li>Diese Adresse einfügen:</li></ol>
@@ -1310,6 +1325,26 @@ function ichBelege(){
  <div class="panel"><h4>Meine Belege ${offen?`<span class="chip wa">${offen} wartet auf Netz</span>`:""}</h4>
   ${S.belege.length?S.belege.map(b=>`<div class="beleg"><span class="th" style="${b.foto?`background-image:url(${b.foto})`:""}"></span><div><b>${esc(b.kat)}</b><p>${esc(b.datum)}${b.info?" · "+esc(b.info):""}</p></div><div><div class="amt">${esc(b.betrag)} €</div><span class="chip ${b.status==="sent"?"ok":"wa"}">${b.status==="sent"?"übermittelt":"Postausgang"}</span></div></div>`).join(""):'<p class="hint">Noch keine Belege. Die Quittung kann danach weg – das Foto geht an die Buchhaltung und in SharePoint › Belege.</p>'}</div>`;
 }
+/* ---------- Aufgaben vom Büro und Krankmeldung ---------- */
+const heuteIso=()=>iso(new Date());
+function meineKrank(){return NF.liste("abwesenheiten").filter(x=>x.tech===TECH.id&&x.art==="Krank"&&x.status==="genehmigt")}
+function krankHint(){const h=heuteIso(),k=meineKrank().find(x=>h>=x.von&&h<=(x.bis||x.von));
+ return k?`<div class="alert cr"><b>Du bist krank gemeldet</b>${k.bis&&k.bis!==h?" bis "+fmt(k.bis):" für heute"}. Gute Besserung! Das Büro kümmert sich um deine Termine.</div>`:""}
+function aufgabenCard(){const h=heuteIso(),L=NF.liste("aufgaben").filter(x=>x.tech===TECH.id&&x.von<=h&&(!x.erledigt?true:String(x.erledigtAm||"").slice(0,10)===h)).sort((a,b)=>(!!a.erledigt-!!b.erledigt)||String(a.zeit||"99").localeCompare(String(b.zeit||"99")));
+ const bald=NF.liste("aufgaben").filter(x=>x.tech===TECH.id&&!x.erledigt&&x.von>h).sort((a,b)=>String(a.von).localeCompare(String(b.von))).slice(0,3);
+ if(!L.length&&!bald.length)return"";
+ return`<div class="sekt"><span>Aufgaben${L.filter(x=>!x.erledigt).length?" · "+L.filter(x=>!x.erledigt).length+" offen":""}</span></div>
+ <div class="panel aufgl">${L.map(x=>`<label class="aufgz ${x.erledigt?"ok":""}"><input type="checkbox" data-aufgok="${esc(x.id)}" ${x.erledigt?"checked":""}><span><b>${esc(x.titel||"Aufgabe")}</b><small>${esc(x.kategorie||"")}${x.zeit?" · "+esc(x.zeit):" · ganztags"}${x.bis&&x.bis!==x.von?" · bis "+fmt(x.bis):""}${x.von<h&&!x.erledigt?" · seit "+fmt(x.von):""}</small>${x.beschreibung?`<span class="hint">${esc(x.beschreibung)}</span>`:""}</span></label>`).join("")}
+ ${bald.map(x=>`<div class="aufgz bald"><span class="dot" aria-hidden="true"></span><span><b>${esc(x.titel||"Aufgabe")}</b><small>ab ${fmt(x.von)}${x.zeit?" · "+esc(x.zeit):""}</small></span></div>`).join("")}</div>`}
+function ichKrank(){const h=heuteIso(),v=S.krankVon||h,b=S.krankBis&&S.krankBis>=v?S.krankBis:v;
+ const T=NF.liste("auftraege").filter(o=>o.tech===TECH.id&&o.status==="geplant"&&o.date>=v&&o.date<=b).sort((x,y)=>(x.date+(x.time||"")).localeCompare(y.date+(y.time||"")));
+ const akt=meineKrank().filter(x=>(x.bis||x.von)>=h);
+ return`${akt.map(k=>`<div class="alert cr"><b>Krank gemeldet</b> ${fmt(k.von)}${k.bis&&k.bis!==k.von?" bis "+fmt(k.bis):""}. Zum Verlängern unten einfach neu melden.</div>`).join("")}
+ <div class="panel"><h4>Krank melden</h4>
+  <div class="grid2"><label class="f"><span>von</span><input type="date" id="kv" value="${esc(v)}"></label><label class="f"><span>bis voraussichtlich</span><input type="date" id="kb" value="${esc(b)}"></label></div>
+  <div><b style="font-size:14px">Betroffene Termine</b>${T.length?`<div class="liste" style="margin-top:6px">${T.map(o=>{const a=Object.values(ANLAGEN).find(x=>x.nv===o.nv);return`<div class="kz"><b>${fmt(o.date)} ${esc(o.time||"")}</b> · ${esc(o.art)}${a?" · "+esc(a.kunde.ort):""}</div>`}).join("")}</div>`:'<p class="hint" style="margin:4px 0 0">Keine geplanten Termine in diesem Zeitraum.</p>'}</div>
+  <p class="hint" style="margin:0">Service und dein Vorgesetzter bekommen sofort eine Mail mit hoher Priorität. Im Plan steht nur „Abwesend“. Einen Grund musst du nicht angeben. Kunden schreibt N-Flow nicht an.</p>
+  <button class="btn krank" type="button" id="kSend">Krankmeldung senden</button></div>`}
 function ichAbw(){
  const a=S.abwArt;const J=String(new Date().getFullYear()),rest=30-S.urlaub.filter(u=>u.status!=="abgelehnt"&&String(u.vonIso).startsWith(J)).reduce((s,u)=>s+u.tage,0);
  return`<div class="seg" role="group"><button type="button" data-abw="urlaub" aria-pressed="${a==="urlaub"}">Urlaub</button><button type="button" data-abw="block" aria-pressed="${a==="block"}">Block</button></div>
@@ -1501,7 +1536,7 @@ function vFolge(){
 }
 function fdSave(){
  const D=S.fd,r=R();if(D.text.trim().length<5){toast("Bitte beschreiben, was zu tun ist");return}
- const a=ANLAGEN[r.q],id=nr("A");if(!id)return;
+ const a=ANLAGEN[r.q],id=nr(NF.auftragsKreis(a&&a.nv));if(!id)return;
  NF.setze("auftraege",id,{id,nv:a.nv,art:"Folgeauftrag",quelle:`Folgeauftrag aus ${r.job}`,grund:D.text.trim(),dring:D.dring,angebot:D.angebot,dauer:n(D.dauer)||2,mat:D.mat,fotos:D.fotos||[],folge_von:r.job,tech:null,date:null,time:null,status:"offen",prio:D.dring==="Sofort"?"hoch":""});
  r.nachverfolgen=true;S.fd=null;go("einsatz");toast(id+" angelegt – das Büro sieht ihn sofort");
 }
@@ -1736,7 +1771,7 @@ function vPool(){
 /* ---------- Neue Anlage (Inbetriebnahme) ---------- */
 function newCode(){const c="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";let x="";for(let i=0;i<10;i++)x+=c[Math.floor(Math.random()*c.length)];return x}
 function nextNv(){const l=(NF.lokal.lies("nummern",{}).NV||[]);return l[0]||"neue Nummer"}
-function adhocJob(q,art,grund){const a=ANLAGEN[q],id=nr("A");if(!id||!a)return null;NF.setze("auftraege",id,{id,nv:a.nv,art,quelle:"Monteur vor Ort",grund,dauer:1,tech:TECH.id,date:iso(new Date()),time:nowT(),status:"geplant"});aufbauen();return JOBS.find(j=>j.id===id)||{id,q,zeit:nowT(),dauer:"–",art,grund,prio:""}}
+function adhocJob(q,art,grund){const a=ANLAGEN[q],id=nr(NF.auftragsKreis(a&&a.nv));if(!id||!a)return null;NF.setze("auftraege",id,{id,nv:a.nv,art,quelle:"Monteur vor Ort",grund,dauer:1,tech:TECH.id,date:iso(new Date()),time:nowT(),status:"geplant"});aufbauen();return JOBS.find(j=>j.id===id)||{id,q,zeit:nowT(),dauer:"–",art,grund,prio:""}}
 function neuBlank(code){return{code,energie:"Gas",geraet:"Brennwertkessel",kunde:"neu",k_name1:"",k_name2:"",k_str:"",k_plz:"",k_ort:"",k_tel:"",k_mail:"",ansprech:"",zugang:"",
  hersteller:"",typ:"",sernr:"",baujahr:String(new Date().getFullYear()),ibn:isoD(),kw:"",gasart:"Erdgas H",ans:"20",
  oel:"Heizöl EL schwefelarm",br_herst:"",br_typ:"",br_sernr:"",duese:"",winkel:"60° S",pumpdruck:"",tank:"",tankart:"Kunststoff-Batterietank",filter:"Einstrang mit Rücklaufzuführung",
@@ -2149,6 +2184,9 @@ document.addEventListener("change",e=>{
  if(t.dataset.flag&&r){r[t.dataset.flag]=t.checked;save();if(t.dataset.flag==="nichtVorOrt"||t.dataset.flag==="papier")render();else refreshFoot()}
  if(t.dataset.kfz&&r){r.material[+t.dataset.kfz].kfz=t.checked;save()}
 });
+document.addEventListener("change",e=>{const t=e.target;
+ if(t.dataset&&t.dataset.aufgok){NF.setze("aufgaben",t.dataset.aufgok,t.checked?{erledigt:true,erledigtAm:new Date().toISOString(),erledigtVon:TECH.name}:{erledigt:false,erledigtAm:null,erledigtVon:null});setTimeout(render,250);if(t.checked)toast("Erledigt");return}
+ if(t.id==="kv"||t.id==="kb"){S.krankVon=$("#kv").value;S.krankBis=$("#kb").value;render()}});
 document.addEventListener("click",async e=>{
  const tr=e.target.closest("tr[data-nach]");if(tr){if(tr.dataset.nach>=isoD()){toast("Heute bitte oben stempeln");return}S.nachDatum=tr.dataset.nach;save();render();const np=$("#nachPanel");if(np&&np.scrollIntoView)np.scrollIntoView({block:"start",behavior:"smooth"});return}
  const t=e.target.closest("button,[data-q],[data-hwzu]");if(!t)return;const d=t.dataset,r=S.view==="einsatz"&&R();
@@ -2179,7 +2217,7 @@ document.addEventListener("click",async e=>{
  if(t.id==="faSave"){faSave();return}
  if(d.pedit!==undefined){S.poolEdit=d.pedit||null;save();render();return}
  if(d.psave){const dt=$("#pd").value,tm=$("#pt").value;if(!dt){toast("Bitte Tag wählen");return}const w=new Date(dt+"T12:00").getDay();if(!(w%6)){toast("Bitte einen Werktag wählen");return}
-  const p0=POOL.find(x=>x.nv===d.psave),id=p0&&p0._plan?p0._plan.id:nr("A");if(!id)return;
+  const p0=POOL.find(x=>x.nv===d.psave),id=p0&&p0._plan?p0._plan.id:nr(NF.auftragsKreis(d.psave));if(!id)return;
   NF.setze("auftraege",id,{id,nv:d.psave,art:"Wartung",quelle:"Wartungspool (Monteur)",grund:"Wartung lt. Vertrag",dauer:p0?p0.dauer:2,tech:TECH.id,date:dt,time:tm,status:"geplant"});
   S.poolEdit=null;save();render();toast("Termin eingetragen · steht in deinem Kalender und auf der Plantafel");return}
  if(d.pdel){const p0=POOL.find(x=>x.nv===d.pdel);if(p0&&p0._plan)NF.loesche("auftraege",p0._plan.id);render();toast("Termin gelöscht");return}
@@ -2196,6 +2234,10 @@ document.addEventListener("click",async e=>{
  if(d.dokzu){if(DOKV)URL.revokeObjectURL(DOKV.url);DOKV=null;zeigeDok();return}
  if(d.dokteilen){dokTeilen();return}
  if(d.zt){S.zeitTab=d.zt;save();render();return}
+ if(t.id==="kSend"){const v=$("#kv").value,b=$("#kb").value||v;if(!v){toast("Bitte das Datum angeben");return}if(b<v){toast("„bis“ liegt vor „von“");return}
+  const offen=meineKrank().find(x=>x.von<=b&&(x.bis||x.von)>=v),id=offen?offen.id:neueId();
+  NF.setze("abwesenheiten",id,offen?{von:v<offen.von?v:offen.von,bis:b}:{id,tech:TECH.id,art:"Krank",von:v,bis:b,status:"genehmigt",gemeldet:new Date().toISOString()});
+  S.krankVon=null;S.krankBis=null;render();toast("Krankmeldung gesendet · Gute Besserung");return}
  if(d.hinweis){zeigeHinweise(d.hinweis);return}
  if(d.vjob){zeigeHinweise(null);const j=JOBS.find(x=>x.id===d.vjob);if(j){if(!isDesk())RICHTUNG="vor";go("anlage",{q:j.q,from:"heute"})}return}
  if(d.hwzu){zeigeHinweise(null);return}
@@ -2336,7 +2378,7 @@ let belegDatei=null;
 (async()=>{
  main.innerHTML='<div class="lade">N-Flow lädt …</div>';
  let ich=null;
- try{ich=await NF.start({sammlungen:["kunden","anlagen","auftraege","berichte","abwesenheiten","belege","zeiten","artikel","kontakte","bestaetigungen","einstellungen","fahrzeuge","bestellungen","bedarf","kostenstellen","flaschen"],kurz:true,nummern:["A","SB","NV","K"]})}
+ try{ich=await NF.start({sammlungen:["kunden","anlagen","auftraege","berichte","abwesenheiten","belege","zeiten","artikel","kontakte","bestaetigungen","einstellungen","fahrzeuge","bestellungen","bedarf","kostenstellen","flaschen","verwaltungen","aufgaben"],kurz:true,nummern:["A","SB","NV","K"]})}
  catch(e){main.innerHTML=`<div class="lade">${esc(e.message)}</div>`;return}
  if(!ich)return;
  RECHTE=ich.rechte||{};uiLaden();if(!S.reports)S.reports={};

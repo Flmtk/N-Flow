@@ -5,7 +5,7 @@ import { messDemo } from "./demodaten.js";
 import { protokolliere } from "./protokoll.js";
 import { pruefen, plusTage, qualiFuer, sammlung } from "./pruefung.js";
 import { nachSpeichern } from "./push.js";
-import { nummernZiehen } from "./routes/daten.js";
+import { auftragsnummer, nummernZiehen } from "./routes/daten.js";
 import { brauche, type Benutzer } from "./sitzung.js";
 
 /**
@@ -114,7 +114,7 @@ const LIEFERANT = ["GC Gruppe Hanau", "Richter+Frenzel Frankfurt", "Cordes & Gra
 /* ---------- Ereignisse ---------- */
 
 async function neuerAuftrag(w: Welt, a: Daten, art: string, quelle: string, grund: string, dauer: number, extra: Daten = {}) {
-  const [id] = await nummernZiehen("A", 1);
+  const id = await auftragsnummer(String(a.nv));
   const d = await schreiben("auftraege", id, { id, nv: a.nv, art, quelle, grund, dauer, tech: null, date: null, time: null, status: "offen", eingang: simIso(), ...extra });
   w.auftraege.push(d);
   return d;

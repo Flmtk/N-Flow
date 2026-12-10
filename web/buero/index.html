@@ -731,6 +731,7 @@ function nav(){
   <button type="button" class="klapp" data-klapp="1" aria-expanded="${offen}" aria-label="${offen?"Seitenleiste einklappen":"Seitenleiste aufklappen"}"><span class="lic">${I.klapp}</span><span class="slt">Einklappen</span></button>
   <div class="lliste"><span class="shl" aria-hidden="true"></span>
   ${it.map(([k,l,c])=>`<div class="lbw"><button type="button" class="nav" data-view="${k}" ${S.view===k?'aria-current="page"':""} aria-label="${esc(l)}${c?", "+c:""}"><span class="lic">${I[k]}${c?`<i class="slz">${c}</i>`:""}</span><span class="slt">${l}</span>${c?`<span class="cnt">${c}</span>`:""}</button><span class="stip" aria-hidden="true">${l}${c?`<small>${c}</small>`:""}</span></div>`).join("")}
+  ${NF.ich&&NF.ich.benutzer.einplanbar?`<div class="lbw"><button type="button" class="nav" data-href="/app/" aria-label="Meine Einsätze"><span class="lic">${I.handy}</span><span class="slt">Meine Einsätze</span></button><span class="stip" aria-hidden="true">Meine Einsätze<small>Berichte schreiben</small></span></div>`:""}
   </div>
   <button type="button" class="foot acct" data-go="set:allg" aria-label="Angemeldet als ${esc(ME().name)}"><span class="sav" style="background:${ME().soft};color:${ME().farbe}">${esc(ME().kurz)}</span><span class="slt">Angemeldet als<br><b>${esc(ME().name)}</b><br>${esc(ME().rolle)}</span></button>${syncHtml()}</div>`;
  dock(it);
@@ -744,6 +745,7 @@ function dock(it){let d=$("#dock");const unten=(S.cfg.navOrt||"links")==="unten"
   d.innerHTML=`<div class="dkw"><span class="dkm" aria-hidden="true"></span>${L.map(([k,l,c])=>`<button type="button" class="dk" data-view="${k}">${esc(kurz[k]||l)}${c?`<i class="dkz">${c}</i>`:""}</button>`).join("")}</div>
    <div class="dmehr"><button type="button" class="dk mehr" data-dmehr="1" aria-expanded="false" aria-haspopup="true">Mehr${rest.some(x=>x[2])?'<i class="dkz">•</i>':""}</button>
     <div class="dmenu" role="menu">${rest.map(([k,l,c])=>`<button type="button" role="menuitem" data-view="${k}">${I[k]}<span>${l}</span>${c?`<i class="cnt">${c}</i>`:""}</button>`).join("")}
+     ${NF.ich&&NF.ich.benutzer.einplanbar?`<button type="button" role="menuitem" data-href="/app/">${I.handy}<span>Meine Einsätze</span></button>`:""}
      <button type="button" role="menuitem" data-go="set:allg"><span class="sav" style="background:${ME().soft};color:${ME().farbe}">${esc(ME().kurz)}</span><span>${esc(ME().name)}<small>${esc(ME().rolle)}</small></span></button>
      <div class="dsync">${syncHtml()}</div></div></div>
    <button type="button" class="plus" data-newo="" aria-label="Neuer Auftrag">${I.plus}</button>`}
@@ -1039,7 +1041,7 @@ function dOrder(id){
  const verl=`<dl class="kv"><dt>Angelegt</dt><dd>${esc(o.quelle||"–")}${o.angelegt?" · "+fmt(iso(o.angelegt)):""}</dd><dt>Zuletzt geändert von</dt><dd>${esc(ent&&ent.von||"–")}</dd></dl>
   ${vl?`<div class="list">${o.verlauf.slice().reverse().map(v=>`<div class="li"><span class="dot bl"></span><span><b>${esc(v.was)}</b><small>${new Date(v.zeit).toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"})} · ${esc(v.von)}</small></span></div>`).join("")}</div>`:'<p class="hint">Noch keine Änderungen festgehalten. Ab jetzt steht hier jede Änderung an Termin, Monteur, Zeitfenster und Hinweis.</p>'}`;
  return{title:`${o.id} · ${o.art}`,sub:`${a.kunde} · ${a.nv}`,body:`${reiter}${P("allg",allg)}${P("plan",plan)}${P("vorg",vorg)}${P("dok",dok)}${P("verw",verwP)}${P("verl",verl)}`,
-  foot:`${o.status==="offen"?`<button type="button" class="btn sec" data-selmode="${o.id}">Auf der Plantafel antippen</button>`:""}<button type="button" class="btn" data-osave="${o.id}">Speichern</button>${o.tech&&o.status!=="erledigt"?`<button type="button" class="btn ghost" data-ounplan="${o.id}">Aus dem Plan nehmen</button>`:""}`};
+  foot:`${o.status==="offen"?`<button type="button" class="btn sec" data-selmode="${o.id}">Auf der Plantafel antippen</button>`:""}<button type="button" class="btn" data-osave="${o.id}">Speichern</button>${o.status==="geplant"&&o.tech&&(o.tech===NF.ich.benutzer.id||RECHTE.planung)?`<button type="button" class="btn sec" data-obericht="${o.id}">${o.tech===NF.ich.benutzer.id?"Bericht ausfüllen":"Bericht für "+esc(tech(o.tech).name.split(" ")[0])+" ausfüllen"}</button>`:""}${o.tech&&o.status!=="erledigt"?`<button type="button" class="btn ghost" data-ounplan="${o.id}">Aus dem Plan nehmen</button>`:""}`};
 }
 /* ---------- Hausverwaltung und Hausmeister: zentral gepflegt, an der Anlage nur verknüpft ---------- */
 const VTYP={verw:"Hausverwaltung",hm:"Hausmeister"};
@@ -3033,6 +3035,7 @@ document.addEventListener("click",e=>{
   (async()=>{try{if(NF.ausstehend("mahnungen",id))await NF.senden();const x=await NF.api("/api/mail/mahnung",{method:"POST",body:{id,an:an||undefined}});toast((an?"Test":"Mahnung")+" gesendet an "+x.an);if(!an){await NF.abholen();aufbauen();drawer();render()}}catch(e){toast(e.message)}finally{t.disabled=false}})();return}
  if(d.refilter){S.refilter=d.refilter;save();render();return}
  if(d.href){location.href=d.href;return}
+ if(d.obericht){const id=d.obericht;t.disabled=true;save();(async()=>{try{if(NF.ausstehend("auftraege",id))await NF.senden()}catch(e){}location.href="/app/#auftrag="+encodeURIComponent(id)})();return}
  if(d.close){S.drawer=null;S.af=null;S.kf=null;S.lagerForm=null;save();drawer();return}
  if(d.kunde&&!t.matches("button")){S.drawer="kunde:"+d.kunde;S.kf=null;save();drawer();return}
  if(d.anltab){S.anlTab=d.anltab;save();render();return}

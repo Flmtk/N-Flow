@@ -180,6 +180,19 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mu
 .absence.u{background:var(--accent-soft);color:var(--accent)}
 .absence.b{background:var(--warn-soft);color:var(--warn)}
 .absence.p{border:1.5px dashed var(--warn);background:none;color:var(--warn)}
+button.absence{border:0;font:inherit;font-size:12px;font-weight:700;text-align:left;cursor:pointer;width:100%}button.absence.p{border:1.5px dashed var(--warn)}
+.absence.k{background:var(--crit);color:#fff}
+.aufgc{border:0;font:inherit;font-size:12px;font-weight:600;text-align:left;cursor:pointer;border-radius:8px;padding:5px 8px;background:#ece4f7;color:#4f2f86}.aufgc.ok{opacity:.6;text-decoration:line-through}
+[data-theme="dark"] .aufgc{background:#2e2442;color:#d6c6f2}
+.card.achtung{box-shadow:inset 0 0 0 2px var(--crit)}.achtungl{display:block;font-size:11px;font-weight:800;color:var(--crit)}
+.tech .tn{display:flex;align-items:center;gap:6px}.tinfo{width:24px;height:24px;flex:none;border-radius:50%;border:1.5px solid var(--muted);background:var(--surface);color:var(--muted);font:italic 700 12px/1 Georgia,serif;cursor:pointer;display:grid;place-items:center;padding:0}.tinfo:hover{color:var(--accent);border-color:var(--accent)}
+.nfpop{position:fixed;z-index:60;min-width:240px;max-width:320px;background:var(--surface);color:var(--text);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.22);padding:8px;display:flex;flex-direction:column;gap:4px}.nfpop[hidden]{display:none}
+.nfpop .pm{display:flex;flex-direction:column;padding:4px 6px 8px;border-bottom:1px solid var(--line,#ececea)}.nfpop .pm small{color:var(--muted)}
+.nfpop .pmb{border:0;background:none;font:inherit;text-align:left;padding:9px 8px;border-radius:8px;cursor:pointer;color:inherit}.nfpop .pmb:hover,.nfpop .pmb:focus-visible{background:var(--surface2)}
+.nfpop .pms{font-size:12px;color:var(--muted);padding:6px 8px 2px;border-top:1px solid var(--line,#ececea)}.nfpop .pmr{display:flex;gap:6px;padding:2px 4px 4px}.nfpop .pmr .pmb{flex:1;text-align:center;font-size:13px;padding:8px 6px}
+.nfpop .pmb.k{background:var(--crit);color:#fff}.nfpop .pmb.u{background:var(--accent-soft);color:var(--accent)}.nfpop .pmb.bl{background:var(--warn-soft);color:var(--warn)}
+.nfpop .pmz{display:flex;flex-direction:column;gap:3px;padding:6px 8px}.nfpop .pml{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}.nfpop .pmq{display:flex;flex-wrap:wrap;gap:4px}
+.nfpop .pmf{background:var(--surface2);border-radius:10px;margin:4px}.nfpop .pmw{color:var(--warn);font-weight:700}
 /* Seitenpanel (Detail) */
 .drawer{position:fixed;top:0;right:0;bottom:0;width:min(440px,100%);background:var(--surface);box-shadow:-20px 0 60px -20px rgba(0,0,0,.35);z-index:20;display:flex;flex-direction:column;
   padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);padding-right:env(safe-area-inset-right,0px)}
@@ -592,7 +605,7 @@ function anlBuero(a){const k=NF.get("kunden",a.knr)||{},def={};
 const ANL_FELDER=["km","kmkg","wpq","qr","knr","obj","str","plz","ort","ansprech","zugang","hersteller","typ","geraete","sernr","baujahr","kw","en","gas","ans","druck","zyk","letzte","vertrag","pausch","betreuer","details","maengel","schema","ibn","bem"];
 function anlCanon(a){const o={};ANL_FELDER.forEach(k=>{if(a[k]===undefined)return;if(a._def&&k in a._def&&a[k]===a._def[k])return;o[k]=a[k]});return o}
 const ohne=(x,keys)=>{const o={};for(const k of Object.keys(x))if(!keys.includes(k)&&x[k]!==undefined&&!k.startsWith("_"))o[k]=x[k];return o};
-function teamZuTechs(){TECHS=(NF.team||[]).map(m=>{const fi=m.farbe||1;return{id:m.id,name:m.name,kurz:m.kuerzel,fi,farbe:`var(--t${fi})`,soft:fi===1?"var(--accent-soft)":`var(--t${fi}-soft)`,region:m.einsatzgebiet||"",base:m.standort||"Biebergemünd",skills:m.qualifikationen||[],rolle:m.rolle,std:m.wochenstunden||40,mail:m.email,tel:m.telefon,start:m.eintritt||"",aktiv:m.aktiv,gesperrt:m.gesperrt,kosten:m.selbstkosten,grenzen:m.grenzen||{},kaelte:!!m.kaelte,einplanbar:m.einplanbar??m.rolle==="Monteur",login:m.letzte_anmeldung?iso(m.letzte_anmeldung)+" "+new Date(m.letzte_anmeldung).toTimeString().slice(0,5):null}})}
+function teamZuTechs(){TECHS=(NF.team||[]).map(m=>{const fi=m.farbe||1;return{id:m.id,name:m.name,kurz:m.kuerzel,fi,farbe:`var(--t${fi})`,soft:fi===1?"var(--accent-soft)":`var(--t${fi}-soft)`,region:m.einsatzgebiet||"",base:m.standort||"Biebergemünd",skills:m.qualifikationen||[],rolle:m.rolle,std:m.wochenstunden||40,mail:m.email,tel:m.telefon,start:m.eintritt||"",aktiv:m.aktiv,gesperrt:m.gesperrt,kosten:m.selbstkosten,grenzen:m.grenzen||{},kaelte:!!m.kaelte,einplanbar:m.einplanbar??m.rolle==="Monteur",vorg:m.vorgesetzter||"",login:m.letzte_anmeldung?iso(m.letzte_anmeldung)+" "+new Date(m.letzte_anmeldung).toTimeString().slice(0,5):null}})}
 function stundenAus(z){if(!z||!z.kommen||!z.gehen)return null;const[a,b]=z.kommen.split(":").map(Number),[c,d]=z.gehen.split(":").map(Number);return Math.max(0,(c*60+d-a*60-b-(+z.pause||0))/60)}
 function aufbauen(){
  teamZuTechs();
@@ -605,7 +618,7 @@ function aufbauen(){
  S.mat=NF.eintraege("artikel").map(e=>Object.assign({_id:e.id},e.daten)).sort((a,b)=>String(a.nr).localeCompare(String(b.nr)));
  S.am=NF.eintraege("arbeitsmittel").map(e=>Object.assign({_id:e.id},e.daten));
  const allg=NF.get("einstellungen","allgemein")||{},pr=NF.get("einstellungen","preise")||{},d=defCfg();
- S.cfg={lang:UI.lang||"de",theme:UI.theme||"system",navOrt:UI.navOrt||"links",user:NF.ich.benutzer.id,firma:deep(d.firma,allg.firma),noti:deep(d.noti,allg.noti),zyk:deep(d.zyk,allg.zyk),alert:deep(d.alert,pr.alert),preise:deep(d.preise,pr.preise),wartung:allg.wartung||null};
+ S.cfg={lang:UI.lang||"de",theme:UI.theme||"system",navOrt:UI.navOrt||"links",user:NF.ich.benutzer.id,firma:deep(d.firma,allg.firma),auftragsnr:deep(d.auftragsnr,allg.auftragsnr),noti:deep(d.noti,allg.noti),zyk:deep(d.zyk,allg.zyk),alert:deep(d.alert,pr.alert),preise:deep(d.preise,pr.preise),wartung:allg.wartung||null};
  const mon=monday(TODAY),Z={};NF.liste("zeiten").forEach(z=>{Z[z.tech+"_"+z.datum]=z});
  S.zeit={};TECHS.forEach(t=>{S.zeit[t.id]=[0,1,2,3,4].map(k=>stundenAus(Z[t.id+"_"+addD(mon,k)]))});
  S.ber.forEach(b=>{if(b.plan==null){const o=order(b.id);if(o)b.plan=o.dauer}});
@@ -622,7 +635,7 @@ function save(){
  if(RECHTE.rechnungen)NF.abgleich("rechnungen",S.rech,r=>r.re,r=>ohne(r,[]));
  if(RECHTE.preise){NF.abgleich("artikel",S.mat,m=>m._id,m=>ohne(m,[]));NF.abgleich("einstellungen",[{id:"preise",preise:S.cfg.preise,alert:S.cfg.alert}],x=>x.id,x=>ohne(x,["id"]))}
  if(RECHTE.planung)NF.abgleich("arbeitsmittel",S.am,m=>m._id,m=>ohne(m,[]));
- if(RECHTE.admin)NF.abgleich("einstellungen",[{id:"allgemein",firma:S.cfg.firma,noti:S.cfg.noti,zyk:S.cfg.zyk}],x=>x.id,x=>ohne(x,["id"]));
+ if(RECHTE.admin)NF.abgleich("einstellungen",[{id:"allgemein",firma:S.cfg.firma,noti:S.cfg.noti,zyk:S.cfg.zyk,auftragsnr:S.cfg.auftragsnr}],x=>x.id,x=>ohne(x,["id"]));
 }
 function neueId(){return crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(36).slice(2)}
 function logA(){/* Protokoll führt der Server */}
@@ -633,6 +646,7 @@ const order=id=>S.orders.find(o=>o.id===id);
 /* ---------- Einstellungen: Standardwerte (Preise aus Stundensatz-Kalkulation und Formular K-01) ---------- */
 function defCfg(){return{lang:"de",theme:"system",user:"G-01",
  firma:{tel:"",mail:"info@novis-anlagentechnik.de",iban:"",ust:"",hrb:""},
+ auftragsnr:{Gas:"17","Wärmepumpe":"18","Öl":"16","Kälte":"19",Sonstige:"15",INTERN:"10"},
  noti:{push:true,mail:true,ev:{stoer:true,ber:true,antrag:true,rech:true,absage:true,pruef:true}},
  zyk:{tag:{on:true,zeit:"17:30"},woche:{on:true,tag:"Freitag",zeit:"14:00"},monat:{on:false,tag:"1"},empf:{"G-01":true,"G-02":true},inh:{einsatz:true,umsatz:true,op:true,wartung:true,auslast:true,warn:true}},
  alert:{ueber:{on:true,tage:7},op:{on:true,betrag:2000},minus:{on:true,betrag:50},plan:{on:true,proz:20},pruef:{on:true,tage:30}},
@@ -687,14 +701,16 @@ function rechnungsPositionen(b,r,o){r=r||{};o=o||{};const a=anl(b.nv),P=S.cfg.pr
 function absOn(techId,date,onlyApproved){return S.abs.filter(a=>a.tech===techId&&date>=a.von&&date<=a.bis&&(!onlyApproved||a.status==="genehmigt"))}
 function dayOrders(techId,date){return S.orders.filter(o=>o.tech===techId&&o.date===date).sort((a,b)=>(a.time||"").localeCompare(b.time||""))}
 function load(techId,date){return dayOrders(techId,date).reduce((s,o)=>s+o.dauer,0)}
-function nextSlot(techId,date,dauer){let t=hm("07:30");for(const o of dayOrders(techId,date)){const s=hm(o.time),e=s+o.dauer*60+30;if(t+dauer*60<=s)return tt(t);t=Math.max(t,e)}return tt(t)}
+/* Freie Zeit: Termine (+30 min Puffer), Aufgaben mit Uhrzeit und Blöcke halten Zeit frei */
+function nextSlot(techId,date,dauer){const B=[...dayOrders(techId,date).filter(o=>o.time).map(o=>[hm(o.time),hm(o.time)+o.dauer*60+30]),...aufgabenAm(techId,date).filter(x=>x.zeit&&!x.erledigt).map(x=>x.zeit.split("–").map(hm)),...absOn(techId,date,true).filter(x=>x.art==="Block"&&x.zeit).map(x=>x.zeit.split("–").map(hm))].sort((x,y)=>x[0]-y[0]);
+ let t=hm("07:30");for(const[s,e]of B){if(t+dauer*60<=s)return tt(t);t=Math.max(t,e)}return tt(t)}
 function lastDone(a){return S.orders.filter(o=>o.nv===a.nv&&o.art==="Wartung"&&o.status==="erledigt"&&o.date).reduce((m,o)=>o.date>m?o.date:m,a.letzte)}
 function due(a){return addM(lastDone(a),a.zyk)}
 function openFor(nv,art){return S.orders.some(o=>o.nv===nv&&o.art===art&&o.status!=="erledigt")}
 function assign(id,techId,date){
  const o=order(id);if(!o)return;
  const ab=absOn(techId,date,true);
- if(ab.some(a=>a.art==="Urlaub")){toast(tech(techId).name+" hat an diesem Tag Urlaub");return}
+ if(ab.some(a=>a.art==="Urlaub"||a.art==="Krank")){toast(tech(techId).name+" ist an diesem Tag abwesend");return}
  const old=o.tech?`${tech(o.tech).kurz} ${fmtS(o.date)}`:"";
  o.tech=null;o.date=null;const slot=nextSlot(techId,date,o.dauer);o.tech=techId;o.date=date;o.time=slot;o.status="geplant";
  const l=load(techId,date);save();render();
@@ -760,7 +776,7 @@ function vDash(){
  const h=new Date().getHours(),gr=h<11?"Guten Morgen":h<17?"Guten Tag":"Guten Abend",mitGeld=!ISID();
  const heute=S.orders.filter(o=>o.date===TODAY),pool=S.orders.filter(o=>o.status==="offen"),stoer=pool.filter(o=>o.art==="Störung");
  const wf=S.anl.filter(a=>a.vertrag&&due(a)<=addD(TODAY,30)&&!openFor(a.nv,"Wartung")),ber=S.ber.filter(b=>b.status==="neu"),ant=S.abs.filter(a=>a.status==="offen");
- const att=[...stoer.map(o=>({c:"cr",t:`Störung ungeplant: ${anl(o.nv).kunde}`,s:o.grund,go:`order:${o.id}`})),
+ const att=[...S.orders.filter(o=>o.status==="geplant"&&o.tech&&o.date&&o.date>=TODAY&&krankAm(o.tech,o.date)).map(o=>({c:"cr",t:`Aufmerksamkeit: ${tech(o.tech).name} abwesend`,s:`${o.id} · ${fmtS(o.date)} ${o.time||""} · ${anl(o.nv).kunde}`,go:`order:${o.id}`})),...stoer.map(o=>({c:"cr",t:`Störung ungeplant: ${anl(o.nv).kunde}`,s:o.grund,go:`order:${o.id}`})),
   ...pool.filter(o=>o.art==="Folgeauftrag").map(o=>({c:"wa",t:`Folgeauftrag aus Wartung: ${anl(o.nv).kunde}`,s:o.grund,go:`order:${o.id}`})),
   ...S.anl.filter(a=>a.vertrag&&due(a)<TODAY&&!openFor(a.nv,"Wartung")).map(a=>({c:"wa",t:`Wartung überfällig: ${a.kunde}`,s:`${a.nv} · fällig seit ${fmt(due(a))}`,go:"view:wart"})),
   ...ant.map(a=>({c:"bl",t:`${a.art} beantragt: ${tech(a.tech).name}`,s:`${fmt(a.von)}${a.bis!==a.von?" – "+fmt(a.bis):""}${a.zeit?" · "+a.zeit:""}${a.grund?" · "+a.grund:""}`,go:"view:team"})),
@@ -822,7 +838,7 @@ function vDash(){
  </div>`;
 }
 /* ---------- Plantafel ---------- */
-function vPlan(){
+function vPlan(){popZu();
  const wk=S.week,days=[0,1,2,3,4].map(k=>addD(wk,k)),kw=kwOf(wk);
  top("Plantafel",`<button type="button" class="btn" data-newo="">+ Neuer Auftrag</button><div class="search">${I.lupe}<input type="text" id="pq" placeholder="Auftrag, Kunde, Ort suchen" value="${esc(S.q)}"></div>`);
  const pool=S.orders.filter(o=>o.status==="offen"&&(S.filter==="alle"||o.art===S.filter||(S.filter==="sonst"&&["Umbau","Sonstiges","Intern"].includes(o.art)))&&match(o)).sort((a,b)=>(b.prio==="hoch")-(a.prio==="hoch"));
@@ -840,7 +856,7 @@ function vPlan(){
    ${S.sel?`<div style="padding:0 20px 10px"><div class="alert" style="display:flex;align-items:center;gap:10px"><span>Ausgewählt: <b>${esc(S.sel)}</b> · jetzt einen Tag bei einem Monteur antippen.</span><button type="button" class="btn sec sm" data-unsel="1" style="margin-left:auto">Abbrechen</button></div></div>`:""}
    <div class="gridwrap"><div class="pgrid">
     <div></div>${days.map(d=>`<div class="ph ${d===TODAY?"today":""}"><span>${D(d).toLocaleDateString("de-DE",{weekday:"long"})}</span><small>${fmt(d).slice(0,6)}</small></div>`).join("")}
-    ${MONT().map(t=>`<div class="tech"><span class="av" style="background:${t.soft};color:${t.farbe}">${t.kurz}</span><b>${esc(t.name)}</b><span class="hint">${esc(t.region)}${t.beispiel?" · Beispiel":""}</span><span class="hint">${de(days.reduce((s,d)=>s+load(t.id,d),0))} h diese Woche</span></div>
+    ${MONT().map(t=>`<div class="tech"><span class="av" style="background:${t.soft};color:${t.farbe}">${t.kurz}</span><span class="tn"><b>${esc(t.name)}</b><button type="button" class="tinfo" data-tinfo="${t.id}" aria-label="Informationen zu ${esc(t.name)}">i</button></span>${t.beispiel?'<span class="hint">Beispiel</span>':""}</div>
      ${days.map(d=>cellHtml(t,d)).join("")}`).join("")}
    </div></div>
   </div></div>`;
@@ -848,10 +864,10 @@ function vPlan(){
 }
 function match(o){if(!S.q)return true;const a=anl(o.nv),q=S.q.toLowerCase();return(o.id+" "+o.nv+" "+a.kunde+" "+a.ort+" "+o.grund).toLowerCase().includes(q)}
 function kwOf(s){const d=D(s);const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const n=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-n);const y=new Date(Date.UTC(t.getUTCFullYear(),0,1));return Math.ceil(((t-y)/864e5+1)/7)}
-function cardHtml(o,inPool){const a=anl(o.nv),done=o.status==="erledigt";
- return`<button type="button" class="card ${o.art} ${inPool?"pool-card":""} ${S.sel===o.id?"sel":""} ${done?"done":""}" ${done?"":'draggable="true"'} data-order="${o.id}">
+function cardHtml(o,inPool){const a=anl(o.nv),done=o.status==="erledigt",achtung=!inPool&&!done&&o.tech&&o.date&&krankAm(o.tech,o.date);
+ return`<button type="button" class="card ${o.art} ${inPool?"pool-card":""} ${S.sel===o.id?"sel":""} ${done?"done":""} ${achtung?"achtung":""}" ${done?"":'draggable="true"'} data-order="${o.id}">
   <span class="r1"><b>${inPool?o.art:o.time}</b><span class="r1r">${o.prio==="hoch"?'<span class="chip cr">dringend</span>':done?'<span class="chip ok">erledigt</span>':`<span class="hint">${de(o.dauer)} h</span>`}${o.nv!=="INTERN"?`<span class="ihint ${offeneHinweise(o.nv).length?"an":""}" data-ihint="${o.id}" title="${offeneHinweise(o.nv).length?"Interner Hinweis vorhanden":"Internen Hinweis schreiben"}">i</span>`:""}</span></span>
-  <span>${esc(a.kunde)}</span>${o.leistung?`<span class="lt">${esc(o.leistung)}</span>`:""}<span class="meta">${o.nv==="INTERN"?"intern":o.nv} · ${esc(a.ort)}${inPool?" · "+de(o.dauer)+" h":" · "+o.art}</span>${inPool?poolHint(o,a):""}</button>`}
+  <span>${esc(a.kunde)}</span>${o.leistung?`<span class="lt">${esc(o.leistung)}</span>`:""}<span class="meta">${o.nv==="INTERN"?"intern":o.nv} · ${esc(a.ort)}${inPool?" · "+de(o.dauer)+" h":" · "+o.art}</span>${inPool?poolHint(o,a):""}${achtung?'<span class="achtungl">Aufmerksamkeit erforderlich</span>':""}</button>`}
 function poolHint(o,a){if(o.art==="Störung"||o.prio==="hoch"){const r=recommend(o)[0];return r&&r.d?`<span class="rec">★ Empfehlung: ${r.t.kurz} · ${r.d===TODAY?"heute":fmtS(r.d)} ${r.time} · ${r.dist} km</span>`:""}
  const b=a.betreuer&&tech(a.betreuer);return b?`<span class="rec soft">Betreuer: ${b.name}</span>`:""}
 function pvBanner(){const P=S.preview,o=order(P.id),a=anl(o.nv),t=tech(P.tech);
@@ -885,10 +901,11 @@ function cellCards(t,d,os){const P=S.preview;if(!(P&&P.tech===t.id&&P.date===d))
 function capHtml(t,d,l){const P=S.preview,add=P&&P.tech===t.id&&P.date===d?order(P.id).dauer:0,L=l+add,w=Math.min(100,L/8*100);
  return`<div class="cap ${L>8?"over":L>7?"full":""}"><i style="--w:${w}%"></i>${de(L)} / 8 h${add?" inkl. Vorschlag":""}</div>`}
 function cellHtml(t,d){
- const os=dayOrders(t.id,d),ab=absOn(t.id,d,false),urlaub=ab.find(a=>a.art==="Urlaub"&&a.status==="genehmigt"),l=load(t.id,d),w=Math.min(100,l/8*100);
+ const os=dayOrders(t.id,d),ab=absOn(t.id,d,false),urlaub=ab.find(a=>(a.art==="Urlaub"||a.art==="Krank")&&a.status==="genehmigt"),l=load(t.id,d),w=Math.min(100,l/8*100);
  const pv=S.preview&&S.preview.tech===t.id&&S.preview.date===d;
  return`<div class="cell ${d===TODAY?"today":""} ${urlaub?"away":""} ${S.sel&&!urlaub?"target":""} ${pv?"pv":""}" data-cell="${t.id}|${d}">
-  ${ab.map(a=>`<div class="absence ${a.status==="offen"?"p":a.art==="Urlaub"?"u":"b"}">${a.art}${a.zeit?" "+a.zeit:""}${a.status==="offen"?" · beantragt":""}</div>`).join("")}
+  ${ab.map(a=>`<button type="button" class="absence ${a.status==="offen"?"p":a.art==="Krank"?"k":a.art==="Urlaub"?"u":"b"}" data-absedit="${esc(a.id)}">${absName(a)}${a.zeit?" "+a.zeit:""}${a.status==="offen"?" · beantragt":""}</button>`).join("")}
+  ${aufgabenAm(t.id,d).map(x=>`<button type="button" class="aufgc ${x.erledigt?"ok":""}" data-aufg="${esc(x.id)}">${x.erledigt?"✓ ":""}${x.zeit?esc(x.zeit)+" · ":""}${esc(x.titel||"Aufgabe")}</button>`).join("")}
   ${cellCards(t,d,os)}
   ${urlaub?"":capHtml(t,d,l)}</div>`;
 }
@@ -912,7 +929,7 @@ function recommend(o){
   if(fehlt.length){out.push({t,aus:`fehlt Qualifikation: ${fehlt.join(", ")}`});continue}
   let best=null;
   for(const d of days){
-   if(absOn(t.id,d,true).some(x=>x.art==="Urlaub"))continue;
+   if(abwesendAm(t.id,d))continue;
    let slot=hm(nextSlot(t.id,d,o.dauer));if(d===TODAY)slot=Math.max(slot,Math.ceil((nowMin+45)/30)*30);
    const block=absOn(t.id,d,false).find(x=>x.art==="Block"&&x.zeit);if(block){const[bv,bb]=block.zeit.split("–").map(hm);if(slot<bb&&slot+o.dauer*60>bv)slot=bb}
    if(slot+o.dauer*60>hm("17:00"))continue;
@@ -1059,6 +1076,54 @@ function dVerw(id){const neu=id.startsWith("neu:"),[,typ0,nv0]=neu?id.split(":")
   <label class="f">Notiz<textarea data-vf="notiz" rows="2" placeholder="z. B. erreichbar Mo–Do 8–12 Uhr, Schlüssel im Büro">${esc(F.notiz||"")}</textarea></label>
   ${neu?"":`<div><b style="font-size:14px">Zuständig für</b><div class="list">${L.map(x=>`<button type="button" class="li" data-go="anl:${esc(x.nv)}"><span class="dot ok"></span><span><b>${esc(x.nv)}${x.obj?" · "+esc(x.obj):""}</b><small>${esc(x.str||"")}, ${esc(x.plz||"")} ${esc(x.ort||"")}</small></span><span class="hint">›</span></button>`).join("")||'<p class="hint">Noch keiner Anlage zugeordnet.</p>'}</div></div>`}`,
   foot:`<button type="button" class="btn" data-verwsave="${esc(id)}">Speichern</button>${neu?"":`<button type="button" class="btn ghost" data-verwarch="${esc(id)}">${v.archiv?"Wieder aktivieren":"Archivieren"}</button>`}`}}
+/* ---------- Plantafel: Info am Namen, Menü auf freiem Feld, Aufgaben und Abwesenheiten ---------- */
+function abwesendAm(tid,d){return absOn(tid,d,true).some(a=>a.art==="Urlaub"||a.art==="Krank")}
+function krankAm(tid,d){return absOn(tid,d,true).some(a=>a.art==="Krank")}
+function aufgabenAm(tid,d){return NF.liste("aufgaben").filter(x=>x.tech===tid&&d>=x.von&&d<=(x.bis||x.von)).sort((a,b)=>String(a.zeit||"").localeCompare(String(b.zeit||"")))}
+const AUFG_KAT=["Allgemein","Fahrzeug","Lager und Werkstatt","Schulung","Büro"];
+const absName=a=>a.art==="Krank"?"Abwesend":a.art;
+function popAuf(html,r){let p=$("#nfpop");if(!p){p=document.createElement("div");p.id="nfpop";p.className="nfpop";p.setAttribute("role","dialog");document.body.appendChild(p)}
+ p.innerHTML=html;p.hidden=false;const w=p.offsetWidth,h=p.offsetHeight;let x=Math.min(r.left,innerWidth-w-12),y=r.bottom+6;if(y+h>innerHeight-12)y=Math.max(12,r.top-h-6);
+ p.style.left=Math.max(12,x)+"px";p.style.top=y+"px";const f=p.querySelector("button,a");if(f)f.focus({preventScroll:true})}
+function popZu(){const p=$("#nfpop");if(p)p.hidden=true}
+document.addEventListener("click",e=>{if(!e.target.closest("#nfpop,[data-tinfo]"))popZu()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")popZu()});
+function techInfo(tid,el){const t=tech(tid),f=FZ().find(x=>x.fahrer===tid),l=(f&&f.lager)||{},fehlt=f?NFFZ.fehlt(l).length:0;
+ popAuf(`<div class="pm"><b>${esc(t.name)}</b><small>${esc(t.rolle||"")}</small></div>
+  <div class="pmz"><span class="pml">Telefon</span>${t.tel?`<a href="tel:${esc(t.tel)}">${esc(t.tel)}</a>`:'<span class="hint">nicht hinterlegt</span>'}</div>
+  <div class="pmz"><span class="pml">Qualifikationen</span><span class="pmq">${(t.skills||[]).map(s=>`<span class="chip">${esc(s)}</span>`).join("")||'<span class="hint">keine</span>'}</span></div>
+  <div class="pmz pmf"><span class="pml">Fahrzeug</span>${f?`<b>${esc(f.kennzeichen||"")}${f.modell?" · "+esc(f.modell):""}</b><span>${(l.soll||[]).length} Artikel im Fahrzeuglager</span><span class="${fehlt?"pmw":"hint"}">${fehlt?fehlt+" unter Mindestmenge":"Bestand vollständig"}</span>
+   <a href="/buero/#fz=${encodeURIComponent(f.id)}" target="_blank" rel="noopener">Fahrzeug und Lager öffnen ↗</a>`:'<span class="hint">Kein Fahrzeug zugeordnet</span>'}</div>`,el.getBoundingClientRect())}
+function zellMenu(tid,d,x,y){const t=tech(tid),b=(k,l,c="")=>`<button type="button" class="pmb ${c}" data-cm="${k}" data-ct="${tid}" data-cd="${d}">${l}</button>`;
+ popAuf(`<div class="pm"><b>${esc(t.name)}</b><small>${D(d).toLocaleDateString("de-DE",{weekday:"long",day:"2-digit",month:"2-digit",year:"numeric"})}</small></div>
+  ${b("aufg","＋ Neue Aufgabe")}${b("auftrag","＋ Auftrag anlegen")}
+  <div class="pms">Abwesenheit</div><div class="pmr">${b("Krank","Krank","k")}${b("Urlaub","Urlaub","u")}${b("Block","Block …","bl")}</div>`,{left:x,top:y,bottom:y})}
+function absAnlegen(art,tid,d){const id=neueId();NF.setze("abwesenheiten",id,{id,tech:tid,art,von:d,bis:d,status:"genehmigt",vomBuero:ME().name});aufbauen();render();
+ const n=dayOrders(tid,d).filter(o=>o.status==="geplant").length;
+ toast(art==="Krank"?`${tech(tid).name} abwesend${n?` · ${n} ${n===1?"Termin erfordert":"Termine erfordern"} Aufmerksamkeit`:""}`:`${art} für ${tech(tid).name} eingetragen`)}
+function dAbs(key){const neu=key.startsWith("neu|"),[,art0,tid0,d0]=neu?key.split("|"):[],a=neu?{art:art0,tech:tid0,von:d0,bis:d0,zeit:art0==="Block"?"12:00–14:00":""}:(S.abs.find(x=>x.id===key)||{});
+ const F=S.absF&&S.absF._for===key?S.absF:(S.absF=Object.assign({},a,{_for:key,zv:String(a.zeit||"").split("–")[0]||"",zb:String(a.zeit||"").split("–")[1]||""}));
+ return{title:neu?"Abwesenheit eintragen":absName(a)+(a.status==="offen"?" · beantragt":""),sub:tech(F.tech).name,body:`
+  <div class="f2"><label class="f">Art<select data-abf="art">${[["Krank","Abwesend (krank)"],["Urlaub","Urlaub"],["Block","Block"]].map(([k,l])=>`<option value="${k}" ${F.art===k?"selected":""}>${l}</option>`).join("")}</select></label>
+   <label class="f">Mitarbeiter<select data-abf="tech">${TECHS.filter(x=>x.aktiv!==false).map(x=>`<option value="${x.id}" ${F.tech===x.id?"selected":""}>${esc(x.name)}</option>`).join("")}</select></label>
+   <label class="f">Von<input type="date" data-abf="von" value="${esc(F.von||"")}"></label><label class="f">Bis<input type="date" data-abf="bis" value="${esc(F.bis||F.von||"")}"></label>
+   ${F.art==="Block"?`<label class="f">Uhrzeit von<input type="time" data-abf="zv" value="${esc(F.zv)}"></label><label class="f">Uhrzeit bis<input type="time" data-abf="zb" value="${esc(F.zb)}"></label>`:""}</div>
+  ${F.art==="Krank"?'<p class="hint">Im Plan steht nur „Abwesend“. Termine an diesen Tagen bleiben stehen und werden rot markiert. Es geht keine Mail an Kunden.</p>':""}
+  ${!neu&&a.vomBuero?`<p class="hint">Eingetragen vom Büro (${esc(a.vomBuero)}).</p>`:""}`,
+  foot:`<button type="button" class="btn" data-abssave="${esc(key)}">Speichern</button>${neu?"":`<button type="button" class="btn ghost" data-absdel="${esc(key)}">Löschen</button>`}`}}
+function dAufg(key){const neu=key.startsWith("neu|"),[,tid0,d0]=neu?key.split("|"):[],a=neu?{tech:tid0,von:d0,bis:d0,kategorie:"Allgemein"}:(NF.get("aufgaben",key)||{});
+ const F=S.aufgF&&S.aufgF._for===key?S.aufgF:(S.aufgF=Object.assign({},a,{_for:key,zv:String(a.zeit||"").split("–")[0]||"",zb:String(a.zeit||"").split("–")[1]||""}));
+ return{title:neu?"Neue Aufgabe":a.titel||"Aufgabe",sub:`${tech(F.tech).name}${!neu&&a.erledigt?" · erledigt":""}`,body:`
+  <label class="f">Titel<input type="text" data-af2="titel" value="${esc(F.titel||"")}" placeholder="z. B. Fahrzeug zum TÜV, Lager aufräumen"></label>
+  <div class="f2"><label class="f">Mitarbeiter<select data-af2="tech">${TECHS.filter(x=>x.aktiv!==false).map(x=>`<option value="${x.id}" ${F.tech===x.id?"selected":""}>${esc(x.name)}</option>`).join("")}</select></label>
+   <label class="f">Kategorie<select data-af2="kategorie">${AUFG_KAT.map(k=>`<option ${F.kategorie===k?"selected":""}>${k}</option>`).join("")}</select></label>
+   <label class="f">Von<input type="date" data-af2="von" value="${esc(F.von||"")}"></label><label class="f">Bis<input type="date" data-af2="bis" value="${esc(F.bis||F.von||"")}"></label>
+   <label class="f">Uhrzeit von (optional)<input type="time" data-af2="zv" value="${esc(F.zv)}"></label><label class="f">Uhrzeit bis<input type="time" data-af2="zb" value="${esc(F.zb)}"></label></div>
+  <label class="f">Beschreibung<textarea data-af2="beschreibung" rows="4">${esc(F.beschreibung||"")}</textarea></label>
+  <p class="hint">Der Mitarbeiter bekommt eine Mitteilung aufs Handy und sieht die Aufgabe in der App unter „Heute“ zum Abhaken.${F.zv&&F.zb?" Mit Uhrzeit wird die Zeit beim Einplanen freigehalten.":""}</p>
+  ${!neu&&a.erledigt?`<div class="alert ok">Erledigt${a.erledigtVon?" von "+esc(a.erledigtVon):""}${a.erledigtAm?" am "+new Date(a.erledigtAm).toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"}):""}</div>`:""}`,
+  foot:`<button type="button" class="btn" data-aufgsave="${esc(key)}">Speichern</button>${neu?"":`<button type="button" class="btn sec" data-aufgok="${esc(key)}">${a.erledigt?"Wieder offen":"Erledigt"}</button><button type="button" class="btn ghost" data-aufgdel="${esc(key)}">Löschen</button>`}`}}
+document.addEventListener("input",e=>{const t=e.target,d=t.dataset||{};if(d.af2&&S.aufgF){S.aufgF[d.af2]=t.value;if(d.af2==="zv"||d.af2==="zb"||d.af2==="tech")setTimeout(drawer,0)}if(d.abf&&S.absF){S.absF[d.abf]=t.value;if(d.abf==="art"||d.abf==="tech")setTimeout(drawer,0)}});
 function invite(o,a,t){
  const s=o.time,e=tt(hm(o.time)+60),dt=o.date.replace(/-/g,""),st=s.replace(":","")+"00",en=e.replace(":","")+"00";
  const ics=`BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//NOVIS Anlagentechnik//N-Flow//DE\nMETHOD:REQUEST\nBEGIN:VEVENT\nUID:${o.id}@novis-anlagentechnik.de\nDTSTART;TZID=Europe/Berlin:${dt}T${st}\nDTEND;TZID=Europe/Berlin:${dt}T${en}\nSUMMARY:NOVIS Techniker-Besuch: ${o.art}\nLOCATION:${a.str}, ${a.plz} ${a.ort}\nDESCRIPTION:Ankunft unseres Technikers zwischen ${s} und ${e} Uhr. Techniker: ${t?t.name:"folgt"}. Anlage: ${a.ger}. Bei Fragen erreichen Sie uns unter service@novis-anlagentechnik.de.\nORGANIZER;CN=NOVIS Service:mailto:service@novis-anlagentechnik.de\nATTENDEE;CN=${a.kunde};RSVP=TRUE:mailto:${a.mail}\nBEGIN:VALARM\nTRIGGER:-P1D\nACTION:DISPLAY\nDESCRIPTION:Morgen: NOVIS ${o.art}\nEND:VALARM\nEND:VEVENT\nEND:VCALENDAR`;
@@ -1771,7 +1836,10 @@ function setAllg(){const F=S.cfg.firma,acc=TECHS.filter(t=>t.rolle!=="Monteur"&&
    <label class="f">Handelsregister (HRB)<input type="text" data-cfg="firma.hrb" value="${esc(F.hrb)}" placeholder="nach Eintragung"></label>
    <label class="f">IBAN<input type="text" data-cfg="firma.iban" value="${esc(F.iban)}"></label>
    <label class="f">USt-IdNr.<input type="text" data-cfg="firma.ust" value="${esc(F.ust)}" placeholder="DE…"></label>
-   <label class="f">Unternehmenszertifikat F-Gase (§ 10 ChemKlimaschutzV)<input type="text" data-cfg="firma.zertifikat" value="${esc(F.zertifikat||"")}" placeholder="Nummer, erscheint auf der Wiegeliste"></label></div></div>`}
+   <label class="f">Unternehmenszertifikat F-Gase (§ 10 ChemKlimaschutzV)<input type="text" data-cfg="firma.zertifikat" value="${esc(F.zertifikat||"")}" placeholder="Nummer, erscheint auf der Wiegeliste"></label></div></div>
+  <div class="panel"><h3>Auftragsnummern <span class="hint">Kennzahl je Bereich, dann fortlaufend: z. B. 1801, 1802 …</span></h3><div class="f3">
+   ${[["Gas","Gas"],["Wärmepumpe","Wärmepumpe"],["Öl","Öl / Brenner"],["Kälte","Kälte / Klima"],["Sonstige","Sonstige"],["INTERN","Intern"]].map(([k,l])=>`<label class="f">${l}<input type="text" inputmode="numeric" maxlength="2" pattern="[0-9]{2}" data-cfg="auftragsnr.${k}" value="${esc((S.cfg.auftragsnr||{})[k]||"")}"></label>`).join("")}</div>
+   <p class="hint">Zwei Ziffern. Der Bereich ergibt sich aus der Energieart der Anlage. Jeder Bereich zählt für sich weiter, ohne Jahr. Bisherige Aufträge behalten ihre Nummer. Eine Kennzahl nur ändern, solange sie noch nicht benutzt wird.</p></div>`}
 /* ---------- Einstellungen: Vorlagen für den Bericht (Arbeitsschritte, Textbausteine) ---------- */
 function setVorl(){const V=S.vorl||(S.vorl=JSON.parse(JSON.stringify(NFVORLAGEN.aktuell(NF.get("einstellungen","vorlagen"))))),dis=RECHTE.planung?"":"disabled";
  const sel=(i,k,opts)=>`<select data-vl="${i}|${k}" ${dis}>${opts.map(([v,l])=>`<option value="${v}" ${String(V.checklisten[i][k]||"")===v?"selected":""}>${l}</option>`).join("")}</select>`;
@@ -1880,6 +1948,7 @@ function empForm(E){const neu=!E.id;
   <div class="f3">
    <label class="f">Vor- und Nachname<input type="text" data-emp="name" value="${esc(E.name)}" placeholder="z. B. Lukas Becker"></label>
    <label class="f">Rolle<select data-emp="rolle">${ROLLEN.map(r=>`<option ${E.rolle===r?"selected":""}>${r}</option>`).join("")}</select></label>
+   <label class="f">Vorgesetzter<select data-emp="vorg"><option value="">– Geschäftsführung –</option>${TECHS.filter(x=>x.id!==E.id&&x.aktiv!==false&&!x.gesperrt).map(x=>`<option value="${x.id}" ${E.vorg===x.id?"selected":""}>${esc(x.name)}</option>`).join("")}</select></label>
    <label class="f">Eintritt<input type="date" data-emp="start" value="${esc(E.start)}"></label>
    <label class="f">Standort (Start der Tour)<select data-emp="base">${Object.keys(ORT).map(o=>`<option ${E.base===o?"selected":""}>${o}</option>`).join("")}</select></label>
    <label class="f">Einsatzgebiet<input type="text" data-emp="region" value="${esc(E.region)}" placeholder="z. B. Main-Kinzig, Hanau"></label>
@@ -1914,7 +1983,7 @@ function drawerFeder(){if(!BD)BD=NFB.seite({behaelter:$("#layer"),panel:()=>$("#
  weg:()=>{if(S.drawer&&$("#layer .drawer")&&BD.offen())return;S.drawer=null;S.af=null;S.kf=null;S.lagerForm=null;save();$("#layer").innerHTML=""}});return BD}
 function drawer(){setTimeout(()=>translate($("#layer")),0);
  const L=$("#layer");if(!S.drawer){const b=drawerFeder();if(b.offen()&&L.querySelector(".drawer"))b.zu();else L.innerHTML="";return}
- const [k,id]=S.drawer.split(/:(.*)/);const d=k==="anlform"?dAnlForm(id):k==="kunde"?dKunde(id):k==="aufk"?dAufk(id):k==="order"?dOrder(id):k==="verw"?dVerw(id):k==="anl"?dAnl(id):k==="neu"?dNeu(id):k==="stat"?dStat():k==="rec"?dRec(id):k==="csv"?dCsv(id):k==="fz"?dFz(id):k==="fzlager"?dFzLager(id):k==="mahn"?dMahn(id):k==="fla"?dFla(id):k==="zyk"?dZyk(id):k==="flaleer"?dFlaLeer():dBer(id);
+ const [k,id]=S.drawer.split(/:(.*)/);const d=k==="anlform"?dAnlForm(id):k==="kunde"?dKunde(id):k==="aufk"?dAufk(id):k==="order"?dOrder(id):k==="verw"?dVerw(id):k==="aufg"?dAufg(id):k==="abs"?dAbs(id):k==="anl"?dAnl(id):k==="neu"?dNeu(id):k==="stat"?dStat():k==="rec"?dRec(id):k==="csv"?dCsv(id):k==="fz"?dFz(id):k==="fzlager"?dFzLager(id):k==="mahn"?dMahn(id):k==="fla"?dFla(id):k==="zyk"?dZyk(id):k==="flaleer"?dFlaLeer():dBer(id);
  L.innerHTML=`<div class="scrim" data-close="1"></div><div class="drawer" role="dialog" aria-label="${esc(d.title)}"><header><div><h2>${esc(d.title)}</h2><p>${esc(d.sub)}</p></div><button type="button" class="ico" data-close="1" aria-label="Schließen" style="margin-left:auto">${I.x}</button></header><div class="body">${d.body}</div><footer>${d.foot}</footer></div>`;
  drawerFeder().auf();
 }
@@ -2861,13 +2930,13 @@ function kAufPlanen(){const F=S.kauf,neu=F.art==="neu";let knr="";
  if(neu){if(!F.name1.trim()||!F.str.trim()||!F.ort.trim()){toast("Bitte Name, Straße und Ort eintragen");return}}
  else{knr=String(F.kunde).split(" · ")[0].trim();if(!NF.get("kunden",knr)){toast("Bitte einen Kunden aus der Liste wählen");return}}
  if(F.tech&&!F.date){toast("Bitte auch ein Datum wählen oder den Monteur leer lassen");return}
- const ok=[...(neu?["K"]:[]),"NV","A"].map(k=>nrBereit(k,1));if(ok.includes(false))return;
+ const ok=[...(neu?["K"]:[]),"NV","A"+NF.kennzahlen().Gas].map(k=>nrBereit(k,1));if(ok.includes(false))return;
  if(neu){knr=NF.nummer("K");NF.setze("kunden",knr,{nr:knr,name1:F.name1.trim(),name2:F.name2.trim(),str:F.str.trim(),plz:F.plz.trim(),ort:F.ort.trim(),tel:F.tel.trim(),mail:F.mail.trim(),interessent:true})}
  const k=NF.get("kunden",knr)||{},nv=NF.nummer("NV");
  NF.setze("anlagen",nv,{nv,knr,str:k.str||"",plz:k.plz||"",ort:k.ort||"",ansprech:F.ansprech.trim(),kw:0,en:"Gas",zyk:12,
   aufnahme:{status:"geplant",hinweis:F.hinweis.trim(),angelegt:{von:ICH_ID(),name:ME().name,zeit:new Date().toISOString()}}});
- const o={id:NF.nummer("A"),nv,art:"Anlagenaufnahme",quelle:"Büro",grund:"Anlagenaufnahme für den Wartungsvertrag"+(F.hinweis.trim()?": "+F.hinweis.trim():""),leistung:"Anlagenaufnahme",abr:"Keine",pausch:"",dauer:parseFloat(String(F.dauer).replace(",","."))||1.5,tech:null,date:null,time:null,status:"offen"};
- if(F.tech&&F.date){if(absOn(F.tech,F.date,true).some(a=>a.art==="Urlaub")){toast(tech(F.tech).name+" hat an diesem Tag Urlaub");return}o.tech=F.tech;o.date=F.date;o.time=F.time||nextSlot(F.tech,F.date,o.dauer);o.status="geplant"}
+ const o={id:NF.nummer("A"+NF.kennzahlen().Gas),nv,art:"Anlagenaufnahme",quelle:"Büro",grund:"Anlagenaufnahme für den Wartungsvertrag"+(F.hinweis.trim()?": "+F.hinweis.trim():""),leistung:"Anlagenaufnahme",abr:"Keine",pausch:"",dauer:parseFloat(String(F.dauer).replace(",","."))||1.5,tech:null,date:null,time:null,status:"offen"};
+ if(F.tech&&F.date){if(abwesendAm(F.tech,F.date)){toast(tech(F.tech).name+" ist an diesem Tag abwesend");return}o.tech=F.tech;o.date=F.date;o.time=F.time||nextSlot(F.tech,F.date,o.dauer);o.status="geplant"}
  aufbauen();S.orders.push(o);S.kauf=null;save();aufbauen();render();
  toast(`Aufnahme ${nv} angelegt${o.status==="geplant"?` · ${tech(o.tech).name}, ${fmtS(o.date)} ${o.time}`:" · steht unter „Einzuplanen“"}`)}
 
@@ -3019,10 +3088,29 @@ document.addEventListener("click",e=>{
  if(d.unsel){S.sel=null;save();render();return}
  if(d.order){const o=order(d.order);
   S.drawer="order:"+o.id;save();drawer();if(e.target.closest("[data-ihint]"))setTimeout(()=>{const x=$("#hwNeu");if(x){x.scrollIntoView({block:"center"});x.focus()}},60);return}
+ if(d.tinfo){techInfo(d.tinfo,t);return}
+ if(d.cm){popZu();const tid=d.ct,dt=d.cd;
+  if(d.cm==="aufg"){S.aufgF=null;S.drawer="aufg:neu|"+tid+"|"+dt;drawer();return}
+  if(d.cm==="auftrag"){S.nf={art:"Umbau",nv:"",leistung:"",abr:"Aufwand",pausch:"",dauer:"2",tech:tid,date:dt,time:"",titel:""};S.drawer="neu:";drawer();return}
+  if(d.cm==="Block"){S.absF=null;S.drawer="abs:neu|Block|"+tid+"|"+dt;drawer();return}
+  absAnlegen(d.cm,tid,dt);return}
+ if(d.absedit){S.absF=null;S.drawer="abs:"+d.absedit;drawer();return}
+ if(d.aufg){S.aufgF=null;S.drawer="aufg:"+d.aufg;drawer();return}
+ if(d.abssave){const F=S.absF||{},neu=d.abssave.startsWith("neu|"),id=neu?neueId():d.abssave;if(!F.von){toast("Bitte ein Datum wählen");return}const bis=F.bis&&F.bis>=F.von?F.bis:F.von;
+  if(F.art==="Block"&&!(F.zv&&F.zb&&F.zb>F.zv)){toast("Bitte die Uhrzeit von und bis eintragen");return}
+  const alt=neu?{}:(S.abs.find(x=>x.id===id)||{});NF.setze("abwesenheiten",id,Object.assign(neu?{id,status:"genehmigt",vomBuero:ME().name}:{},{tech:F.tech,art:F.art,von:F.von,bis,zeit:F.art==="Block"?F.zv+"–"+F.zb:null},alt.status==="offen"?{}:{}));
+  S.absF=null;S.drawer=null;aufbauen();render();toast(`${F.art==="Krank"?"Abwesend":F.art} gespeichert`);return}
+ if(d.absdel){NF.loesche("abwesenheiten",d.absdel);S.absF=null;S.drawer=null;aufbauen();render();toast("Abwesenheit gelöscht");return}
+ if(d.aufgsave){const F=S.aufgF||{},neu=d.aufgsave.startsWith("neu|"),id=neu?neueId():d.aufgsave;if(!String(F.titel||"").trim()){toast("Bitte einen Titel eintragen");return}if(!F.von){toast("Bitte ein Datum wählen");return}
+  if((F.zv||F.zb)&&!(F.zv&&F.zb&&F.zb>F.zv)){toast("Uhrzeit: bitte von und bis eintragen oder beide leer lassen");return}
+  NF.setze("aufgaben",id,Object.assign(neu?{id,erstellt:{von:ICH_ID(),name:ME().name,zeit:new Date().toISOString()}}:{},{tech:F.tech,titel:String(F.titel).trim(),kategorie:F.kategorie||"Allgemein",von:F.von,bis:F.bis&&F.bis>=F.von?F.bis:F.von,zeit:F.zv&&F.zb?F.zv+"–"+F.zb:null,beschreibung:String(F.beschreibung||"").trim()}));
+  S.aufgF=null;S.drawer=null;render();toast(neu?`Aufgabe für ${tech(F.tech).name} angelegt · Mitteilung aufs Handy`:"Aufgabe gespeichert");return}
+ if(d.aufgok){const a=NF.get("aufgaben",d.aufgok)||{};NF.setze("aufgaben",d.aufgok,a.erledigt?{erledigt:false,erledigtAm:null,erledigtVon:null}:{erledigt:true,erledigtAm:new Date().toISOString(),erledigtVon:ME().name});S.aufgF=null;drawer();render();return}
+ if(d.aufgdel){NF.loesche("aufgaben",d.aufgdel);S.aufgF=null;S.drawer=null;render();toast("Aufgabe gelöscht");return}
  if(d.osave){const o=order(d.osave),tid=$("#o_t").value,date=$("#o_date").value,time=$("#o_time").value,du=parseFloat($("#o_d").value)||o.dauer,fr=$("#o_fr").value||null,sp=$("#o_sp").value||null,hw=$("#o_hw").value.trim()||null;
   if(fr&&sp&&sp<fr){toast("Spätestes Ende liegt vor dem frühesten Start");return}
   const vor={tech:o.tech,date:o.date,time:o.time,dauer:o.dauer,frueh:o.frueh||null,spaet:o.spaet||null,hinw:o.hinw||null};o.dauer=du;o.frueh=fr;o.spaet=sp;o.hinw=hw;
-  if(!tid||!date){o.tech=null;o.date=null;o.time=null;o.status="offen"}else{if(absOn(tid,date,true).some(a=>a.art==="Urlaub")){Object.assign(o,{dauer:vor.dauer,frueh:vor.frueh,spaet:vor.spaet,hinw:vor.hinw});toast(tech(tid).name+" hat an diesem Tag Urlaub");return}o.tech=null;o.date=null;const sl=time||nextSlot(tid,date,du);o.tech=tid;o.date=date;o.time=sl;if(o.status==="offen")o.status="geplant"}
+  if(!tid||!date){o.tech=null;o.date=null;o.time=null;o.status="offen"}else{if(abwesendAm(tid,date)){Object.assign(o,{dauer:vor.dauer,frueh:vor.frueh,spaet:vor.spaet,hinw:vor.hinw});toast(tech(tid).name+" ist an diesem Tag abwesend");return}o.tech=null;o.date=null;const sl=time||nextSlot(tid,date,du);o.tech=tid;o.date=date;o.time=sl;if(o.status==="offen")o.status="geplant"}
   const w=[];if(vor.tech!==o.tech||vor.date!==o.date||vor.time!==o.time)w.push(o.tech?`Termin ${fmt(o.date)} ${o.time} · ${tech(o.tech).name}`:"Termin entfernt");
   if(vor.dauer!==o.dauer)w.push(`Dauer ${de(o.dauer,2)} h`);if(vor.frueh!==o.frueh||vor.spaet!==o.spaet)w.push(`Zeitfenster ${o.frueh?fmt(o.frueh):"…"} bis ${o.spaet?fmt(o.spaet):"…"}`);if(vor.hinw!==o.hinw)w.push(o.hinw?"Hinweis an Techniker geändert":"Hinweis an Techniker entfernt");
   if(w.length)verlaufEintrag(o,w.join(" · "));
@@ -3078,17 +3166,17 @@ document.addEventListener("click",e=>{
  if(t.id==="empSave"){const E=S.emp;if(E.name.trim().split(/\s+/).length<2){toast("Bitte Vor- und Nachnamen eintragen");return}
   if(!E.mail){toast("Bitte die Microsoft-365-Adresse eintragen");return}
   const body={name:E.name.trim(),email:E.mail.trim(),rolle:E.rolle,kuerzel:(E.kurz||initials(E.name)).toUpperCase(),telefon:E.tel||"",standort:E.base||"Biebergemünd",einsatzgebiet:E.region||"",
-   wochenstunden:+E.std||40,qualifikationen:E.skills||[],einplanbar:!!E.einplanbar,farbe:+E.fi||1,eintritt:E.start||null};
+   wochenstunden:+E.std||40,qualifikationen:E.skills||[],einplanbar:!!E.einplanbar,vorgesetzter:E.vorg||null,farbe:+E.fi||1,eintritt:E.start||null};
   if(E.id)body.aktiv=E.aktiv!==false;if(RECHTE.preise&&E.kosten!=null&&E.kosten!=="")body.selbstkosten=+E.kosten;
   if(ISADM())body.kaelte=!!E.kaelte;
   if(RECHTE.einkauf){const z=x=>{const v=String(x??"").trim();if(!v)return null;const n=parseFloat(v.replace(",","."));return isFinite(n)&&n>=0?n:null};
    body.grenzen={bedarf:z(E.gBedarf),bestellung:z(E.gBestellung),freigabe:z(E.gFreigabe)}}
   NF.api(E.id?`/api/mitarbeiter/${E.id}`:"/api/mitarbeiter",{method:E.id?"PATCH":"POST",body}).then(teamNeu).then(()=>{S.emp=null;render();toast(E.id?E.name+" gespeichert":`${E.name} angelegt · Zugang über Microsoft mit ${E.mail}`)}).catch(e=>toast(e.message));return}
- if(t.id==="nfSave"){if(!nrBereit("A",1))return;const F=S.nf,intern=F.art==="Intern";
+ if(t.id==="nfSave"){const F=S.nf,intern=F.art==="Intern";if(!intern&&!F.nv){toast("Bitte eine Anlage wählen");return}if(!nrBereit(NF.auftragsKreis(intern?"INTERN":F.nv),1))return;
   if(!intern&&!F.nv){toast("Bitte eine Anlage wählen");return}if(!F.leistung.trim()){toast("Bitte die Leistung beschreiben");return}
   if(F.tech&&!F.date){toast("Bitte auch ein Datum wählen oder den Monteur leer lassen");return}
-  const o={id:NF.nummer("A"),nv:intern?"INTERN":F.nv,art:F.art,quelle:"Büro",grund:intern?F.titel+": "+F.leistung.trim():F.leistung.trim(),leistung:intern?F.titel:F.leistung.trim(),abr:intern?"Keine":F.abr,pausch:F.pausch,dauer:parseFloat(F.dauer)||1,tech:null,date:null,time:null,status:"offen"};
-  if(F.tech&&F.date){if(absOn(F.tech,F.date,true).some(a=>a.art==="Urlaub")){toast(tech(F.tech).name+" hat an diesem Tag Urlaub");return}o.tech=F.tech;o.date=F.date;o.time=F.time||nextSlot(F.tech,F.date,o.dauer);o.status="geplant"}
+  const o={id:NF.auftragsNummer(intern?"INTERN":F.nv),nv:intern?"INTERN":F.nv,art:F.art,quelle:"Büro",grund:intern?F.titel+": "+F.leistung.trim():F.leistung.trim(),leistung:intern?F.titel:F.leistung.trim(),abr:intern?"Keine":F.abr,pausch:F.pausch,dauer:parseFloat(F.dauer)||1,tech:null,date:null,time:null,status:"offen"};
+  if(F.tech&&F.date){if(abwesendAm(F.tech,F.date)){toast(tech(F.tech).name+" ist an diesem Tag abwesend");return}o.tech=F.tech;o.date=F.date;o.time=F.time||nextSlot(F.tech,F.date,o.dauer);o.status="geplant"}
   S.orders.push(o);S.nf=null;S.drawer=null;if(o.status==="geplant")S.week=monday(o.date);S.view="plan";save();render();toast(`${o.id} angelegt${o.status==="geplant"?` · ${tech(o.tech).name}, ${fmtS(o.date)} ${o.time}`:" · steht unter „Einzuplanen“"}`);return}
  if(d.recprev){const[id,tid,dt,tm,dist]=d.recprev.split("|");S.preview={id,tech:tid,date:dt,time:tm,dist};S.drawer=null;S.view="plan";S.week=monday(dt);save();render();const g=$("#ghost");if(g&&g.scrollIntoView)g.scrollIntoView({block:"center",inline:"center",behavior:"smooth"});return}
  if(d.pvother){S.drawer="order:"+d.pvother;S.preview=null;save();render();return}
@@ -3096,7 +3184,7 @@ document.addEventListener("click",e=>{
  if(d.recgo){S.preview=null;const[id,tid,dt,tm]=d.recgo.split("|"),o=order(id);o.tech=tid;o.date=dt;o.time=tm;o.status="geplant";S.drawer=null;S.sel=null;save();render();toast(`${o.id} → ${tech(tid).name}, ${fmtS(dt)} ${tm} · erscheint in der App des Monteurs`);return}
  if(d.ounplan){const o=order(d.ounplan);if(o)verlaufEintrag(o,"Aus dem Plan genommen");S.drawer=null;unassign(d.ounplan);return}
  if(t.id==="wAll"){const lim=S.wfilter==="alle"?"9999-12-31":addD(TODAY,+S.wfilter);S.wsel=S.anl.filter(a=>due(a)<=lim&&!openFor(a.nv,"Wartung")).map(a=>a.nv);save();render();return}
- if(t.id==="wGen"){const n=(S.wsel||[]).length;if(!nrBereit("A",n))return;(S.wsel||[]).forEach(nv=>{const a=anl(nv);S.orders.push({id:NF.nummer("A"),nv,art:"Wartung",quelle:"Wartungszyklus",grund:`Wartung lt. Vertrag ${a.vertrag||""}, fällig ${fmt(due(a))}`.trim(),dauer:a.kw>100?3.5:a.kw>40?2.5:1.5,tech:null,date:null,time:null,status:"offen",prio:due(a)<TODAY?"hoch":""})});
+ if(t.id==="wGen"){const n=(S.wsel||[]).length,je={};(S.wsel||[]).forEach(nv=>{const k=NF.auftragsKreis(nv);je[k]=(je[k]||0)+1});if(Object.entries(je).map(([k,z])=>nrBereit(k,z)).includes(false))return;(S.wsel||[]).forEach(nv=>{const a=anl(nv);S.orders.push({id:NF.auftragsNummer(nv),nv,art:"Wartung",quelle:"Wartungszyklus",grund:`Wartung lt. Vertrag ${a.vertrag||""}, fällig ${fmt(due(a))}`.trim(),dauer:a.kw>100?3.5:a.kw>40?2.5:1.5,tech:null,date:null,time:null,status:"offen",prio:due(a)<TODAY?"hoch":""})});
   S.wsel=[];save();render();toast(n+" Wartungsaufträge erzeugt – jetzt auf der Plantafel einplanen");return}
  if(d.wf){S.wfilter=d.wf;save();render();return}
  if(d.wtech){S.wtech=d.wtech;save();render();return}
@@ -3110,7 +3198,8 @@ document.addEventListener("click",e=>{
   save();render();toast(`${a.art} ${a.status} · ${tech(a.tech).name} wird in der App informiert${moved?` · ${moved} Einsätze zurück in „Einzuplanen“`:""}`);return}
  if(d.belok){S.bel.find(b=>b.id===d.belok).status="übergeben";save();render();toast("Beleg an Buchhaltung übergeben");return}
 });
-document.addEventListener("click",e=>{const c=e.target.closest("[data-cell]");if(!c||!S.sel||e.target.closest("[data-order]"))return;const[t,d]=c.dataset.cell.split("|");const id=S.sel;S.sel=null;assign(id,t,d)});
+document.addEventListener("click",e=>{const c=e.target.closest("[data-cell]");if(!c||e.target.closest("[data-order],[data-absedit],[data-aufg],button,a,input,select"))return;const[t,d]=c.dataset.cell.split("|");
+ if(S.sel){const id=S.sel;S.sel=null;assign(id,t,d);return}if(RECHTE.planung)zellMenu(t,d,e.clientX,e.clientY)});
 document.addEventListener("change",e=>{const t=e.target;
  if(t.id==="unterDatei"&&t.files&&t.files.length){unterlagenHinzu(t.dataset.unv,t.files);return}
 
@@ -3126,7 +3215,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&(S.drawer||S.sel||S
 (async()=>{
  $("#view").innerHTML='<div class="lade">N-Flow lädt …</div>';
  let ich=null;
- try{ich=await NF.start({sammlungen:["kunden","anlagen","auftraege","berichte","rechnungen","abwesenheiten","belege","zeiten","artikel","arbeitsmittel","einstellungen","fahrzeuge","mahnungen","angebote","bestellungen","eingangsrechnungen","lieferanten","bedarf","kostenstellen","flaschen","verwaltungen"],kurz:true,nummern:DRUCK?[]:["A","NV","K"]})}
+ try{ich=await NF.start({sammlungen:["kunden","anlagen","auftraege","berichte","rechnungen","abwesenheiten","belege","zeiten","artikel","arbeitsmittel","einstellungen","fahrzeuge","mahnungen","angebote","bestellungen","eingangsrechnungen","lieferanten","bedarf","kostenstellen","flaschen","verwaltungen","aufgaben"],kurz:true,nummern:DRUCK?[]:["A","NV","K"]})}
  catch(e){if(DRUCK){window.NF_DRUCK={fertig:true,fehler:e.message};return}$("#view").innerHTML=`<div class="lade">${esc(e.message)}</div>`;return}
  if(!ich){if(DRUCK)window.NF_DRUCK={fertig:true,fehler:"Druckmodus nicht angemeldet"};return}
  if(DRUCK){RECHTE=ich.rechte||{};S.voll={};aufbauen();drucken(DRUCK,DRUCK_Q.get("id")||"");return}
@@ -3137,6 +3226,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&(S.drawer||S.sel||S
   m=/^#best=(.+)$/.exec(h);if(m&&RECHTE.einkauf){S.view="ein";S.einTab="best1";S.einBest=decodeURIComponent(m[1]);S.drawer=null;weg();return}
   m=/^#er=(.+)$/.exec(h);if(m&&RECHTE.einkauf){S.view="ein";S.einTab="er1";S.einEr=decodeURIComponent(m[1]);S.drawer=null;weg();return}
   m=/^#zyk=(tag|woche|monat)$/.exec(h);if(m&&RECHTE.admin){S.view="set";S.zykV=null;S.drawer="zyk:"+m[1];weg();return}
+  m=/^#fz=(.+)$/.exec(h);if(m){S.view="fz";S.lagerForm=null;S.drawer="fzlager:"+decodeURIComponent(m[1]);weg();return}
   m=/^#bedarf=(.+)$/.exec(h);if(m&&RECHTE.einkauf){S.view="ein";S.einTab="bed1";S.einBed=decodeURIComponent(m[1]);S.einBedL=null;S.einBedA=null;S.drawer=null;weg();return}};
  ausLink();window.addEventListener("hashchange",()=>{ausLink();render()});
  S.voll={};aufbauen();render();adminLaden();
@@ -3150,7 +3240,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&(S.drawer||S.sel||S
 async function teamNeu(){NF.team=await NF.api("/api/team");aufbauen()}
 function nrBereit(k,n){const l=(NF.lokal.lies("nummern",{})[k]||[]).length;if(l>=n)return true;
  toast("Nummern werden geladen, bitte gleich noch einmal tippen.");
- NF.api("/api/nummern",{method:"POST",body:{kreis:k,anzahl:Math.max(8,n)}}).then(r=>{const q=NF.lokal.lies("nummern",{});q[k]=(q[k]||[]).concat(r.nummern);NF.lokal.schreib("nummern",q)}).catch(e=>toast(e.message));return false}
+ NF.api("/api/nummern",{method:"POST",body:NF.nummernAnfrage(k,Math.max(8,n))}).then(r=>{const q=NF.lokal.lies("nummern",{});q[k]=(q[k]||[]).concat(r.nummern);NF.lokal.schreib("nummern",q)}).catch(e=>toast(e.message));return false}
 async function rechnungErzeugen(sb){const b=S.ber.find(x=>x.sb===sb);if(!b)return;const o=order(b.id)||{};
  if(o.abr==="Keine"){b.status="abgerechnet";save();render();toast(sb+": laut Auftrag nicht berechnen, als abgerechnet markiert");return}
  if(!S.voll[sb])await vollLaden(sb);

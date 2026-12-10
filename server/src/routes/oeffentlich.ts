@@ -4,7 +4,7 @@ import { config } from "../config.js";
 import { sql } from "../db.js";
 import { protokolliere } from "../protokoll.js";
 import { brauche } from "../sitzung.js";
-import { nummernZiehen } from "./daten.js";
+import { auftragsnummer } from "./daten.js";
 import { planerIds, senden } from "../push.js";
 
 /**
@@ -125,7 +125,7 @@ export async function oeffentlicheRouten(app: FastifyInstance): Promise<void> {
       const tel = String(anfrage.body?.telefon ?? "").slice(0, 40).trim();
       const text = String(anfrage.body?.text ?? "").slice(0, 1000).trim();
       if (!name || !tel || text.length < 5) return antwort.code(400).send({ fehler: "Bitte Name, Telefon und Beschreibung angeben." });
-      const [id] = await nummernZiehen("A", 1);
+      const id = await auftragsnummer(String(a.nv));
       const auftrag = {
         id, nv: String(a.nv), art: "Störung", quelle: "QR-Aufkleber", grund: `Störmeldung über Servicekarte: „${text}“`,
         dauer: 2, tech: null, date: null, time: null, status: "offen", prio: "hoch", melder: `${name}, ${tel}`,

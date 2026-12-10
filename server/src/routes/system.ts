@@ -58,7 +58,7 @@ export async function systemRouten(app: FastifyInstance): Promise<void> {
     const r = (await rechteLaden())[anfrage.benutzer!.rolle];
     const liste = await sql<Record<string, unknown>[]>`
       select id, kuerzel, name, email, rolle, telefon, standort, einsatzgebiet, wochenstunden::float, selbstkosten::float,
-        qualifikationen, farbe, eintritt::text, aktiv, gesperrt, letzte_anmeldung, grenzen, kaelte, einplanbar
+        qualifikationen, farbe, eintritt::text, aktiv, gesperrt, letzte_anmeldung, grenzen, kaelte, einplanbar, vorgesetzter
       from mitarbeiter order by aktiv desc, rolle, name`;
     // Selbstkosten nur mit Preisrecht. Obergrenzen sieht jeder bei sich selbst, alle nur wer Mitarbeiter verwaltet.
     return liste.map((m) => ({

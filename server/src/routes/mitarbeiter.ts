@@ -25,6 +25,8 @@ interface Eingabe {
   kaelte?: boolean;
   /** Im Außendienst einplanbar: Plantafel, Qualifikationen, Wartungspool. Unabhängig von der Rolle. */
   einplanbar?: boolean;
+  /** Bekommt die Krankmeldung aus der App. Leer = Geschäftsführung. */
+  vorgesetzter?: string | null;
 }
 
 /** Obergrenzen je Person in Euro. null oder 0 heißt: Vorgabe aus Einkauf > Einstellungen. */
@@ -41,6 +43,7 @@ function pruefe(e: Eingabe, neu: boolean): string | null {
   if (e.rolle !== undefined && !ROLLEN.includes(e.rolle)) return "Unbekannte Rolle.";
   if (e.kaelte !== undefined && typeof e.kaelte !== "boolean") return "Freischaltung Kälte bitte als ja oder nein.";
   if (e.einplanbar !== undefined && typeof e.einplanbar !== "boolean") return "Einplanbar bitte als ja oder nein.";
+  if (e.vorgesetzter != null && !/^[0-9a-f-]{36}$/i.test(String(e.vorgesetzter))) return "Vorgesetzten bitte aus der Liste wählen.";
   if (e.qualifikationen?.some((q) => !QUALIFIKATIONEN.includes(q))) return "Unbekannte Qualifikation.";
   if (e.grenzen !== undefined) {
     if (typeof e.grenzen !== "object" || e.grenzen === null || Array.isArray(e.grenzen)) return "Obergrenzen konnten nicht gelesen werden.";
@@ -55,7 +58,7 @@ function pruefe(e: Eingabe, neu: boolean): string | null {
 }
 
 const SPALTEN = sql`id, kuerzel, name, email, rolle, telefon, standort, einsatzgebiet, wochenstunden::float,
-  selbstkosten::float, qualifikationen, farbe, eintritt, aktiv, gesperrt, letzte_anmeldung, grenzen, kaelte, einplanbar`;
+  selbstkosten::float, qualifikationen, farbe, eintritt, aktiv, gesperrt, letzte_anmeldung, grenzen, kaelte, einplanbar, vorgesetzter`;
 
 export async function mitarbeiterRouten(app: FastifyInstance): Promise<void> {
   app.get("/api/mitarbeiter", { preHandler: brauche("mitarbeiter") }, async () => ({
@@ -103,7 +106,7 @@ export async function mitarbeiterRouten(app: FastifyInstance): Promise<void> {
         return antwort.code(400).send({ fehler: "Die eigene Rolle als Geschäftsführung kann man nicht selbst herabsetzen." });
       }
       const erlaubt = ["name", "email", "rolle", "kuerzel", "telefon", "standort", "einsatzgebiet", "wochenstunden",
-        "selbstkosten", "qualifikationen", "farbe", "eintritt", "aktiv", "grenzen", "kaelte", "einplanbar"] as const;
+        "selbstkosten", "qualifikationen", "farbe", "eintritt", "aktiv", "grenzen", "kaelte", "einplanbar", "vorgesetzter"] as const;
       const werte: Record<string, unknown> = {};
       for (const k of erlaubt) {
         if (e[k] === undefined) continue;

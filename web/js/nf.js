@@ -101,7 +101,8 @@
       if (e.code === 401) return null;
       NF.online = false; NF.team = lies("team", []);
     }
-    nummern.forEach((kr) => nummernAuffuellen(kr));
+    // „A“ = Auftragsnummern: je Bereich ein eigener Vorrat (A17, A18 …)
+    nummern.flatMap((kr) => (kr === "A" ? NF.auftragsKreise() : [kr])).forEach((kr) => nummernAuffuellen(kr));
     setInterval(abholen, 20000);
     window.addEventListener("online", () => { NF.online = true; senden(); abholen(); });
     window.addEventListener("offline", () => { NF.online = false; sende("status", status()); });
@@ -208,11 +209,30 @@
     if (l.length < 4) nummernAuffuellen(kreis);
     return n || null;
   };
+  /* Auftragsnummern je Bereich: Kennzahl + fortlaufend (1701, 1702 …). Bereich = Energieart der Anlage. */
+  const KZ_STANDARD = { Gas: "17", "Wärmepumpe": "18", "Öl": "16", "Kälte": "19", Sonstige: "15", INTERN: "10" };
+  NF.kennzahlen = () => {
+    const eig = ((NF.get && NF.get("einstellungen", "allgemein")) || {}).auftragsnr || {}, k = Object.assign({}, KZ_STANDARD);
+    for (const [b, v] of Object.entries(eig)) if (/^\d{2}$/.test(String(v))) k[b] = String(v); // nur gültige, zweistellige Kennzahlen
+    return k;
+  };
+  NF.auftragsKreis = (nv) => {
+    const kz = NF.kennzahlen();
+    if (!nv || nv === "INTERN") return "A" + kz.INTERN;
+    const a = NF.get("anlagen", nv) || {};
+    return "A" + (kz[a.en || "Gas"] || kz.Sonstige);
+  };
+  NF.auftragsKreise = () => [...new Set(Object.values(NF.kennzahlen()).map((k) => "A" + k))];
+  NF.auftragsNummer = (nv) => NF.nummer(NF.auftragsKreis(nv));
+  NF.nummernAnfrage = (kreis, anzahl) => {
+    const m = /^A(\d{2})$/.exec(kreis);
+    return m ? { kreis: "A", kz: m[1], anzahl } : { kreis, anzahl };
+  };
   async function nummernAuffuellen(kreis) {
     const p = lies("nummern", {});
     if ((p[kreis] || []).length >= 4) return;
     try {
-      const r = await api("/api/nummern", { method: "POST", body: { kreis, anzahl: 8 } });
+      const r = await api("/api/nummern", { method: "POST", body: NF.nummernAnfrage(kreis, 8) });
       const q = lies("nummern", {}); q[kreis] = (q[kreis] || []).concat(r.nummern); schreib("nummern", q);
     } catch (e) { /* später erneut */ }
   }

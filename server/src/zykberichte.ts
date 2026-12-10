@@ -53,9 +53,10 @@ export async function berichtBauen(art: BerichtArt, vorher = false, sim = false)
   const uhr = sim ? simUhr() : null;
   const heute = uhr?.tag ?? heuteBerlin(), { von, bis, titel } = zeitraum(art, vorher, heute), { inh } = await einstellung();
   const im = (t: unknown) => { const s = String(t ?? ""); return s >= von && s <= bis; };
-  const [auf, ber, re, anl, er, best, team] = await Promise.all([
+  const [auf, ber, re, anl, er, best, team, abw] = await Promise.all([
     sammlung("auftraege"), sammlung("berichte"), sammlung("rechnungen"), sammlung("anlagen"), sammlung("eingangsrechnungen"), sammlung("bestellungen"),
     sql<{ id: string; name: string; wochenstunden: number }[]>`select id::text, name, wochenstunden::float from mitarbeiter where aktiv and not gesperrt and einplanbar order by name`,
+    sammlung("abwesenheiten"),
   ]);
   const fakten: [string, string][] = [], absaetze: string[] = [], nachher: string[] = [];
   let tabelle: { kopf: string[]; zeilen: string[][]; rechts?: number[] } | undefined;
@@ -93,7 +94,11 @@ export async function berichtBauen(art: BerichtArt, vorher = false, sim = false)
       kopf: ["Monteur", "Verplant", "Soll", "Auslastung"], rechts: [1, 2, 3],
       zeilen: team.map((t) => {
         const h = auf2.filter((o) => o.tech === t.id && ["geplant", "erledigt"].includes(String(o.status))).reduce((s, o) => s + zahl(o.dauer), 0);
-        const soll = (t.wochenstunden || 40) / 5 * tage;
+        // Urlaub und Krankheit senken das Soll: wer nicht da ist, kann nicht ausgelastet sein
+        const weg = abw.filter((x) => x.tech === t.id && x.status === "genehmigt" && ["Urlaub", "Krank"].includes(String(x.art)))
+          .reduce((s, x) => { const v = String(x.von) > von ? String(x.von) : von, b = String(x.bis || x.von) < bis ? String(x.bis || x.von) : bis; return v <= b ? s + werktage(v, b) : s; }, 0);
+        const soll = (t.wochenstunden || 40) / 5 * Math.max(0, tage - weg);
+        if (soll <= 0) return [esc(t.name), std(h), "abwesend", "–"];
         return [esc(t.name), std(h), std(soll), `${Math.round((h / soll) * 100)} %`];
       }),
     };

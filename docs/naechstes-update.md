@@ -32,6 +32,14 @@ Einspielen: `cd /docker/n-flow-test && sh ops/update.sh`. **Migration 013** (Spa
 
 ---
 
+
+## Update vom 10.12.2026 (2) — Geschäftsführung schreibt Berichte
+
+- Wer bei Administration › Mitarbeiter „Im Außendienst einplanbar“ hat, sieht im Büro links **„Meine Einsätze“** (öffnet die App mit den eigenen Aufträgen).
+- Am Handy landet diese Person nach der Anmeldung direkt in der App. Von dort geht es mit „Zum Büro“ zurück.
+- Im Auftrag gibt es bei geplanten Aufträgen den Knopf **„Bericht ausfüllen“** (bei fremden Aufträgen „Bericht für … ausfüllen“). Er öffnet genau diesen Auftrag in der App, auch wenn er nicht heute liegt.
+- Keine Datenbank-Änderung. Nach dem Update im Büro Strg + F5.
+
 ## Update vom 06.12.2026 (2) — Simulation und Berichte von Hand
 
 Einspielen: `cd /docker/n-flow-test && sh ops/update.sh`. **Migration 011** (Tabelle `simulation_log`, läuft beim Start automatisch). App-Cache unverändert.

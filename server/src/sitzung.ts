@@ -15,6 +15,8 @@ export interface Benutzer {
   rolle: Rolle;
   /** Wiegesystem Kälte freigeschaltet (Administration › Mitarbeiter) */
   kaelte?: boolean;
+  /** Im Außendienst einplanbar: bekommt Aufträge und schreibt Berichte, auch als Geschäftsführung */
+  einplanbar?: boolean;
 }
 
 declare module "fastify" {
@@ -75,7 +77,7 @@ export async function benutzerLaden(anfrage: FastifyRequest, antwort: FastifyRep
   const token = anfrage.cookies[SITZUNGS_COOKIE];
   if (!token) return;
   const [z] = await sql<Benutzer[]>`
-    select m.id, m.name, m.email, m.kuerzel, m.rolle, m.kaelte
+    select m.id, m.name, m.email, m.kuerzel, m.rolle, m.kaelte, m.einplanbar
     from sitzungen s join mitarbeiter m on m.id = s.mitarbeiter_id
     where s.token_hash = ${hash(token)} and s.laeuft_ab > now()
       and m.aktiv and not m.gesperrt`;

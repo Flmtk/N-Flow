@@ -99,6 +99,8 @@ table.tb tr.click{cursor:pointer}
 @media (hover:hover) and (pointer:fine){table.tb tr.click:hover td{background:var(--surface2)}}
 .tbwrap{overflow-x:auto}
 .seg{display:inline-flex;background:var(--surface2);border-radius:12px;padding:3px;gap:2px}
+.otabs{display:flex;flex-wrap:wrap;align-self:stretch}.otabs button{flex:1 1 auto}.otz{font-style:normal;font-size:11px;background:var(--surface);border-radius:8px;padding:0 6px;margin-left:2px;color:var(--muted)}
+.opane{display:flex;flex-direction:column;gap:14px}.opane[hidden]{display:none}.li.obr{cursor:default}
 .seg button{border:0;background:none;border-radius:9px;padding:6px 12px;font-size:13px;font-weight:600;color:var(--muted)}
 .seg button[aria-pressed="true"]{background:var(--surface);color:var(--accent);box-shadow:var(--shadow)}
 input[type=text],input[type=date],input[type=time],input[type=number],select,textarea{width:100%;background:var(--surface2);border:1px solid transparent;border-radius:10px;padding:9px 11px;font-size:15px;color:var(--fg)}
@@ -178,6 +180,19 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mu
 .absence.u{background:var(--accent-soft);color:var(--accent)}
 .absence.b{background:var(--warn-soft);color:var(--warn)}
 .absence.p{border:1.5px dashed var(--warn);background:none;color:var(--warn)}
+button.absence{border:0;font:inherit;font-size:12px;font-weight:700;text-align:left;cursor:pointer;width:100%}button.absence.p{border:1.5px dashed var(--warn)}
+.absence.k{background:var(--crit);color:#fff}
+.aufgc{border:0;font:inherit;font-size:12px;font-weight:600;text-align:left;cursor:pointer;border-radius:8px;padding:5px 8px;background:#ece4f7;color:#4f2f86}.aufgc.ok{opacity:.6;text-decoration:line-through}
+[data-theme="dark"] .aufgc{background:#2e2442;color:#d6c6f2}
+.card.achtung{box-shadow:inset 0 0 0 2px var(--crit)}.achtungl{display:block;font-size:11px;font-weight:800;color:var(--crit)}
+.tech .tn{display:flex;align-items:center;gap:6px}.tinfo{width:24px;height:24px;flex:none;border-radius:50%;border:1.5px solid var(--muted);background:var(--surface);color:var(--muted);font:italic 700 12px/1 Georgia,serif;cursor:pointer;display:grid;place-items:center;padding:0}.tinfo:hover{color:var(--accent);border-color:var(--accent)}
+.nfpop{position:fixed;z-index:60;min-width:240px;max-width:320px;background:var(--surface);color:var(--text);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.22);padding:8px;display:flex;flex-direction:column;gap:4px}.nfpop[hidden]{display:none}
+.nfpop .pm{display:flex;flex-direction:column;padding:4px 6px 8px;border-bottom:1px solid var(--line,#ececea)}.nfpop .pm small{color:var(--muted)}
+.nfpop .pmb{border:0;background:none;font:inherit;text-align:left;padding:9px 8px;border-radius:8px;cursor:pointer;color:inherit}.nfpop .pmb:hover,.nfpop .pmb:focus-visible{background:var(--surface2)}
+.nfpop .pms{font-size:12px;color:var(--muted);padding:6px 8px 2px;border-top:1px solid var(--line,#ececea)}.nfpop .pmr{display:flex;gap:6px;padding:2px 4px 4px}.nfpop .pmr .pmb{flex:1;text-align:center;font-size:13px;padding:8px 6px}
+.nfpop .pmb.k{background:var(--crit);color:#fff}.nfpop .pmb.u{background:var(--accent-soft);color:var(--accent)}.nfpop .pmb.bl{background:var(--warn-soft);color:var(--warn)}
+.nfpop .pmz{display:flex;flex-direction:column;gap:3px;padding:6px 8px}.nfpop .pml{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}.nfpop .pmq{display:flex;flex-wrap:wrap;gap:4px}
+.nfpop .pmf{background:var(--surface2);border-radius:10px;margin:4px}.nfpop .pmw{color:var(--warn);font-weight:700}
 /* Seitenpanel (Detail) */
 .drawer{position:fixed;top:0;right:0;bottom:0;width:min(440px,100%);background:var(--surface);box-shadow:-20px 0 60px -20px rgba(0,0,0,.35);z-index:20;display:flex;flex-direction:column;
   padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);padding-right:env(safe-area-inset-right,0px)}
@@ -474,6 +489,8 @@ input[type=email]{width:100%;background:var(--surface2);border:1px solid transpa
 <script src="/js/bewegung.js"></script>
 <script src="/js/vorlagen.js"></script>
 <script src="/js/fahrzeug.js"></script>
+<script src="/js/plz.js"></script>
+<script src="/js/kaelte.js"></script>
 </head>
 <body>
 <script>NFB.startbild("nflow:intro-buero",function(){return document.querySelector("#side .nlogo")});</script>
@@ -530,10 +547,13 @@ const I={
 /* ---------- Daten aus N-Flow ---------- */
 let TECHS=[],RECHTE={};
 const FARBEN=[1,2,3,4,5,6].map(i=>({fi:i,farbe:`var(--t${i})`,soft:i===1?"var(--accent-soft)":`var(--t${i}-soft)`}));
+/* Kältemittel mit GWP nach Anhang I der F-Gase-Verordnung (gerundet), R290 und R744 sind natürliche Kältemittel */
+const KM_GWP={R290:3,R744:1,R32:675,R410A:2088,R454B:466,R454C:148,R407C:1774,R134a:1430,"R1234ze(E)":7,R513A:631,R404A:3922};
+const KM_LISTE=Object.keys(KM_GWP);
 const SKILLS=["Gas","Öl","Brenner","Wärmepumpe","Kältemittel (F-Gase)","Elektro (EFKffT)"];
 const ROLLEN=["Monteur","Innendienst","Geschäftsführung"];
 const tech=id=>TECHS.find(t=>t.id===id)||{id,name:"unbekannt",kurz:"?",farbe:"var(--muted)",soft:"var(--surface2)",skills:[],base:"Biebergemünd"};
-function MONT(){return TECHS.filter(t=>t.rolle==="Monteur"&&t.aktiv!==false&&!t.gesperrt)}
+function MONT(){return TECHS.filter(t=>t.einplanbar&&t.aktiv!==false&&!t.gesperrt)}
 /* Orte für die Entfernungsschätzung (Luftlinie × 1,3 ≈ Straße). Später ersetzt ein Routing-Dienst das. */
 const ORT={"Gelnhausen":[50.202,9.187],"Hanau":[50.133,8.917],"Offenbach am Main":[50.101,8.766],"Darmstadt":[49.873,8.651],"Biebergemünd":[50.186,9.302],"Wächtersbach":[50.256,9.293],
  "Frankfurt am Main":[50.110,8.682],"Aschaffenburg":[49.977,9.152],"Bad Orb":[50.227,9.348],"Linsengericht":[50.170,9.215],"Gründau":[50.217,9.105],"Langenselbold":[50.176,9.041],"Bruchköbel":[50.180,8.920],
@@ -541,10 +561,36 @@ const ORT={"Gelnhausen":[50.202,9.187],"Hanau":[50.133,8.917],"Offenbach am Main
  "Seligenstadt":[50.044,8.975],"Rodgau":[50.022,8.885],"Dietzenbach":[50.008,8.788],"Dreieich":[50.000,8.694],"Langen":[49.989,8.666],"Neu-Isenburg":[50.049,8.696],"Obertshausen":[50.071,8.849],
  "Mühlheim am Main":[50.118,8.833],"Bad Vilbel":[50.178,8.736],"Nidderau":[50.237,8.869],"Schöneck":[50.208,8.833],"Büdingen":[50.290,9.110],"Birstein":[50.351,9.302],"Bad Soden-Salmünster":[50.281,9.369],
  "Steinau an der Straße":[50.312,9.462],"Schlüchtern":[50.349,9.525],"Flörsbachtal":[50.122,9.443],"Jossgrund":[50.180,9.470],"Alzenau":[50.088,9.062],"Karlstein am Main":[50.044,9.040],
- "Babenhausen":[49.963,8.951],"Dieburg":[49.898,8.838],"Groß-Umstadt":[49.869,8.932],"Friedberg":[50.336,8.755],"Bad Homburg":[50.226,8.618]};
-function ortPos(o){o=String(o||"").trim();if(ORT[o])return ORT[o];const w=o.split(/[\s,(-]/)[0].toLowerCase();const k=Object.keys(ORT).find(x=>x.toLowerCase().startsWith(w));return k?ORT[k]:null}
+ "Babenhausen":[49.963,8.951],"Dieburg":[49.898,8.838],"Groß-Umstadt":[49.869,8.932],"Friedberg":[50.336,8.755],"Bad Homburg":[50.226,8.618],
+ "Wiesbaden":[50.083,8.240],"Mainz":[49.992,8.247],"Flörsheim am Main":[50.014,8.428],"Hochheim am Main":[50.016,8.350],
+ "Rüsselsheim am Main":[49.991,8.413],"Raunheim":[50.013,8.448],"Kelsterbach":[50.064,8.531],"Mörfelden-Walldorf":[49.979,8.577],
+ "Groß-Gerau":[49.922,8.483],"Hofheim am Taunus":[50.087,8.449],"Kelkheim":[50.137,8.452],"Bad Soden am Taunus":[50.141,8.503],
+ "Schwalbach am Taunus":[50.151,8.533],"Eschborn":[50.143,8.570],"Oberursel":[50.201,8.577],"Kronberg im Taunus":[50.179,8.521],
+ "Königstein im Taunus":[50.180,8.470],"Taunusstein":[50.148,8.158],"Idstein":[50.218,8.266],
+ "Bad Nauheim":[50.366,8.746],"Butzbach":[50.434,8.669],"Karben":[50.231,8.766],"Rosbach vor der Höhe":[50.302,8.700],
+ "Altenstadt":[50.288,8.945],"Hammersbach":[50.207,8.927],"Neuberg":[50.179,8.974],"Nidda":[50.413,9.009],"Ortenberg":[50.356,9.058],
+ "Weiterstadt":[49.901,8.585],"Griesheim":[49.860,8.564],"Pfungstadt":[49.805,8.602],
+ "Gießen":[50.587,8.678],"Fulda":[50.552,9.677],"Lohr am Main":[50.000,9.580],"Gemünden am Main":[50.051,9.690]};
+/* Ort in der Tabelle finden. Nur ganze Namen oder eindeutige Anfänge ("Frankfurt" → "Frankfurt am Main").
+ * Früher wurde nur das erste Wort verglichen: "Bad Nauheim" landete auf Bad Orb und die Anfahrt
+ * wurde mit 7 statt 55 km berechnet. Lieber kein Treffer als ein falscher. */
+function ortPos(o){o=String(o||"").replace(/^\d{5}\s+/,"").trim();if(ORT[o])return ORT[o];
+ const n=o.toLowerCase();if(n.length<4)return null;
+ const t=Object.keys(ORT).filter(x=>x.toLowerCase().startsWith(n));
+ return t.length===1?ORT[t[0]]:null}
+/* Entfernung zum Betriebssitz. Die Postleitzahl ist eindeutig, der Ortsname nicht:
+ * darum zaehlt sie zuerst. Ohne beides wird mit 30 km gerechnet und das offen gesagt. */
+const SITZ_PLZ="63599";
+function entfernung(plz,ort){
+ const a=plzPos(SITZ_PLZ)||ortPos("Biebergemünd"),b=plzPos(plz);
+ if(a&&b)return{km:strecke(a,b),quelle:"plz",ort:plzOrt(plz)};
+ const o=ortPos(ort);
+ if(a&&o)return{km:strecke(a,o),quelle:"ort",ort:String(ort||"")};
+ return{km:30,quelle:"annahme",ort:String(ort||"")}}
+const entfVon=x=>entfernung(x&&x.plz,x&&x.ort);
+function strecke(a,b){const r=Math.PI/180,dl=(b[0]-a[0])*r,dg=(b[1]-a[1])*r,x=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dg/2)**2;return Math.round(6371*2*Math.asin(Math.sqrt(x))*1.3)}
 function km(o1,o2){const a=ortPos(o1),b=ortPos(o2);if(!a||!b)return 30;const r=Math.PI/180,dl=(b[0]-a[0])*r,dg=(b[1]-a[1])*r,x=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dg/2)**2;return Math.round(6371*2*Math.asin(Math.sqrt(x))*1.3)}
-function needs(a){if(a.intern)return[];const n=[a.en==="Öl"?"Öl":a.en==="Wärmepumpe"?"Wärmepumpe":"Gas"];if((a.details&&a.details.Brenner)||/WM-G|WL\d|Gebläse|\+/.test(a.ger))n.push("Brenner");return n}
+function needs(a){if(a.intern)return[];const n=[a.en==="Öl"?"Öl":a.en==="Wärmepumpe"?"Wärmepumpe":a.en==="Kälte"?"Kältemittel (F-Gase)":"Gas"];if((a.details&&a.details.Brenner)||/WM-G|WL\d|Gebläse|\+/.test(a.ger))n.push("Brenner");return n}
 function regionTech(a){const m=MONT().filter(t=>needs(a).every(n=>t.skills.includes(n)));if(!m.length)return null;return m.sort((x,y)=>km(x.base,a.ort)-km(y.base,a.ort))[0].id}
 const KEY="nflow-buero-ui",UIKEYS=["view","week","filter","wfilter","wtech","q","aq","setTab","admTab","refilter","dbSel","anlTab","sideOffen"];
 let S={view:"dash",week:monday(TODAY),filter:"alle",wfilter:"60",q:"",sel:null,drawer:null};
@@ -556,10 +602,10 @@ function anlBuero(a){const k=NF.get("kunden",a.knr)||{},def={};
  const o=Object.assign({},a,{kunde:kundeName(k),kname1:k.name1||"",kname2:k.name2||"",tel:k.tel||"",mail:k.mail||"",ger:a.ger||[a.hersteller,a.typ].filter(Boolean).join(" ")||"–"});
  if(o.zyk==null){o.zyk=12;def.zyk=12}if(!o.letzte){o.letzte=o.ibn||TODAY;def.letzte=o.letzte}if(o.kw==null){o.kw=0;def.kw=0}if(!o.en){o.en="Gas";def.en="Gas"}
  Object.defineProperty(o,"_def",{value:def,enumerable:false});return o}
-const ANL_FELDER=["qr","knr","obj","str","plz","ort","ansprech","zugang","hersteller","typ","geraete","sernr","baujahr","kw","en","gas","ans","druck","zyk","letzte","vertrag","pausch","betreuer","details","maengel","schema","ibn","bem"];
+const ANL_FELDER=["km","kmkg","wpq","qr","knr","obj","str","plz","ort","ansprech","zugang","hersteller","typ","geraete","sernr","baujahr","kw","en","gas","ans","druck","zyk","letzte","vertrag","pausch","betreuer","details","maengel","schema","ibn","bem"];
 function anlCanon(a){const o={};ANL_FELDER.forEach(k=>{if(a[k]===undefined)return;if(a._def&&k in a._def&&a[k]===a._def[k])return;o[k]=a[k]});return o}
 const ohne=(x,keys)=>{const o={};for(const k of Object.keys(x))if(!keys.includes(k)&&x[k]!==undefined&&!k.startsWith("_"))o[k]=x[k];return o};
-function teamZuTechs(){TECHS=(NF.team||[]).map(m=>{const fi=m.farbe||1;return{id:m.id,name:m.name,kurz:m.kuerzel,fi,farbe:`var(--t${fi})`,soft:fi===1?"var(--accent-soft)":`var(--t${fi}-soft)`,region:m.einsatzgebiet||"",base:m.standort||"Biebergemünd",skills:m.qualifikationen||[],rolle:m.rolle,std:m.wochenstunden||40,mail:m.email,tel:m.telefon,start:m.eintritt||"",aktiv:m.aktiv,gesperrt:m.gesperrt,kosten:m.selbstkosten,grenzen:m.grenzen||{},login:m.letzte_anmeldung?iso(m.letzte_anmeldung)+" "+new Date(m.letzte_anmeldung).toTimeString().slice(0,5):null}})}
+function teamZuTechs(){TECHS=(NF.team||[]).map(m=>{const fi=m.farbe||1;return{id:m.id,name:m.name,kurz:m.kuerzel,fi,farbe:`var(--t${fi})`,soft:fi===1?"var(--accent-soft)":`var(--t${fi}-soft)`,region:m.einsatzgebiet||"",base:m.standort||"Biebergemünd",skills:m.qualifikationen||[],rolle:m.rolle,std:m.wochenstunden||40,mail:m.email,tel:m.telefon,start:m.eintritt||"",aktiv:m.aktiv,gesperrt:m.gesperrt,kosten:m.selbstkosten,grenzen:m.grenzen||{},kaelte:!!m.kaelte,einplanbar:m.einplanbar??m.rolle==="Monteur",vorg:m.vorgesetzter||"",login:m.letzte_anmeldung?iso(m.letzte_anmeldung)+" "+new Date(m.letzte_anmeldung).toTimeString().slice(0,5):null}})}
 function stundenAus(z){if(!z||!z.kommen||!z.gehen)return null;const[a,b]=z.kommen.split(":").map(Number),[c,d]=z.gehen.split(":").map(Number);return Math.max(0,(c*60+d-a*60-b-(+z.pause||0))/60)}
 function aufbauen(){
  teamZuTechs();
@@ -572,7 +618,7 @@ function aufbauen(){
  S.mat=NF.eintraege("artikel").map(e=>Object.assign({_id:e.id},e.daten)).sort((a,b)=>String(a.nr).localeCompare(String(b.nr)));
  S.am=NF.eintraege("arbeitsmittel").map(e=>Object.assign({_id:e.id},e.daten));
  const allg=NF.get("einstellungen","allgemein")||{},pr=NF.get("einstellungen","preise")||{},d=defCfg();
- S.cfg={lang:UI.lang||"de",theme:UI.theme||"system",navOrt:UI.navOrt||"links",user:NF.ich.benutzer.id,firma:deep(d.firma,allg.firma),noti:deep(d.noti,allg.noti),zyk:deep(d.zyk,allg.zyk),alert:deep(d.alert,pr.alert),preise:deep(d.preise,pr.preise),wartung:allg.wartung||null};
+ S.cfg={lang:UI.lang||"de",theme:UI.theme||"system",navOrt:UI.navOrt||"links",user:NF.ich.benutzer.id,firma:deep(d.firma,allg.firma),auftragsnr:deep(d.auftragsnr,allg.auftragsnr),noti:deep(d.noti,allg.noti),zyk:deep(d.zyk,allg.zyk),alert:deep(d.alert,pr.alert),preise:deep(d.preise,pr.preise),wartung:allg.wartung||null};
  const mon=monday(TODAY),Z={};NF.liste("zeiten").forEach(z=>{Z[z.tech+"_"+z.datum]=z});
  S.zeit={};TECHS.forEach(t=>{S.zeit[t.id]=[0,1,2,3,4].map(k=>stundenAus(Z[t.id+"_"+addD(mon,k)]))});
  S.ber.forEach(b=>{if(b.plan==null){const o=order(b.id);if(o)b.plan=o.dauer}});
@@ -589,7 +635,7 @@ function save(){
  if(RECHTE.rechnungen)NF.abgleich("rechnungen",S.rech,r=>r.re,r=>ohne(r,[]));
  if(RECHTE.preise){NF.abgleich("artikel",S.mat,m=>m._id,m=>ohne(m,[]));NF.abgleich("einstellungen",[{id:"preise",preise:S.cfg.preise,alert:S.cfg.alert}],x=>x.id,x=>ohne(x,["id"]))}
  if(RECHTE.planung)NF.abgleich("arbeitsmittel",S.am,m=>m._id,m=>ohne(m,[]));
- if(RECHTE.admin)NF.abgleich("einstellungen",[{id:"allgemein",firma:S.cfg.firma,noti:S.cfg.noti,zyk:S.cfg.zyk}],x=>x.id,x=>ohne(x,["id"]));
+ if(RECHTE.admin)NF.abgleich("einstellungen",[{id:"allgemein",firma:S.cfg.firma,noti:S.cfg.noti,zyk:S.cfg.zyk,auftragsnr:S.cfg.auftragsnr}],x=>x.id,x=>ohne(x,["id"]));
 }
 function neueId(){return crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(36).slice(2)}
 function logA(){/* Protokoll führt der Server */}
@@ -600,10 +646,15 @@ const order=id=>S.orders.find(o=>o.id===id);
 /* ---------- Einstellungen: Standardwerte (Preise aus Stundensatz-Kalkulation und Formular K-01) ---------- */
 function defCfg(){return{lang:"de",theme:"system",user:"G-01",
  firma:{tel:"",mail:"info@novis-anlagentechnik.de",iban:"",ust:"",hrb:""},
+ auftragsnr:{Gas:"17","Wärmepumpe":"18","Öl":"16","Kälte":"19",Sonstige:"15",INTERN:"10"},
  noti:{push:true,mail:true,ev:{stoer:true,ber:true,antrag:true,rech:true,absage:true,pruef:true}},
  zyk:{tag:{on:true,zeit:"17:30"},woche:{on:true,tag:"Freitag",zeit:"14:00"},monat:{on:false,tag:"1"},empf:{"G-01":true,"G-02":true},inh:{einsatz:true,umsatz:true,op:true,wartung:true,auslast:true,warn:true}},
  alert:{ueber:{on:true,tage:7},op:{on:true,betrag:2000},minus:{on:true,betrag:50},plan:{on:true,proz:20},pruef:{on:true,tage:30}},
- preise:{std:120,notdienst:50,wochenende:25,anf:[[25,55],[50,85],[999,130]],mess:20,matWart:35,sockel:0.8,proKw:0.008,neben:0.75,zuschlag:15,matAuf:25,rund:5,mahnung:{frist:10,stufen:[{name:"Zahlungserinnerung",tage:7,gebuehr:0},{name:"1. Mahnung",tage:14,gebuehr:5},{name:"2. Mahnung",tage:14,gebuehr:10}]}}}}
+ preise:{std:120,notdienst:50,wochenende:25,anf:[[25,55],[50,85],[999,130]],mess:20,matWart:35,sockel:0.8,proKw:0.008,neben:0.75,zuschlag:15,matAuf:25,rund:5,
+  typen:[["therme","Gas-Wandgerät / Therme",0.80,0.008],["raum","Gas-Raumheizer / Einzelofen",0.50,0.020],
+   ["bwk","Gas-Brennwertkessel (bodenstehend)",1.50,0.008],["atmo","Gaskessel atmosphärisch",1.50,0.008],
+   ["gasgeb","Kessel mit Gas-Gebläsebrenner",2.00,0.010],["oelgeb","Kessel mit Öl-Gebläsebrenner",2.50,0.012],
+   ["zwei","Kessel mit Zweistoffbrenner (Gas/Öl)",3.00,0.012]],mahnung:{frist:10,stufen:[{name:"Zahlungserinnerung",tage:7,gebuehr:0},{name:"1. Mahnung",tage:14,gebuehr:5},{name:"2. Mahnung",tage:14,gebuehr:10}]}}}}
 const ORIG_THEME=document.documentElement.getAttribute("data-theme");
 function applyTheme(){const r=document.documentElement,t=S.cfg&&S.cfg.theme;if(!t||t==="system"){ORIG_THEME?r.setAttribute("data-theme",ORIG_THEME):r.removeAttribute("data-theme")}else r.setAttribute("data-theme",t);r.lang=S.cfg&&S.cfg.lang==="en"?"en":"de"}
 function setCfg(path,val){const k=path.split(".");let o=S.cfg;for(let i=0;i<k.length-1;i++)o=o[k[i]];o[k[k.length-1]]=val}
@@ -611,11 +662,24 @@ function getCfg(path){return path.split(".").reduce((o,k)=>o==null?o:o[k],S.cfg)
 const ME=()=>{const t=tech(S.cfg.user);return t.name!=="unbekannt"?t:{id:NF.ich.benutzer.id,name:NF.ich.benutzer.name,kurz:NF.ich.benutzer.kuerzel,rolle:NF.ich.benutzer.rolle,farbe:"var(--t3)",soft:"var(--t3-soft)",mail:NF.ich.benutzer.email}};
 const ISID=()=>!RECHTE.preise;
 const ISADM=()=>!!RECHTE.admin;
-/* Wartungspauschale nach Formular K-01: Zeit = Geräte × (Sockel + kW-Anteil) + Nebenposten; dazu Anreise, Messgerät, Material; Zuschläge; Rundung */
+/* Wartungspauschale nach Formular K-01: Zeit = Geräte × (Sockelzeit je Anlagentyp + Reinigungszeit je kW) + Nebenposten;
+ * dazu Anreise, Messgerät, Material; Zuschläge; Rundung. Die Sockelzeiten stehen auf Seite 3 des Formulars. */
+const K01T=()=>S.cfg.preise.typen||[];
+const k01Typ=id=>K01T().find(t=>t[0]===id)||K01T()[0];
+/* Ohne erfasste Bauart aus Energieart und Gerätetext geraten — lieber die Therme als gar nichts, aber sichtbar geraten. */
+function k01Auto(a){if(a.en==="Öl")return "oelgeb";
+ if((a.details&&a.details.Brenner)||/WM-G|WL\d|Gebläse/.test(String(a.ger||"")))return "gasgeb";
+ return "therme"}
 function geraete(a){if(+a.geraete>0)return +a.geraete;const m=String(a.ger).match(/(\d)\s*×/);return m?+m[1]:1}
 function zoneOf(k){const z=S.cfg.preise.anf;const i=z.findIndex(x=>k<=x[0]);return{i:i<0?z.length-1:i,p:z[i<0?z.length-1:i][1]}}
-function k01(a){const P=S.cfg.preise,n=geraete(a),kw=a.kw/n,h=n*(P.sockel+P.proKw*kw)+P.neben,z=zoneOf(km("Biebergemünd",a.ort));
- const sum=(h*P.std+z.p+P.mess*n+P.matWart*n)*(1+P.zuschlag/100);return{h,n,zone:z.i+1,anf:z.p,brutto:sum,p:Math.round(sum/P.rund)*P.rund}}
+/* teiler: Anlagen, die mit einer Anfahrt bedient werden. Drei Kessel in einem Heizraum
+ * sind eine Fahrt, nicht drei — sonst zahlt der Kunde die Anreise dreimal und in der
+ * internen Rechnung stehen 222 km, wo 74 gefahren werden. Formular K-01 nennt das
+ * „Anreise aufteilen auf Anlagen". */
+function k01(a,teiler){const P=S.cfg.preise,n=geraete(a),kw=a.kw/n,t=k01Typ(a.bauart||k01Auto(a)),h=n*(t[2]+t[3]*kw)+P.neben,z=zoneOf(entfVon(a).km);
+ const tl=Math.max(1,+teiler||1),anf=z.p/tl;
+ const sum=(h*P.std+anf+P.mess*n+P.matWart*n)*(1+P.zuschlag/100);
+ return{h,n,zone:z.i+1,anf,anfVoll:z.p,teiler:tl,typ:t,geraten:!a.bauart,brutto:sum,p:Math.round(sum/P.rund)*P.rund}}
 function pauschFor(a){return a.pausch||k01(a).p}
 function matPreis(nr){const m=S.mat.find(x=>x.nr===nr),ek=m?+m.ek||0:0;return{ek,vk:Math.round(ek*(1+S.cfg.preise.matAuf/100)*100)/100,da:!!m}}
 const r2=x=>Math.round(x*100)/100;
@@ -628,23 +692,25 @@ function ergebnis(b){const a=anl(b.nv),t=tech(b.tech),P=S.cfg.preise,o=order(b.i
 function rechnungsPositionen(b,r,o){r=r||{};o=o||{};const a=anl(b.nv),P=S.cfg.preise,vertrag=!!a.vertrag&&b.art==="Wartung";let L=[];
  if(o.abr==="Pauschal")L.push({nr:"P-AUFTRAG",bez:o.leistung||o.grund||"Pauschale lt. Auftrag",menge:1,einh:"Pausch.",ep:+o.pausch||0});
  else if(vertrag)L.push({nr:"P-WART-V",bez:`Wartungspauschale lt. Vertrag ${a.vertrag}, Anlage ${a.nv}`,menge:1,einh:"Pausch.",ep:pauschFor(a)});
- else{const kmv=+b.km||km("Biebergemünd",a.ort),z=zoneOf(kmv);
+ else{const kmv=+b.km||entfVon(a).km,z=zoneOf(kmv);
   if(b.art!=="Fehlanfahrt")L.push({nr:"L-ARB",bez:"Arbeitszeit Servicetechniker"+(o.leistung&&o.art!=="Intern"?": "+o.leistung:""),menge:r2(+b.az||0),einh:"Std.",ep:P.std});
-  L.push({nr:"L-ANF",bez:`${b.art==="Fehlanfahrt"?"Anfahrt, Kunde nicht angetroffen":"Anfahrtspauschale"} Zone ${z.i+1} (${kmv} km)`,menge:1,einh:"Pausch.",ep:z.p})}
+  L.push({nr:"L-ANF",bez:`${b.art==="Fehlanfahrt"?"Anfahrt, Kunde nicht angetroffen":"Anfahrtspauschale"} Zone ${z.i+1}`,menge:1,einh:"Pausch.",ep:z.p})}
  (r.material||b.materialListe||[]).forEach(m=>{if(vertrag&&/^P-/.test(m.nr))return;const pr=matPreis(m.nr);L.push({nr:m.nr,bez:m.bez||m.nr,menge:+m.menge||1,einh:"Stk.",ep:pr.vk,ohnePreis:!pr.da})});
  const netto=r2(L.reduce((s,l)=>s+l.menge*l.ep,0)),ust=r2(netto*0.19);return{L,netto,ust,brutto:r2(netto+ust)}}
 /* ---------- Logik ---------- */
 function absOn(techId,date,onlyApproved){return S.abs.filter(a=>a.tech===techId&&date>=a.von&&date<=a.bis&&(!onlyApproved||a.status==="genehmigt"))}
 function dayOrders(techId,date){return S.orders.filter(o=>o.tech===techId&&o.date===date).sort((a,b)=>(a.time||"").localeCompare(b.time||""))}
 function load(techId,date){return dayOrders(techId,date).reduce((s,o)=>s+o.dauer,0)}
-function nextSlot(techId,date,dauer){let t=hm("07:30");for(const o of dayOrders(techId,date)){const s=hm(o.time),e=s+o.dauer*60+30;if(t+dauer*60<=s)return tt(t);t=Math.max(t,e)}return tt(t)}
+/* Freie Zeit: Termine (+30 min Puffer), Aufgaben mit Uhrzeit und Blöcke halten Zeit frei */
+function nextSlot(techId,date,dauer){const B=[...dayOrders(techId,date).filter(o=>o.time).map(o=>[hm(o.time),hm(o.time)+o.dauer*60+30]),...aufgabenAm(techId,date).filter(x=>x.zeit&&!x.erledigt).map(x=>x.zeit.split("–").map(hm)),...absOn(techId,date,true).filter(x=>x.art==="Block"&&x.zeit).map(x=>x.zeit.split("–").map(hm))].sort((x,y)=>x[0]-y[0]);
+ let t=hm("07:30");for(const[s,e]of B){if(t+dauer*60<=s)return tt(t);t=Math.max(t,e)}return tt(t)}
 function lastDone(a){return S.orders.filter(o=>o.nv===a.nv&&o.art==="Wartung"&&o.status==="erledigt"&&o.date).reduce((m,o)=>o.date>m?o.date:m,a.letzte)}
 function due(a){return addM(lastDone(a),a.zyk)}
 function openFor(nv,art){return S.orders.some(o=>o.nv===nv&&o.art===art&&o.status!=="erledigt")}
 function assign(id,techId,date){
  const o=order(id);if(!o)return;
  const ab=absOn(techId,date,true);
- if(ab.some(a=>a.art==="Urlaub")){toast(tech(techId).name+" hat an diesem Tag Urlaub");return}
+ if(ab.some(a=>a.art==="Urlaub"||a.art==="Krank")){toast(tech(techId).name+" ist an diesem Tag abwesend");return}
  const old=o.tech?`${tech(o.tech).kurz} ${fmtS(o.date)}`:"";
  o.tech=null;o.date=null;const slot=nextSlot(techId,date,o.dauer);o.tech=techId;o.date=date;o.time=slot;o.status="geplant";
  const l=load(techId,date);save();render();
@@ -665,7 +731,6 @@ function nav(){
   <button type="button" class="klapp" data-klapp="1" aria-expanded="${offen}" aria-label="${offen?"Seitenleiste einklappen":"Seitenleiste aufklappen"}"><span class="lic">${I.klapp}</span><span class="slt">Einklappen</span></button>
   <div class="lliste"><span class="shl" aria-hidden="true"></span>
   ${it.map(([k,l,c])=>`<div class="lbw"><button type="button" class="nav" data-view="${k}" ${S.view===k?'aria-current="page"':""} aria-label="${esc(l)}${c?", "+c:""}"><span class="lic">${I[k]}${c?`<i class="slz">${c}</i>`:""}</span><span class="slt">${l}</span>${c?`<span class="cnt">${c}</span>`:""}</button><span class="stip" aria-hidden="true">${l}${c?`<small>${c}</small>`:""}</span></div>`).join("")}
-  <div class="lbw"><button type="button" class="nav" data-href="/app/" aria-label="Monteur-App"><span class="lic">${I.handy}</span><span class="slt">Monteur-App</span></button><span class="stip" aria-hidden="true">Monteur-App</span></div>
   </div>
   <button type="button" class="foot acct" data-go="set:allg" aria-label="Angemeldet als ${esc(ME().name)}"><span class="sav" style="background:${ME().soft};color:${ME().farbe}">${esc(ME().kurz)}</span><span class="slt">Angemeldet als<br><b>${esc(ME().name)}</b><br>${esc(ME().rolle)}</span></button>${syncHtml()}</div>`;
  dock(it);
@@ -679,7 +744,6 @@ function dock(it){let d=$("#dock");const unten=(S.cfg.navOrt||"links")==="unten"
   d.innerHTML=`<div class="dkw"><span class="dkm" aria-hidden="true"></span>${L.map(([k,l,c])=>`<button type="button" class="dk" data-view="${k}">${esc(kurz[k]||l)}${c?`<i class="dkz">${c}</i>`:""}</button>`).join("")}</div>
    <div class="dmehr"><button type="button" class="dk mehr" data-dmehr="1" aria-expanded="false" aria-haspopup="true">Mehr${rest.some(x=>x[2])?'<i class="dkz">•</i>':""}</button>
     <div class="dmenu" role="menu">${rest.map(([k,l,c])=>`<button type="button" role="menuitem" data-view="${k}">${I[k]}<span>${l}</span>${c?`<i class="cnt">${c}</i>`:""}</button>`).join("")}
-     <button type="button" role="menuitem" data-href="/app/">${I.handy}<span>Monteur-App</span></button>
      <button type="button" role="menuitem" data-go="set:allg"><span class="sav" style="background:${ME().soft};color:${ME().farbe}">${esc(ME().kurz)}</span><span>${esc(ME().name)}<small>${esc(ME().rolle)}</small></span></button>
      <div class="dsync">${syncHtml()}</div></div></div>
    <button type="button" class="plus" data-newo="" aria-label="Neuer Auftrag">${I.plus}</button>`}
@@ -712,7 +776,7 @@ function vDash(){
  const h=new Date().getHours(),gr=h<11?"Guten Morgen":h<17?"Guten Tag":"Guten Abend",mitGeld=!ISID();
  const heute=S.orders.filter(o=>o.date===TODAY),pool=S.orders.filter(o=>o.status==="offen"),stoer=pool.filter(o=>o.art==="Störung");
  const wf=S.anl.filter(a=>a.vertrag&&due(a)<=addD(TODAY,30)&&!openFor(a.nv,"Wartung")),ber=S.ber.filter(b=>b.status==="neu"),ant=S.abs.filter(a=>a.status==="offen");
- const att=[...stoer.map(o=>({c:"cr",t:`Störung ungeplant: ${anl(o.nv).kunde}`,s:o.grund,go:`order:${o.id}`})),
+ const att=[...S.orders.filter(o=>o.status==="geplant"&&o.tech&&o.date&&o.date>=TODAY&&krankAm(o.tech,o.date)).map(o=>({c:"cr",t:`Aufmerksamkeit: ${tech(o.tech).name} abwesend`,s:`${o.id} · ${fmtS(o.date)} ${o.time||""} · ${anl(o.nv).kunde}`,go:`order:${o.id}`})),...stoer.map(o=>({c:"cr",t:`Störung ungeplant: ${anl(o.nv).kunde}`,s:o.grund,go:`order:${o.id}`})),
   ...pool.filter(o=>o.art==="Folgeauftrag").map(o=>({c:"wa",t:`Folgeauftrag aus Wartung: ${anl(o.nv).kunde}`,s:o.grund,go:`order:${o.id}`})),
   ...S.anl.filter(a=>a.vertrag&&due(a)<TODAY&&!openFor(a.nv,"Wartung")).map(a=>({c:"wa",t:`Wartung überfällig: ${a.kunde}`,s:`${a.nv} · fällig seit ${fmt(due(a))}`,go:"view:wart"})),
   ...ant.map(a=>({c:"bl",t:`${a.art} beantragt: ${tech(a.tech).name}`,s:`${fmt(a.von)}${a.bis!==a.von?" – "+fmt(a.bis):""}${a.zeit?" · "+a.zeit:""}${a.grund?" · "+a.grund:""}`,go:"view:team"})),
@@ -774,7 +838,7 @@ function vDash(){
  </div>`;
 }
 /* ---------- Plantafel ---------- */
-function vPlan(){
+function vPlan(){popZu();
  const wk=S.week,days=[0,1,2,3,4].map(k=>addD(wk,k)),kw=kwOf(wk);
  top("Plantafel",`<button type="button" class="btn" data-newo="">+ Neuer Auftrag</button><div class="search">${I.lupe}<input type="text" id="pq" placeholder="Auftrag, Kunde, Ort suchen" value="${esc(S.q)}"></div>`);
  const pool=S.orders.filter(o=>o.status==="offen"&&(S.filter==="alle"||o.art===S.filter||(S.filter==="sonst"&&["Umbau","Sonstiges","Intern"].includes(o.art)))&&match(o)).sort((a,b)=>(b.prio==="hoch")-(a.prio==="hoch"));
@@ -792,7 +856,7 @@ function vPlan(){
    ${S.sel?`<div style="padding:0 20px 10px"><div class="alert" style="display:flex;align-items:center;gap:10px"><span>Ausgewählt: <b>${esc(S.sel)}</b> · jetzt einen Tag bei einem Monteur antippen.</span><button type="button" class="btn sec sm" data-unsel="1" style="margin-left:auto">Abbrechen</button></div></div>`:""}
    <div class="gridwrap"><div class="pgrid">
     <div></div>${days.map(d=>`<div class="ph ${d===TODAY?"today":""}"><span>${D(d).toLocaleDateString("de-DE",{weekday:"long"})}</span><small>${fmt(d).slice(0,6)}</small></div>`).join("")}
-    ${MONT().map(t=>`<div class="tech"><span class="av" style="background:${t.soft};color:${t.farbe}">${t.kurz}</span><b>${esc(t.name)}</b><span class="hint">${esc(t.region)}${t.beispiel?" · Beispiel":""}</span><span class="hint">${de(days.reduce((s,d)=>s+load(t.id,d),0))} h diese Woche</span></div>
+    ${MONT().map(t=>`<div class="tech"><span class="av" style="background:${t.soft};color:${t.farbe}">${t.kurz}</span><span class="tn"><b>${esc(t.name)}</b><button type="button" class="tinfo" data-tinfo="${t.id}" aria-label="Informationen zu ${esc(t.name)}">i</button></span>${t.beispiel?'<span class="hint">Beispiel</span>':""}</div>
      ${days.map(d=>cellHtml(t,d)).join("")}`).join("")}
    </div></div>
   </div></div>`;
@@ -800,10 +864,10 @@ function vPlan(){
 }
 function match(o){if(!S.q)return true;const a=anl(o.nv),q=S.q.toLowerCase();return(o.id+" "+o.nv+" "+a.kunde+" "+a.ort+" "+o.grund).toLowerCase().includes(q)}
 function kwOf(s){const d=D(s);const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const n=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-n);const y=new Date(Date.UTC(t.getUTCFullYear(),0,1));return Math.ceil(((t-y)/864e5+1)/7)}
-function cardHtml(o,inPool){const a=anl(o.nv),done=o.status==="erledigt";
- return`<button type="button" class="card ${o.art} ${inPool?"pool-card":""} ${S.sel===o.id?"sel":""} ${done?"done":""}" ${done?"":'draggable="true"'} data-order="${o.id}">
+function cardHtml(o,inPool){const a=anl(o.nv),done=o.status==="erledigt",achtung=!inPool&&!done&&o.tech&&o.date&&krankAm(o.tech,o.date);
+ return`<button type="button" class="card ${o.art} ${inPool?"pool-card":""} ${S.sel===o.id?"sel":""} ${done?"done":""} ${achtung?"achtung":""}" ${done?"":'draggable="true"'} data-order="${o.id}">
   <span class="r1"><b>${inPool?o.art:o.time}</b><span class="r1r">${o.prio==="hoch"?'<span class="chip cr">dringend</span>':done?'<span class="chip ok">erledigt</span>':`<span class="hint">${de(o.dauer)} h</span>`}${o.nv!=="INTERN"?`<span class="ihint ${offeneHinweise(o.nv).length?"an":""}" data-ihint="${o.id}" title="${offeneHinweise(o.nv).length?"Interner Hinweis vorhanden":"Internen Hinweis schreiben"}">i</span>`:""}</span></span>
-  <span>${esc(a.kunde)}</span>${o.leistung?`<span class="lt">${esc(o.leistung)}</span>`:""}<span class="meta">${o.nv==="INTERN"?"intern":o.nv} · ${esc(a.ort)}${inPool?" · "+de(o.dauer)+" h":" · "+o.art}</span>${inPool?poolHint(o,a):""}</button>`}
+  <span>${esc(a.kunde)}</span>${o.leistung?`<span class="lt">${esc(o.leistung)}</span>`:""}<span class="meta">${o.nv==="INTERN"?"intern":o.nv} · ${esc(a.ort)}${inPool?" · "+de(o.dauer)+" h":" · "+o.art}</span>${inPool?poolHint(o,a):""}${achtung?'<span class="achtungl">Aufmerksamkeit erforderlich</span>':""}</button>`}
 function poolHint(o,a){if(o.art==="Störung"||o.prio==="hoch"){const r=recommend(o)[0];return r&&r.d?`<span class="rec">★ Empfehlung: ${r.t.kurz} · ${r.d===TODAY?"heute":fmtS(r.d)} ${r.time} · ${r.dist} km</span>`:""}
  const b=a.betreuer&&tech(a.betreuer);return b?`<span class="rec soft">Betreuer: ${b.name}</span>`:""}
 function pvBanner(){const P=S.preview,o=order(P.id),a=anl(o.nv),t=tech(P.tech);
@@ -837,10 +901,11 @@ function cellCards(t,d,os){const P=S.preview;if(!(P&&P.tech===t.id&&P.date===d))
 function capHtml(t,d,l){const P=S.preview,add=P&&P.tech===t.id&&P.date===d?order(P.id).dauer:0,L=l+add,w=Math.min(100,L/8*100);
  return`<div class="cap ${L>8?"over":L>7?"full":""}"><i style="--w:${w}%"></i>${de(L)} / 8 h${add?" inkl. Vorschlag":""}</div>`}
 function cellHtml(t,d){
- const os=dayOrders(t.id,d),ab=absOn(t.id,d,false),urlaub=ab.find(a=>a.art==="Urlaub"&&a.status==="genehmigt"),l=load(t.id,d),w=Math.min(100,l/8*100);
+ const os=dayOrders(t.id,d),ab=absOn(t.id,d,false),urlaub=ab.find(a=>(a.art==="Urlaub"||a.art==="Krank")&&a.status==="genehmigt"),l=load(t.id,d),w=Math.min(100,l/8*100);
  const pv=S.preview&&S.preview.tech===t.id&&S.preview.date===d;
  return`<div class="cell ${d===TODAY?"today":""} ${urlaub?"away":""} ${S.sel&&!urlaub?"target":""} ${pv?"pv":""}" data-cell="${t.id}|${d}">
-  ${ab.map(a=>`<div class="absence ${a.status==="offen"?"p":a.art==="Urlaub"?"u":"b"}">${a.art}${a.zeit?" "+a.zeit:""}${a.status==="offen"?" · beantragt":""}</div>`).join("")}
+  ${ab.map(a=>`<button type="button" class="absence ${a.status==="offen"?"p":a.art==="Krank"?"k":a.art==="Urlaub"?"u":"b"}" data-absedit="${esc(a.id)}">${absName(a)}${a.zeit?" "+a.zeit:""}${a.status==="offen"?" · beantragt":""}</button>`).join("")}
+  ${aufgabenAm(t.id,d).map(x=>`<button type="button" class="aufgc ${x.erledigt?"ok":""}" data-aufg="${esc(x.id)}">${x.erledigt?"✓ ":""}${x.zeit?esc(x.zeit)+" · ":""}${esc(x.titel||"Aufgabe")}</button>`).join("")}
   ${cellCards(t,d,os)}
   ${urlaub?"":capHtml(t,d,l)}</div>`;
 }
@@ -864,7 +929,7 @@ function recommend(o){
   if(fehlt.length){out.push({t,aus:`fehlt Qualifikation: ${fehlt.join(", ")}`});continue}
   let best=null;
   for(const d of days){
-   if(absOn(t.id,d,true).some(x=>x.art==="Urlaub"))continue;
+   if(abwesendAm(t.id,d))continue;
    let slot=hm(nextSlot(t.id,d,o.dauer));if(d===TODAY)slot=Math.max(slot,Math.ceil((nowMin+45)/30)*30);
    const block=absOn(t.id,d,false).find(x=>x.art==="Block"&&x.zeit);if(block){const[bv,bb]=block.zeit.split("–").map(hm);if(slot<bb&&slot+o.dauer*60>bv)slot=bb}
    if(slot+o.dauer*60>hm("17:00"))continue;
@@ -889,7 +954,7 @@ const hinweiseVon=nv=>((NF.get("anlagen",nv)||{}).hinweise||[]);
 const offeneHinweise=nv=>hinweiseVon(nv).filter(h=>!h.erledigt);
 /* ---------- Unterlagen zur Anlage (Schaltplan, Schema, …) und Herstellerunterlagen ---------- */
 const UNTER_ARTEN=["Schaltplan","Hydraulikschema","Abnahmeprotokoll","Typenschild","Datenblatt","Foto","Angebot","Sonstiges"];
-async function unterlagenLaden(nv){S.unterl=S.unterl||{};S.unterl[nv]={laedt:true};try{S.unterl[nv]=await NF.api("/api/anlagen/"+encodeURIComponent(nv)+"/unterlagen")}catch(e){S.unterl[nv]={fehler:e.message}}if(S.drawer==="anl:"+nv)drawer()}
+async function unterlagenLaden(nv){S.unterl=S.unterl||{};S.unterl[nv]={laedt:true};try{S.unterl[nv]=await NF.api("/api/anlagen/"+encodeURIComponent(nv)+"/unterlagen")}catch(e){S.unterl[nv]={fehler:e.message}}if(S.drawer==="anl:"+nv||(S.drawer&&S.drawer.startsWith("order:")&&S.otab==="dok"))drawer()}
 function unterlagenBox(a){const roh=NF.get("anlagen",a.nv)||{},U=roh.unterlagen||[];S.unterl=S.unterl||{};const SP=S.unterl[a.nv];if(SP===undefined)unterlagenLaden(a.nv);
  const namen=new Set(U.map(u=>u.name)),akte=SP&&SP.akte?SP.akte.filter(d=>!namen.has(d.name)):[];
  const li=(href,titel,sub)=>`<a class="li" href="${href}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><span class="dot bl"></span><span><b>${esc(titel)}</b><small>${esc(sub)}</small></span><span class="hint">↗</span></a>`;
@@ -914,34 +979,151 @@ function hinweisPanel(nv,auftrag){if(!nv||nv==="INTERN")return"";const H=hinweis
   ${RECHTE.planung?`<label class="f">Neuer Hinweis<textarea id="hwNeu" rows="2" placeholder="z. B. Schlüssel beim Hausmeister, Hund im Garten, Leiter mitbringen"></textarea></label><button type="button" class="btn sec sm" style="align-self:flex-start" data-hadd="${esc(nv)}|${esc(auftrag||"")}">Hinweis speichern</button>`:""}
   ${alt.length?`<details><summary class="hint" style="cursor:pointer">Frühere Hinweise (${alt.length})</summary>${alt.map(zeile).join("")}</details>`:""}
   <p class="hint" style="margin:0">Hinweise bleiben in der Anlagenakte und erscheinen bei jedem neuen Termin dieser Anlage, bis sie als erledigt markiert sind.</p></div>`}
+/* ---------- Auftrag mit Reitern: Allgemein · Einsatzplanung · Vorgang · Dokumente · Verwaltung · Verlauf ---------- */
+const OTABS=[["allg","Allgemein"],["plan","Einsatzplanung"],["vorg","Vorgang"],["dok","Dokumente"],["verw","Verwaltung"],["verl","Verlauf"]];
+/* Eingaben im Auftrag bleiben erhalten, auch wenn die Schublade neu gezeichnet wird (z. B. Unterlagen geladen) */
+function oVal(o,id,def){return S.odraftFor===o.id&&S.odraft&&id in S.odraft?S.odraft[id]:def}
+function verlaufEintrag(o,was){o.verlauf=(o.verlauf||[]).concat([{zeit:new Date().toISOString(),von:ME().name,was}])}
+function berichteZu(nv){return S.ber.filter(b=>b.nv===nv).sort((x,y)=>String(y.datum).localeCompare(String(x.datum))||String(y.sb).localeCompare(String(x.sb)))}
 function dOrder(id){
- const o=order(id),a=anl(o.nv),t=o.tech&&tech(o.tech);
+ const o=order(id),a=anl(o.nv),t=o.tech&&tech(o.tech),roh=NF.get("anlagen",o.nv)||{};
+ if(S.otabFor!==id){S.otabFor=id;S.otab="allg"}
+ if(S.odraftFor!==id){S.odraftFor=id;S.odraft={}}
+ const tab=S.otab||"allg",intern=!!a.intern;
  const art={Wartung:"die Wartung Ihrer Heizungsanlage",Störung:"die Behebung der Störung an Ihrer Heizungsanlage",Reparatur:"die Reparatur an Ihrer Heizungsanlage",Folgeauftrag:"die vereinbarten Arbeiten an Ihrer Heizungsanlage",Inbetriebnahme:"die Inbetriebnahme Ihrer neuen Heizungsanlage"}[o.art]||"den Einsatz an Ihrer Heizungsanlage";
  const pers=a.kunde.includes(", ")?a.kunde.split(", "):null;
  const anrede=pers?(/ und /.test(pers[1])?`Sehr geehrte Familie ${pers[0]},`:`Guten Tag ${pers[1]} ${pers[0]},`):"Sehr geehrte Damen und Herren,";
  const bis=o.time?tt(hm(o.time)+60):"";
  const mail=`Betreff: Terminbestätigung – ${o.art} am ${o.date?fmt(o.date):"(Termin folgt)"}\n\n${anrede}\n\nvielen Dank für Ihr Vertrauen. Gerne bestätigen wir Ihnen den Termin für ${art}:\n\nDatum: ${o.date?D(o.date).toLocaleDateString("de-DE",{weekday:"long",day:"numeric",month:"long",year:"numeric"}):"folgt"}\nAnkunft unseres Technikers: ${o.time?`zwischen ${o.time} und ${bis} Uhr`:"folgt"}\nTechniker: ${t?t.name:"wird noch festgelegt"}\nAnlage: ${a.ger}\nAdresse: ${a.str}, ${a.plz} ${a.ort}\n\nWir bitten Sie, den Zugang zum Heizraum zu ermöglichen. Sollte der Termin für Sie nicht passen, geben Sie uns bitte kurz Bescheid. Wir finden gemeinsam gern einen neuen Termin.\n\nÜber die angehängte Kalendereinladung können Sie den Termin direkt in Ihren Kalender übernehmen.\n\nMit freundlichen Grüßen\nIhr Service-Team der NOVIS Anlagentechnik\n\n—\nNOVIS Anlagentechnik GmbH i. G.\nBornweg 34a · 63599 Biebergemünd\nTelefon: ${S.cfg.firma.tel||"Service-Hotline (Nummer folgt)"}\nE-Mail: service@novis-anlagentechnik.de\nwww.novis-anlagentechnik.de`;
- return{title:`${o.id} · ${o.art}`,sub:`${a.kunde} · ${a.nv}`,body:`
+ const bs=intern?[]:berichteZu(o.nv),U=roh.unterlagen||[],vw=[roh.verw,roh.hm].filter(Boolean).length,vl=(o.verlauf||[]).length;
+ const zahl={vorg:bs.length,dok:U.length,verw:vw,verl:vl};
+ const fr=oVal(o,"o_fr",o.frueh||""),sp=oVal(o,"o_sp",o.spaet||""),dat=oVal(o,"o_date",o.date||"");
+ const ausserhalb=dat&&((fr&&dat<fr)||(sp&&dat>sp));
+ const P=(k,html)=>`<div class="opane" data-opane="${k}" ${tab===k?"":"hidden"}>${html}</div>`;
+ const reiter=`<div class="seg otabs" role="tablist" aria-label="Bereiche des Auftrags">${OTABS.filter(([k])=>!(intern&&(k==="vorg"||k==="verw"||k==="dok"))).map(([k,l])=>`<button type="button" role="tab" data-otab="${k}" aria-pressed="${tab===k}" aria-selected="${tab===k}">${l}${zahl[k]?` <i class="otz">${zahl[k]}</i>`:""}</button>`).join("")}</div>`;
+ const allg=`
   ${o.prio==="hoch"?`<div class="alert cr">Dringend${o.melder?" · Melder: "+esc(o.melder):""}</div>`:""}
   ${a.knr&&RECHTE.rechnungen&&zahlungsverhalten(a.knr).stufe==="schlecht"?`<div class="alert cr">Achtung Zahlungsverhalten: ${esc(a.kunde)} hat offene oder mehrfach angemahnte Rechnungen. Ggf. Vorkasse oder Barzahlung vereinbaren.</div>`:""}
   ${hinweisPanel(o.nv,o.id)}
-  ${o.status==="offen"?recPanel(o,a):""}
   <div class="box">${o.leistung&&o.art!=="Intern"?`<span class="hint">Leistung (Bericht und Rechnung)</span>`:""}<b>${esc(o.grund)}</b><span class="hint">${o.abr?`Abrechnung: ${o.abr==="Aufwand"?"nach Aufwand":o.abr==="Pauschal"?"Pauschale "+(o.pausch?de(+o.pausch,2)+" € netto":""):"nicht berechnen"} · `:""}Quelle: ${esc(o.quelle)}${o.angebot?" · Angebot an Kunden nötig":""}</span></div>
-  <dl class="kv"><dt>Kunde</dt><dd>${esc(a.kunde)}${a.obj?" · "+esc(a.obj):""}</dd><dt>Anschrift</dt><dd>${esc(a.str)}, ${a.plz} ${esc(a.ort)}</dd><dt>Telefon</dt><dd>${esc(a.tel)}</dd><dt>Anlage</dt><dd>${a.nv} · ${esc(a.ger)} · ${a.kw} kW · ${a.en}</dd><dt>Vertrag</dt><dd>${a.vertrag||"Einzelauftrag"}</dd></dl>
-  <div class="f2"><label class="f">Monteur<select id="o_t"><option value="">– nicht eingeplant –</option>${MONT().map(x=>`<option value="${x.id}" ${o.tech===x.id?"selected":""}>${esc(x.name)}</option>`).join("")}</select></label>
-   <label class="f">Dauer (h)<input type="number" id="o_d" min="0.25" step="0.25" value="${o.dauer}"></label>
-   <label class="f">Datum<input type="date" id="o_date" value="${o.date||""}"></label>
-   <label class="f">Uhrzeit<input type="time" id="o_time" value="${o.time||""}"></label></div>
-  <a class="btn sec sm" style="align-self:flex-start;text-decoration:none" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a.str+", "+a.plz+" "+a.ort)}" target="_blank" rel="noopener">Adresse in Google Maps</a>
-  ${a.intern?'<p class="hint">Interne Tätigkeit: keine Terminbestätigung, keine Rechnung.</p>':`<div><b style="font-size:14px">Terminbestätigung an ${esc(a.mail)}</b><p class="hint">Wird von info@novis-anlagentechnik.de gesendet, mit Kalendereinladung im Anhang. Antworten des Kunden landen dort.</p>
+  <dl class="kv"><dt>Kunde</dt><dd>${esc(a.kunde)}${a.obj?" · "+esc(a.obj):""}</dd><dt>Anschrift</dt><dd>${esc(a.str)}, ${a.plz} ${esc(a.ort)}</dd><dt>Telefon</dt><dd>${esc(a.tel)}</dd><dt>Anlage</dt><dd>${a.nv} · ${esc(a.ger)} · ${a.kw} kW · ${a.en}</dd><dt>Vertrag</dt><dd>${a.vertrag||"Einzelauftrag"}</dd>
+   ${intern?"":`<dt>Vor Ort</dt><dd>${esc(roh.ansprech||"–")}${roh.zugang?`<br><span class="hint">${esc(roh.zugang)}</span>`:""}</dd>${verwKurz(roh)}`}
+   ${o.date?`<dt>Termin</dt><dd>${fmt(o.date)}${o.time?" · "+o.time+" Uhr":""} · ${t?esc(t.name):"–"}</dd>`:""}</dl>
+  ${o.hinw?`<div class="alert"><b>Hinweis an Techniker:</b> ${esc(o.hinw)}</div>`:""}`;
+ const plan=`
+  ${o.status==="offen"?recPanel(o,a):""}
+  <div class="f2"><label class="f">Frühester Start<input type="date" id="o_fr" value="${esc(fr)}"></label>
+   <label class="f">Spätestes Ende<input type="date" id="o_sp" value="${esc(sp)}"></label></div>
+  ${ausserhalb?`<div class="alert wa">Der Termin liegt außerhalb des Zeitfensters (${fr?fmt(fr):"…"} bis ${sp?fmt(sp):"…"}).</div>`:""}
+  <div class="f2"><label class="f">Monteur<select id="o_t"><option value="">– nicht eingeplant –</option>${MONT().map(x=>`<option value="${x.id}" ${oVal(o,"o_t",o.tech||"")===x.id?"selected":""}>${esc(x.name)}</option>`).join("")}</select></label>
+   <label class="f">Dauer (h)<input type="number" id="o_d" min="0.25" step="0.25" value="${esc(oVal(o,"o_d",o.dauer))}"></label>
+   <label class="f">Datum<input type="date" id="o_date" value="${esc(dat)}"></label>
+   <label class="f">Uhrzeit<input type="time" id="o_time" value="${esc(oVal(o,"o_time",o.time||""))}"></label></div>
+  <label class="f">Hinweis an Techniker<textarea id="o_hw" rows="3" placeholder="z. B. Schlüssel beim Hausmeister holen, Messgerät für Abgas mitnehmen">${esc(oVal(o,"o_hw",o.hinw||""))}</textarea><span class="hint">Erscheint beim Monteur in der App oben im Auftrag.</span></label>
+  ${intern?"":`<a class="btn sec sm" style="align-self:flex-start;text-decoration:none" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a.str+", "+a.plz+" "+a.ort)}" target="_blank" rel="noopener">Adresse in Google Maps</a>`}
+  ${intern?'<p class="hint">Interne Tätigkeit: keine Terminbestätigung, keine Rechnung.</p>':`<div><b style="font-size:14px">Terminbestätigung an ${esc(terminMail(a,roh))}</b><p class="hint">Wird von info@novis-anlagentechnik.de gesendet, mit Kalendereinladung im Anhang. Antworten des Kunden landen dort.${roh.verw&&verw(roh.verw)?" Bei Liegenschaften einer Hausverwaltung ggf. dort abstimmen.":""}</p>
   ${o.bestaetigt?`<span class="chip ok" style="align-self:flex-start">gesendet am ${fmt(iso(o.bestaetigt))} an ${esc(o.bestaetigtAn||"")}</span>`:""}
   <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" data-tbsend="${o.id}" ${o.date&&o.time&&a.mail?"":"disabled"}>${o.bestaetigt?"Erneut senden":"Terminbestätigung senden"}</button><button type="button" class="btn sec sm" data-copymail="1">Text kopieren</button></div>
   ${o.date&&o.time?"":'<p class="hint">Erst Termin eintragen und speichern, dann senden.</p>'}
   <div style="display:flex;gap:8px;align-items:flex-end"><label class="f" style="flex:1">Test an eigene Adresse<input id="tbTest" type="email" placeholder="z. B. deine private Adresse" value="${esc(UI.testMail||"")}"></label><button type="button" class="btn ghost sm" data-tbtest="${o.id}">Test senden</button></div><p class="hint" style="display:none"></p></div>
   <div class="mail">${esc(mail)}</div>
-  ${o.date&&o.time?invite(o,a,t):`<p class="hint">Die Kalendereinladung wird angehängt, sobald Datum und Uhrzeit stehen.</p>`}`}`,
+  ${o.date&&o.time?invite(o,a,t):`<p class="hint">Die Kalendereinladung wird angehängt, sobald Datum und Uhrzeit stehen.</p>`}`}`;
+ const vorg=intern?"":`
+  <dl class="kv"><dt>Gerät</dt><dd>${esc(a.ger)}${a.sernr?" · SN "+esc(a.sernr):""}</dd><dt>Leistung</dt><dd>${a.kw} kW · ${esc(a.en)}${a.baujahr?" · Baujahr "+a.baujahr:""}</dd><dt>Letzte Wartung</dt><dd>${fmt(lastDone(a))}</dd><dt>Nächste Wartung</dt><dd>${fmt(due(a))}</dd></dl>
+  ${(a.maengel||[]).map(m=>`<div class="alert">Offener Mangel: ${esc(m)}</div>`).join("")}
+  <div><b style="font-size:14px">Frühere Berichte an dieser Anlage</b>
+  ${bs.length?`<div class="list">${bs.map(b=>`<div class="li obr"><span class="dot ${b.zustand==="Mängel"?"wa":b.status==="neu"?"or":"ok"}"></span><span><b>${fmt(b.datum)} · ${esc(b.art)}</b><small>${b.sb} · ${esc(tech(b.tech).name)}${b.qa!=null&&b.qa!==""?" · qA "+de(b.qa)+" %":""} · ${esc(b.zustand||"")}${b.folge?" · Folgeauftrag":""}${b.id===o.id?" · dieser Auftrag":""}</small></span><button type="button" class="btn sec sm" data-a4="${b.sb}">Bericht ansehen</button></div>`).join("")}</div>`:'<p class="hint">Noch keine Berichte. Das ist der erste Einsatz an dieser Anlage.</p>'}</div>`;
+ const dok=intern?"":(tab==="dok"?`<p class="hint" style="margin:0">Unterlagen gehören zum Gerät (Anlage ${esc(a.nv)}) und stehen bei jedem Auftrag an dieser Anlage und in der Monteur-App zur Verfügung.</p>${unterlagenBox(a)}`:"");
+ const verwP=intern?"":verwBox(o.nv);
+ const ent=NF.eintraege("auftraege").find(e=>e.id===o.id);
+ const verl=`<dl class="kv"><dt>Angelegt</dt><dd>${esc(o.quelle||"–")}${o.angelegt?" · "+fmt(iso(o.angelegt)):""}</dd><dt>Zuletzt geändert von</dt><dd>${esc(ent&&ent.von||"–")}</dd></dl>
+  ${vl?`<div class="list">${o.verlauf.slice().reverse().map(v=>`<div class="li"><span class="dot bl"></span><span><b>${esc(v.was)}</b><small>${new Date(v.zeit).toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"})} · ${esc(v.von)}</small></span></div>`).join("")}</div>`:'<p class="hint">Noch keine Änderungen festgehalten. Ab jetzt steht hier jede Änderung an Termin, Monteur, Zeitfenster und Hinweis.</p>'}`;
+ return{title:`${o.id} · ${o.art}`,sub:`${a.kunde} · ${a.nv}`,body:`${reiter}${P("allg",allg)}${P("plan",plan)}${P("vorg",vorg)}${P("dok",dok)}${P("verw",verwP)}${P("verl",verl)}`,
   foot:`${o.status==="offen"?`<button type="button" class="btn sec" data-selmode="${o.id}">Auf der Plantafel antippen</button>`:""}<button type="button" class="btn" data-osave="${o.id}">Speichern</button>${o.tech&&o.status!=="erledigt"?`<button type="button" class="btn ghost" data-ounplan="${o.id}">Aus dem Plan nehmen</button>`:""}`};
 }
+/* ---------- Hausverwaltung und Hausmeister: zentral gepflegt, an der Anlage nur verknüpft ---------- */
+const VTYP={verw:"Hausverwaltung",hm:"Hausmeister"};
+function verw(id){if(!id)return null;const d=NF.get("verwaltungen",id);return d?Object.assign({_id:id},d):null}
+function verwListe(typ){return NF.eintraege("verwaltungen").map(e=>Object.assign({_id:e.id},e.daten)).filter(v=>v.typ===typ&&!v.archiv).sort((x,y)=>String(x.name).localeCompare(String(y.name)))}
+function verwAnlagen(id){return NF.liste("anlagen").filter(a=>a.verw===id||a.hm===id)}
+function terminMail(a,roh){return a.mail||"–"}
+function verwKurz(roh){const v=verw(roh.verw),h=verw(roh.hm);if(!v&&!h)return"";
+ return`${v?`<dt>Hausverwaltung</dt><dd>${esc(v.name)}${v.ansprech?" · "+esc(v.ansprech):""}${v.tel?`<br><a href="tel:${esc(v.tel)}">${esc(v.tel)}</a>`:""}</dd>`:""}${h?`<dt>Hausmeister</dt><dd>${esc(h.name)}${h.tel||h.mobil?`<br><a href="tel:${esc(h.mobil||h.tel)}">${esc(h.mobil||h.tel)}</a>`:""}</dd>`:""}`}
+function verwKarte(v){if(!v)return"";const n=verwAnlagen(v._id).length;
+ return`<div class="box"><b>${esc(v.name)}</b>${v.ansprech?`<span>${esc(v.ansprech)}</span>`:""}
+  <span class="hint">${[v.str,[v.plz,v.ort].filter(Boolean).join(" ")].filter(Boolean).map(esc).join(", ")||"Keine Anschrift"}</span>
+  <span>${v.tel?`<a href="tel:${esc(v.tel)}">${esc(v.tel)}</a>`:""}${v.tel&&v.mobil?" · ":""}${v.mobil?`<a href="tel:${esc(v.mobil)}">${esc(v.mobil)}</a>`:""}${(v.tel||v.mobil)&&v.mail?" · ":""}${v.mail?`<a href="mailto:${esc(v.mail)}">${esc(v.mail)}</a>`:""}</span>
+  ${v.notiz?`<span class="hint">${esc(v.notiz)}</span>`:""}
+  <span class="hint">Zuständig für ${n} ${n===1?"Anlage":"Anlagen"}. Änderungen hier gelten überall.</span>
+  ${RECHTE.planung?`<button type="button" class="btn sec sm" style="align-self:flex-start" data-go="verw:${esc(v._id)}">Bearbeiten</button>`:""}</div>`}
+function verwBox(nv){const roh=NF.get("anlagen",nv)||{},a=anl(nv),gleich=NF.liste("anlagen").filter(x=>x.nv!==nv&&x.str&&x.str===roh.str&&x.plz===roh.plz);
+ return Object.entries(VTYP).map(([feld,typ])=>{const L=verwListe(typ),cur=verw(roh[feld]);
+  return`<div><b style="font-size:14px">${typ}</b>
+   <label class="f"><select data-verwset="${feld}" data-vnv="${esc(nv)}" ${RECHTE.planung?"":"disabled"}><option value="">– keine –</option>${L.map(v=>`<option value="${esc(v._id)}" ${roh[feld]===v._id?"selected":""}>${esc(v.name)}${v.ort?" · "+esc(v.ort):""}</option>`).join("")}${cur&&cur.archiv?`<option value="${esc(cur._id)}" selected>${esc(cur.name)} (archiviert)</option>`:""}${RECHTE.planung?`<option value="+neu">+ ${typ} neu anlegen …</option>`:""}</select></label>
+   ${verwKarte(cur)}</div>`}).join("")
+  +(gleich.length&&RECHTE.planung&&(roh.verw||roh.hm)?`<div class="box"><span>An derselben Adresse (${esc(a.str)}) gibt es ${gleich.length} weitere ${gleich.length===1?"Anlage":"Anlagen"}.</span><button type="button" class="btn sec sm" style="align-self:flex-start" data-verwalle="${esc(nv)}">Hausverwaltung und Hausmeister dort übernehmen</button></div>`:"")}
+function dVerw(id){const neu=id.startsWith("neu:"),[,typ0,nv0]=neu?id.split(":"):[];const v=neu?{typ:VTYP[typ0]||"Hausverwaltung"}:verw(id)||{};
+ const F=S.vf&&S.vf._for===id?S.vf:(S.vf=Object.assign({},v,{_for:id,_nv:nv0||""})),hv=F.typ==="Hausverwaltung";
+ const f=(k,l,typ="text",ph="")=>`<label class="f">${l}<input type="${typ}" data-vf="${k}" value="${esc(F[k]||"")}" placeholder="${esc(ph)}"></label>`;
+ const L=neu?[]:verwAnlagen(id);
+ return{title:neu?`${F.typ} anlegen`:F.name||F.typ,sub:F.typ,body:`
+  ${f("name",hv?"Firma":"Name",  "text",hv?"z. B. Muster Immobilienverwaltung GmbH":"z. B. Peter Muster")}
+  ${hv?f("ansprech","Sachbearbeiter/in","text","zuständige Person"):""}
+  <div class="f2">${f("tel","Telefon","tel")}${f("mobil","Mobil","tel")}</div>
+  ${f("mail","E-Mail","email")}
+  ${f("str","Straße und Hausnummer")}
+  <div class="f2">${f("plz","PLZ")}${f("ort","Ort")}</div>
+  <label class="f">Notiz<textarea data-vf="notiz" rows="2" placeholder="z. B. erreichbar Mo–Do 8–12 Uhr, Schlüssel im Büro">${esc(F.notiz||"")}</textarea></label>
+  ${neu?"":`<div><b style="font-size:14px">Zuständig für</b><div class="list">${L.map(x=>`<button type="button" class="li" data-go="anl:${esc(x.nv)}"><span class="dot ok"></span><span><b>${esc(x.nv)}${x.obj?" · "+esc(x.obj):""}</b><small>${esc(x.str||"")}, ${esc(x.plz||"")} ${esc(x.ort||"")}</small></span><span class="hint">›</span></button>`).join("")||'<p class="hint">Noch keiner Anlage zugeordnet.</p>'}</div></div>`}`,
+  foot:`<button type="button" class="btn" data-verwsave="${esc(id)}">Speichern</button>${neu?"":`<button type="button" class="btn ghost" data-verwarch="${esc(id)}">${v.archiv?"Wieder aktivieren":"Archivieren"}</button>`}`}}
+/* ---------- Plantafel: Info am Namen, Menü auf freiem Feld, Aufgaben und Abwesenheiten ---------- */
+function abwesendAm(tid,d){return absOn(tid,d,true).some(a=>a.art==="Urlaub"||a.art==="Krank")}
+function krankAm(tid,d){return absOn(tid,d,true).some(a=>a.art==="Krank")}
+function aufgabenAm(tid,d){return NF.liste("aufgaben").filter(x=>x.tech===tid&&d>=x.von&&d<=(x.bis||x.von)).sort((a,b)=>String(a.zeit||"").localeCompare(String(b.zeit||"")))}
+const AUFG_KAT=["Allgemein","Fahrzeug","Lager und Werkstatt","Schulung","Büro"];
+const absName=a=>a.art==="Krank"?"Abwesend":a.art;
+function popAuf(html,r){let p=$("#nfpop");if(!p){p=document.createElement("div");p.id="nfpop";p.className="nfpop";p.setAttribute("role","dialog");document.body.appendChild(p)}
+ p.innerHTML=html;p.hidden=false;const w=p.offsetWidth,h=p.offsetHeight;let x=Math.min(r.left,innerWidth-w-12),y=r.bottom+6;if(y+h>innerHeight-12)y=Math.max(12,r.top-h-6);
+ p.style.left=Math.max(12,x)+"px";p.style.top=y+"px";const f=p.querySelector("button,a");if(f)f.focus({preventScroll:true})}
+function popZu(){const p=$("#nfpop");if(p)p.hidden=true}
+document.addEventListener("click",e=>{if(!e.target.closest("#nfpop,[data-tinfo]"))popZu()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")popZu()});
+function techInfo(tid,el){const t=tech(tid),f=FZ().find(x=>x.fahrer===tid),l=(f&&f.lager)||{},fehlt=f?NFFZ.fehlt(l).length:0;
+ popAuf(`<div class="pm"><b>${esc(t.name)}</b><small>${esc(t.rolle||"")}</small></div>
+  <div class="pmz"><span class="pml">Telefon</span>${t.tel?`<a href="tel:${esc(t.tel)}">${esc(t.tel)}</a>`:'<span class="hint">nicht hinterlegt</span>'}</div>
+  <div class="pmz"><span class="pml">Qualifikationen</span><span class="pmq">${(t.skills||[]).map(s=>`<span class="chip">${esc(s)}</span>`).join("")||'<span class="hint">keine</span>'}</span></div>
+  <div class="pmz pmf"><span class="pml">Fahrzeug</span>${f?`<b>${esc(f.kennzeichen||"")}${f.modell?" · "+esc(f.modell):""}</b><span>${(l.soll||[]).length} Artikel im Fahrzeuglager</span><span class="${fehlt?"pmw":"hint"}">${fehlt?fehlt+" unter Mindestmenge":"Bestand vollständig"}</span>
+   <a href="/buero/#fz=${encodeURIComponent(f.id)}" target="_blank" rel="noopener">Fahrzeug und Lager öffnen ↗</a>`:'<span class="hint">Kein Fahrzeug zugeordnet</span>'}</div>`,el.getBoundingClientRect())}
+function zellMenu(tid,d,x,y){const t=tech(tid),b=(k,l,c="")=>`<button type="button" class="pmb ${c}" data-cm="${k}" data-ct="${tid}" data-cd="${d}">${l}</button>`;
+ popAuf(`<div class="pm"><b>${esc(t.name)}</b><small>${D(d).toLocaleDateString("de-DE",{weekday:"long",day:"2-digit",month:"2-digit",year:"numeric"})}</small></div>
+  ${b("aufg","＋ Neue Aufgabe")}${b("auftrag","＋ Auftrag anlegen")}
+  <div class="pms">Abwesenheit</div><div class="pmr">${b("Krank","Krank","k")}${b("Urlaub","Urlaub","u")}${b("Block","Block …","bl")}</div>`,{left:x,top:y,bottom:y})}
+function absAnlegen(art,tid,d){const id=neueId();NF.setze("abwesenheiten",id,{id,tech:tid,art,von:d,bis:d,status:"genehmigt",vomBuero:ME().name});aufbauen();render();
+ const n=dayOrders(tid,d).filter(o=>o.status==="geplant").length;
+ toast(art==="Krank"?`${tech(tid).name} abwesend${n?` · ${n} ${n===1?"Termin erfordert":"Termine erfordern"} Aufmerksamkeit`:""}`:`${art} für ${tech(tid).name} eingetragen`)}
+function dAbs(key){const neu=key.startsWith("neu|"),[,art0,tid0,d0]=neu?key.split("|"):[],a=neu?{art:art0,tech:tid0,von:d0,bis:d0,zeit:art0==="Block"?"12:00–14:00":""}:(S.abs.find(x=>x.id===key)||{});
+ const F=S.absF&&S.absF._for===key?S.absF:(S.absF=Object.assign({},a,{_for:key,zv:String(a.zeit||"").split("–")[0]||"",zb:String(a.zeit||"").split("–")[1]||""}));
+ return{title:neu?"Abwesenheit eintragen":absName(a)+(a.status==="offen"?" · beantragt":""),sub:tech(F.tech).name,body:`
+  <div class="f2"><label class="f">Art<select data-abf="art">${[["Krank","Abwesend (krank)"],["Urlaub","Urlaub"],["Block","Block"]].map(([k,l])=>`<option value="${k}" ${F.art===k?"selected":""}>${l}</option>`).join("")}</select></label>
+   <label class="f">Mitarbeiter<select data-abf="tech">${TECHS.filter(x=>x.aktiv!==false).map(x=>`<option value="${x.id}" ${F.tech===x.id?"selected":""}>${esc(x.name)}</option>`).join("")}</select></label>
+   <label class="f">Von<input type="date" data-abf="von" value="${esc(F.von||"")}"></label><label class="f">Bis<input type="date" data-abf="bis" value="${esc(F.bis||F.von||"")}"></label>
+   ${F.art==="Block"?`<label class="f">Uhrzeit von<input type="time" data-abf="zv" value="${esc(F.zv)}"></label><label class="f">Uhrzeit bis<input type="time" data-abf="zb" value="${esc(F.zb)}"></label>`:""}</div>
+  ${F.art==="Krank"?'<p class="hint">Im Plan steht nur „Abwesend“. Termine an diesen Tagen bleiben stehen und werden rot markiert. Es geht keine Mail an Kunden.</p>':""}
+  ${!neu&&a.vomBuero?`<p class="hint">Eingetragen vom Büro (${esc(a.vomBuero)}).</p>`:""}`,
+  foot:`<button type="button" class="btn" data-abssave="${esc(key)}">Speichern</button>${neu?"":`<button type="button" class="btn ghost" data-absdel="${esc(key)}">Löschen</button>`}`}}
+function dAufg(key){const neu=key.startsWith("neu|"),[,tid0,d0]=neu?key.split("|"):[],a=neu?{tech:tid0,von:d0,bis:d0,kategorie:"Allgemein"}:(NF.get("aufgaben",key)||{});
+ const F=S.aufgF&&S.aufgF._for===key?S.aufgF:(S.aufgF=Object.assign({},a,{_for:key,zv:String(a.zeit||"").split("–")[0]||"",zb:String(a.zeit||"").split("–")[1]||""}));
+ return{title:neu?"Neue Aufgabe":a.titel||"Aufgabe",sub:`${tech(F.tech).name}${!neu&&a.erledigt?" · erledigt":""}`,body:`
+  <label class="f">Titel<input type="text" data-af2="titel" value="${esc(F.titel||"")}" placeholder="z. B. Fahrzeug zum TÜV, Lager aufräumen"></label>
+  <div class="f2"><label class="f">Mitarbeiter<select data-af2="tech">${TECHS.filter(x=>x.aktiv!==false).map(x=>`<option value="${x.id}" ${F.tech===x.id?"selected":""}>${esc(x.name)}</option>`).join("")}</select></label>
+   <label class="f">Kategorie<select data-af2="kategorie">${AUFG_KAT.map(k=>`<option ${F.kategorie===k?"selected":""}>${k}</option>`).join("")}</select></label>
+   <label class="f">Von<input type="date" data-af2="von" value="${esc(F.von||"")}"></label><label class="f">Bis<input type="date" data-af2="bis" value="${esc(F.bis||F.von||"")}"></label>
+   <label class="f">Uhrzeit von (optional)<input type="time" data-af2="zv" value="${esc(F.zv)}"></label><label class="f">Uhrzeit bis<input type="time" data-af2="zb" value="${esc(F.zb)}"></label></div>
+  <label class="f">Beschreibung<textarea data-af2="beschreibung" rows="4">${esc(F.beschreibung||"")}</textarea></label>
+  <p class="hint">Der Mitarbeiter bekommt eine Mitteilung aufs Handy und sieht die Aufgabe in der App unter „Heute“ zum Abhaken.${F.zv&&F.zb?" Mit Uhrzeit wird die Zeit beim Einplanen freigehalten.":""}</p>
+  ${!neu&&a.erledigt?`<div class="alert ok">Erledigt${a.erledigtVon?" von "+esc(a.erledigtVon):""}${a.erledigtAm?" am "+new Date(a.erledigtAm).toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"}):""}</div>`:""}`,
+  foot:`<button type="button" class="btn" data-aufgsave="${esc(key)}">Speichern</button>${neu?"":`<button type="button" class="btn sec" data-aufgok="${esc(key)}">${a.erledigt?"Wieder offen":"Erledigt"}</button><button type="button" class="btn ghost" data-aufgdel="${esc(key)}">Löschen</button>`}`}}
+document.addEventListener("input",e=>{const t=e.target,d=t.dataset||{};if(d.af2&&S.aufgF){S.aufgF[d.af2]=t.value;if(d.af2==="zv"||d.af2==="zb"||d.af2==="tech")setTimeout(drawer,0)}if(d.abf&&S.absF){S.absF[d.abf]=t.value;if(d.abf==="art"||d.abf==="tech")setTimeout(drawer,0)}});
 function invite(o,a,t){
  const s=o.time,e=tt(hm(o.time)+60),dt=o.date.replace(/-/g,""),st=s.replace(":","")+"00",en=e.replace(":","")+"00";
  const ics=`BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//NOVIS Anlagentechnik//N-Flow//DE\nMETHOD:REQUEST\nBEGIN:VEVENT\nUID:${o.id}@novis-anlagentechnik.de\nDTSTART;TZID=Europe/Berlin:${dt}T${st}\nDTEND;TZID=Europe/Berlin:${dt}T${en}\nSUMMARY:NOVIS Techniker-Besuch: ${o.art}\nLOCATION:${a.str}, ${a.plz} ${a.ort}\nDESCRIPTION:Ankunft unseres Technikers zwischen ${s} und ${e} Uhr. Techniker: ${t?t.name:"folgt"}. Anlage: ${a.ger}. Bei Fragen erreichen Sie uns unter service@novis-anlagentechnik.de.\nORGANIZER;CN=NOVIS Service:mailto:service@novis-anlagentechnik.de\nATTENDEE;CN=${a.kunde};RSVP=TRUE:mailto:${a.mail}\nBEGIN:VALARM\nTRIGGER:-P1D\nACTION:DISPLAY\nDESCRIPTION:Morgen: NOVIS ${o.art}\nEND:VALARM\nEND:VEVENT\nEND:VCALENDAR`;
@@ -1018,6 +1200,7 @@ function dAnl(nv){const a=anl(nv),k=NF.get("kunden",a.knr)||{},os=S.orders.filte
   ${det}
   <div class="box"><b>QR-Aufkleber</b>${a.qr?`<div style="display:flex;gap:14px;align-items:center"><img src="/api/qr/${esc(a.qr)}" alt="QR-Code" style="width:96px;height:96px;background:#fff;padding:6px;border-radius:8px"><span class="hint">Kennung ${esc(a.qr)}<br>Kunden-PIN für die Historie: <b>${esc(a.pin||"–")}</b></span></div><button type="button" class="btn sec sm" style="align-self:flex-start" data-go="aufk:${esc(a.nv)}">Aufkleber drucken</button>`:`<span class="hint">Noch kein Aufkleber zugeordnet. Beim Bearbeiten eine Kennung erzeugen, oder der Monteur scannt einen leeren Aufkleber bei der Inbetriebnahme.</span>`}</div>
   ${unterlagenBox(a)}
+  ${verwBox(nv)}
   <div><b style="font-size:14px">Aufträge</b><div class="list">${os.map(o=>`<button type="button" class="li" data-go="order:${o.id}"><span class="dot ${o.status==="erledigt"?"ok":o.status==="offen"?"wa":"bl"}"></span><span><b>${o.id} · ${o.art}</b><small>${o.date?fmt(o.date)+" · "+esc(tech(o.tech).name):"noch nicht eingeplant"}</small></span><span class="hint">›</span></button>`).join("")||'<p class="hint">Keine.</p>'}</div></div>
   <div><b style="font-size:14px">Berichte</b><div class="list">${bs.map(b=>`<button type="button" class="li" data-go="ber:${b.sb}"><span class="dot ${b.status==="neu"?"or":"ok"}"></span><span><b>${b.sb}</b><small>${fmt(b.datum)} · ${b.art} · ${b.status}</small></span><span class="hint">›</span></button>`).join("")||'<p class="hint">Keine.</p>'}</div></div>`,
   foot:`${RECHTE.planung?`<button type="button" class="btn sec" data-go="anlform:${esc(nv)}">Bearbeiten</button>`:""}<button type="button" class="btn" data-newo="${nv}">Auftrag anlegen</button>`}}
@@ -1025,7 +1208,7 @@ function newCode(){const c="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz234
 function afNeu(nv){const a=nv&&nv!=="neu"?NF.get("anlagen",nv):null,k=a?NF.get("kunden",a.knr)||{}:{},v=(x,d="")=>x==null?d:x;
  return{nv:a?nv:"",kunde:a?a.knr||"neu":"neu",k_name1:v(k.name1),k_name2:v(k.name2),k_str:v(k.str),k_plz:v(k.plz),k_ort:v(k.ort),k_tel:v(k.tel),k_mail:v(k.mail),
   wie:a?(!k.str||(k.str===a.str&&k.ort===a.ort)):true,str:a?v(a.str):"",plz:a?v(a.plz):"",ort:a?v(a.ort):"",obj:a?v(a.obj):"",ansprech:a?v(a.ansprech):"",zugang:a?v(a.zugang):"",
-  en:a?v(a.en,"Gas"):"Gas",hersteller:a?v(a.hersteller,String(a.ger||"").split(" ")[0]):"",typ:a?v(a.typ,String(a.ger||"").split(" ").slice(1).join(" ")):"",sernr:a?v(a.sernr):"",baujahr:a?v(a.baujahr):"",kw:a?v(a.kw):"",gas:a?v(a.gas,a.en==="Öl"?"Heizöl EL":"Erdgas H"):"Erdgas H",geraete:a?v(a.geraete,1):1,ibn:a?v(a.ibn):"",
+  en:a?v(a.en,"Gas"):"Gas",km:a?v(a.km):"",kmkg:a?v(a.kmkg):"",wpq:a?v(a.wpq,"luft"):"luft",hersteller:a?v(a.hersteller,String(a.ger||"").split(" ")[0]):"",typ:a?v(a.typ,String(a.ger||"").split(" ").slice(1).join(" ")):"",sernr:a?v(a.sernr):"",baujahr:a?v(a.baujahr):"",kw:a?v(a.kw):"",gas:a?v(a.gas,a.en==="Öl"?"Heizöl EL":"Erdgas H"):"Erdgas H",geraete:a?v(a.geraete,1):1,ibn:a?v(a.ibn):"",
   vertrag:a?v(a.vertrag):"",zyk:a?String(v(a.zyk,12)):"12",letzte:a?v(a.letzte):"",betreuer:a?v(a.betreuer):"",pausch:a?v(a.pausch):"",qr:a?v(a.qr):newCode(),bem:a?v(a.bem):""}}
 function dAnlForm(id){const F=S.af&&S.af._for===id?S.af:(S.af=Object.assign(afNeu(id),{_for:id})),ks=NF.liste("kunden").sort((a,b)=>String(a.name1).localeCompare(String(b.name1)));
  const I1=(k,l,o={})=>`<label class="f">${l}<input type="${o.type||"text"}" data-af="${k}" value="${esc(F[k])}" ${o.ph?`placeholder="${o.ph}"`:""} ${o.step?`step="${o.step}"`:""}></label>`;
@@ -1037,8 +1220,9 @@ function dAnlForm(id){const F=S.af&&S.af._for===id?S.af:(S.af=Object.assign(afNe
   <b>Anlagenstandort</b><label class="sk" style="align-self:flex-start"><input type="checkbox" data-afchk="wie" ${F.wie?"checked":""}>wie Kundenanschrift</label>
   ${F.wie?"":`<div class="f3">${I1("str","Straße, Hausnr.")}${I1("plz","PLZ")}${I1("ort","Ort")}</div>`}
   <div class="f3">${I1("obj","Objekt",{ph:"z. B. Werkstatthalle"})}${I1("ansprech","Ansprechpartner vor Ort")}${I1("zugang","Zugang / Aufstellort")}</div>
-  <b>Wärmeerzeuger</b><div class="f3">${SEL("en","Energie",[["Gas","Gas"],["Öl","Öl"],["Wärmepumpe","Wärmepumpe"],["Sonstige","Sonstige"]])}${I1("hersteller","Hersteller")}${I1("typ","Typ / Ausführung")}</div>
+  <b>Wärmeerzeuger</b><div class="f3">${SEL("en","Energie",[["Gas","Gas"],["Öl","Öl"],["Wärmepumpe","Wärmepumpe"],["Kälte","Kälte / Klima"],["Sonstige","Sonstige"]])}${I1("hersteller","Hersteller")}${I1("typ","Typ / Ausführung")}</div>
   <div class="f3">${I1("sernr","Seriennummer")}${I1("baujahr","Baujahr",{type:"number"})}${I1("kw","Nennleistung kW",{type:"number",step:"0.1"})}</div>
+  ${F.en==="Wärmepumpe"||F.en==="Kälte"?`<div class="f3">${SEL("km","Kältemittel",[["","– bitte wählen –"],...KM_LISTE.map(k=>[k,k])])}${I1("kmkg","Füllmenge kg",{type:"number",step:"0.01"})}${F.en==="Wärmepumpe"?SEL("wpq","Wärmequelle",[["luft","Luft-Wasser"],["sole","Sole-Wasser"],["wasser","Wasser-Wasser"]]):""}</div>`:""}
   <div class="f3">${SEL("gas","Brennstoff",[["Erdgas H","Erdgas H"],["Erdgas L","Erdgas L"],["Flüssiggas","Flüssiggas"],["Heizöl EL","Heizöl EL"],["Heizöl EL schwefelarm","Heizöl EL schwefelarm"],["","–"]])}${I1("geraete","Anzahl Geräte (Kaskade)",{type:"number"})}${I1("ibn","Inbetriebnahme",{type:"date"})}</div>
   <b>Wartung und Vertrag</b><div class="f3">${I1("vertrag","Wartungsvertrag Nr.",{ph:"leer = Einzelauftrag"})}${SEL("zyk","Intervall",[["12","12 Monate"],["24","24 Monate"]])}${I1("letzte","Letzte Wartung",{type:"date"})}</div>
   <div class="f2">${SEL("betreuer","Monteur (Wartungspool)",[["","– ohne –"],...MONT().map(t=>[t.id,t.name])])}${I1("pausch","Vertragliche Pauschale € (leer = K-01)",{type:"number",step:"1"})}</div>
@@ -1057,7 +1241,8 @@ function afSave(){const F=S.af,t=x=>String(x??"").trim(),num=x=>x===""||x==null?
  NF.setze("kunden",knr,{name1:t(F.k_name1),name2:t(F.k_name2),str:t(F.k_str),plz:t(F.k_plz),ort:t(F.k_ort),tel:t(F.k_tel),mail:t(F.k_mail)});
  NF.setze("anlagen",nv,{knr,str:F.wie?t(F.k_str):t(F.str),plz:F.wie?t(F.k_plz):t(F.plz),ort:F.wie?t(F.k_ort):t(F.ort),obj:t(F.obj),ansprech:t(F.ansprech),zugang:t(F.zugang),
   en:F.en,hersteller:t(F.hersteller),typ:t(F.typ),ger:t(F.hersteller)+" "+t(F.typ),sernr:t(F.sernr),baujahr:num(F.baujahr),kw:num(F.kw)||0,gas:F.gas,geraete:num(F.geraete)||1,ibn:F.ibn||null,
-  vertrag:t(F.vertrag),zyk:+F.zyk||12,letzte:F.letzte||F.ibn||TODAY,betreuer:F.betreuer||null,pausch:num(F.pausch),qr:t(F.qr)||null,bem:t(F.bem)});
+  vertrag:t(F.vertrag),zyk:+F.zyk||12,letzte:F.letzte||F.ibn||TODAY,betreuer:F.betreuer||null,pausch:num(F.pausch),qr:t(F.qr)||null,bem:t(F.bem),
+  km:t(F.km),kmkg:num(F.kmkg),wpq:F.en==="Wärmepumpe"?F.wpq||"luft":null});
  S.af=null;aufbauen();S.drawer="anl:"+nv;save();render();toast(F.nv?nv+" gespeichert":nv+" angelegt")}
 function dKunde(nr){const k=NF.get("kunden",nr)||{},F=S.kf&&S.kf._for===nr?S.kf:(S.kf=Object.assign({},k,{_for:nr}));
  const I1=(f,l)=>`<label class="f">${l}<input type="text" data-kf="${f}" value="${esc(F[f]||"")}"></label>`;
@@ -1098,6 +1283,8 @@ function dBer(sb){const b=S.ber.find(x=>x.sb===sb),a=anl(b.nv),t=tech(b.tech);
  return{title:b.sb,sub:`${a.kunde} · ${b.art} · ${fmt(b.datum)}`,body:`
   <button type="button" class="a4thumb" data-a4="${b.sb}" aria-label="Servicebericht ${b.sb} als A4 ansehen"><span class="mini">${a4Page1(b,true)}</span><span><b>Servicebericht ansehen</b><span class="hint">6 Seiten A4 · Servicebericht, Messblatt, Merkblatt</span></span></button>
   <dl class="kv"><dt>Auftrag</dt><dd>${b.id}</dd><dt>Anlage</dt><dd>${a.nv} · ${esc(a.ger)}</dd><dt>Monteur</dt><dd>${esc(t.name)}</dd><dt>Arbeitszeit</dt><dd>${de(b.az,2)} h</dd><dt>Fahrzeit</dt><dd>${de(b.fz,2)} h · ${b.km} km</dd><dt>Material</dt><dd>${b.mat} Positionen</dd><dt>Abgasverlust</dt><dd>${de(b.qa)} % (Grenzwert ${a.kw<=25?11:a.kw<=50?10:9} %)</dd><dt>Zustand</dt><dd>${esc(b.zustand)}</dd><dt>Zeit geplant</dt><dd>${de(b.plan,2)} h${b.az>b.plan?` <span class="chip ${b.az>b.plan*(1+S.cfg.alert.plan.proz/100)?"cr":"wa"}">+${Math.round((b.az/b.plan-1)*100)} %</span>`:""}</dd></dl>
+  ${b.tagKm?`<div class="box"><b>Fahrzeit und Kilometer aus dem Tagesabschluss</b><span class="hint">Der Monteur hat am ${fmt(b.datum)} ${b.tagKm.km} km auf ${b.tagKm.anzahl} Einsätze verteilt${b.tagKm.fz?`, dazu ${de(b.tagKm.fz,2)} h Fahrzeit`:""}. Dieser Bericht trägt den Anteil, nicht eine eigene Hin- und Rückfahrt.</span></div>`
+   :`<div class="alert wa">Der Tag ist noch nicht abgeschlossen: Fahrzeit und Kilometer stehen so, wie der Monteur sie unterwegs eingetragen hat. Die Anfahrt auf der Rechnung kann sich damit noch ändern.</div>`}
   ${ISID()?"":ergBox(b)}
   ${b.folge?`<div class="alert">Der Monteur hat einen Folgeauftrag angelegt. Er steht auf der Plantafel unter „Einzuplanen“.</div>`:""}
   <div class="box"><b>PDF</b><span class="hint">„Servicebericht ansehen“ → „Drucken / PDF“. Die automatische Ablage im Kundenordner in SharePoint folgt.</span></div>
@@ -1138,6 +1325,141 @@ function reDoc(r){const a=anl(r.nv),x=reLines(r),[n1,n2]=a.kunde.split(", ");
  <p class="rp">Bitte überweisen Sie den Rechnungsbetrag ohne Abzug bis zum <b>${fmt(addD(r.datum,14))}</b> unter Angabe der Rechnungsnummer.<br><br>Mit freundlichen Grüßen<br>Ihr Service-Team der NOVIS Anlagentechnik</p>
  <p class="rp" style="font-size:11.5px;color:#5d636c"><b style="color:#1d222b">Anlage:</b> Servicebericht ${r.sb} mit Messblatt${a.en!=="Öl"?" und Merkblatt Gasanlagen":""}</p>
  ${SWOOSH}<div class="rf"><div><b>NOVIS Anlagentechnik GmbH i. G.</b><br>Bornweg 34a<br>63599 Biebergemünd</div><div><b>Kontakt</b><br>${esc(S.cfg.firma.mail)}${S.cfg.firma.tel?"<br>Tel. "+esc(S.cfg.firma.tel):""}<br>www.novis-anlagentechnik.de</div><div><b>Geschäftsführung</b><br>Jens Röll, Florian Pötzsch<br>Amtsgericht Hanau, ${esc(S.cfg.firma.hrb?"HRB "+S.cfg.firma.hrb:"HRB folgt")}</div><div><b>Bank / Steuer</b><br>${esc(S.cfg.firma.iban||"IBAN folgt")}<br>${esc(S.cfg.firma.ust?"USt-IdNr. "+S.cfg.firma.ust:"USt-IdNr. folgt")}</div></div></div>`}
+/* ---------- Wärmepumpe und Kälte: Seiten im Servicebericht, Flaschen und ihre Wiegeliste ---------- */
+const KKB=window.NFKAELTE;
+const jnB=v=>v==="ja"?"ja":v==="nein"?"nein":"";
+const zB=(x,u,d)=>{const n=KKB.zahl(x);return n==null?"":de(n,d==null?(Number.isInteger(n)?0:2):d)+(u?" "+u:"")};
+const BEWERT={ok:"in Ordnung",wa:"prüfen",cr:"außerhalb","":"–"};
+function wpDruck(b,d,w,nn){const a=d.a,r=d.r,s=w.stamm||{},m=w.mess||{},e=w.el||{},ka=a.en==="Kälte";
+ const kn=KKB.kennwerte(Object.assign({quelle:w.quelle,km:w.km},m));
+ const q={luft:"Luft-Wasser",sole:"Sole-Wasser",wasser:"Wasser-Wasser"}[w.quelle]||"";
+ const sch={direkt:"Direkt, ohne Puffer",reihen:"Reihenpuffer im Rücklauf",trenn:"Trennpuffer",weiche:"Mit hydraulischer Weiche"}[s.schema]||"";
+ const head=`<div class="c3s">${FL("Anlage",a.nv+" · "+a.kunde)}${FL("Messung am",fmt(r.zd||b.datum))}${FL("Techniker",d.t.name)}</div>`;
+ const T=rows=>`<table class="mtb l"><tbody>${rows.map(([l,x])=>`<tr><td>${esc(l)}</td><td>${esc(x||"–")}</td></tr>`).join("")}</tbody></table>`;
+ const quelle=ka?[["Luft Eintritt Verdampfer",zB(m.qe,"°C")],["Luft Austritt Verdampfer",zB(m.qa,"°C")]]:
+  ({luft:[["Luft Eintritt",zB(m.qe,"°C")],["Luft Austritt",zB(m.qa,"°C")]],
+    sole:[["Sole Eintritt",zB(m.qe,"°C")],["Sole Austritt",zB(m.qa,"°C")],["Volumenstrom Sole",zB(m.qv,"l/h")],["Druck Solekreis",zB(m.qp,"bar")],["Frostschutz bis",zB(m.qf,"°C")]],
+    wasser:[["Brunnenwasser Eintritt",zB(m.qe,"°C")],["Brunnenwasser Austritt",zB(m.qa,"°C")],["Volumenstrom Brunnen",zB(m.qv,"l/h")],["Druck Zwischenkreis",zB(m.qp,"bar")]]}[w.quelle]||[]);
+ const kreis=[["Niederdruck",zB(m.nd,"bar Ü")],["Sauggastemperatur",zB(m.sg,"°C")],["Hochdruck",zB(m.hd,"bar Ü")],["Heißgastemperatur",zB(m.hg,"°C")],["Flüssigkeit vor ExV",zB(m.fl,"°C")],["ExV Stellung",zB(m.exv,"%")],["Verdichter",zB(m.hz,"Hz")],["El. Leistungsaufnahme",zB(m.pel,"kW")]];
+ if(m.t0m||m.tcm)kreis.push(["t₀ / t_c vom Manometer",[zB(m.t0m,"°C"),zB(m.tcm,"°C")].join(" / ")]);
+ const heiz=ka?[["Luft Eintritt Verflüssiger",zB(m.rl,"°C")],["Luft Austritt Verflüssiger",zB(m.vl,"°C")]]:[["Eintritt (Rücklauf)",zB(m.rl,"°C")],["Austritt (Vorlauf)",zB(m.vl,"°C")],["Volumenstrom",zB(m.hv,"l/h")],["Anlagendruck",zB(m.hp,"bar")]];
+ const anode=s.ww!=="ja"?"":s.anArt==="fremd"?"Fremdstromanode":w.anGeprueft==="ja"?"heute geprüft"+(w.anZustand?": "+w.anZustand:""):s.anDatum?"zuletzt geprüft "+fmt(s.anDatum):"";
+ const p1=`<div class="pg">${PH(ka?"MESSBLATT KÄLTEANLAGE":"MESSBLATT WÄRMEPUMPE",b.sb,1)}<div class="pg-b">${head}
+  <div class="c3"><div>${SEC("ANLAGE")}${FL("Bauart",ka?"Kälte- / Klimaanlage":q)}${FL("Kältemittel",w.km)}${FL("Füllmenge laut Akte [kg]",zB(a.kmkg,"",2))}
+   ${ka?"":FL("Heizkennlinie",[s.steil&&"Steilheit "+zB(s.steil),s.par&&"Verschiebung "+zB(s.par,"K")].filter(Boolean).join(" · "))+FL("Raumsoll Tag / Absenkung",[zB(s.rTag,"°C"),zB(s.rAbs,"°C")].filter(Boolean).join(" / "))+FL("Heizgrenze",zB(s.hg,"°C"))}</div>
+  <div>${ka?SEC("SOFTWARE")+FL("Regler",s.swR)+FL("Inneneinheit",s.swA)+FL("Sonstiges",s.swS):SEC("HYDRAULIK")+FL("Hydraulikschema",[sch,s.schemaNr].filter(Boolean).join(", "))+FL("Hydraulische Weiche",jnB(s.weiche))+FL("Volumenstrom Soll / Ist [l/h]",[zB(s.vsSoll),zB(w.vsIst)].filter(Boolean).join(" / "))
+   +FL("Pufferspeicher",s.puffer==="ja"?[zB(s.pufVol,"l"),s.pufTyp,s.pufSn&&"SN "+s.pufSn].filter(Boolean).join(", "):jnB(s.puffer))+FL("Hybridanlage",s.hybrid==="ja"?[s.hybArt,s.hybTyp,s.hybSn&&"SN "+s.hybSn].filter(Boolean).join(", "):jnB(s.hybrid))
+   +FL("Pumpen",(s.pumpen||[]).filter(p=>p.typ||p.pos).map(p=>[p.pos,p.typ,p.einst].filter(Boolean).join(", ")).join(" · "))}</div>
+  <div>${ka?SEC("ONLINE"):SEC("WARMWASSER UND SOFTWARE")+FL("Warmwasserspeicher",s.ww==="ja"?[s.wwMarke,zB(s.wwVol,"l")].filter(Boolean).join(", "):jnB(s.ww))+FL("Opferanode",anode)+FL("Software Regler / Außeneinheit",[s.swR,s.swA].filter(Boolean).join(" / "))+FL("Sonstiges",s.swS)}
+   ${FL("Anlage online",jnB(s.online))}${FL("Update bei dieser Wartung",jnB(w.upd))}</div></div>
+  <div class="c3"><div>${SEC(ka?"VERDAMPFERSEITE":"QUELLE · VERDAMPFER")}${T(quelle)}</div><div>${SEC("KÄLTEKREIS")}${T(kreis)}</div><div>${SEC(ka?"VERFLÜSSIGERSEITE":"HEIZUNG · VERFLÜSSIGER")}${T(heiz)}</div></div>
+ </div>${PF(ka?"Messblatt Kälteanlage":"Messblatt Wärmepumpe",nn())}</div>`;
+ const K=kn.liste,halb=Math.ceil(K.length/2),kz=x=>x.v==null||!isFinite(x.v)?"–":de(x.v,x.d)+(x.e?" "+x.e:"");
+ const kTab=L=>`<table class="mtb l"><thead><tr><th>Kennwert</th><th>Wert</th><th>Richtwert / Herkunft</th><th>Bewertung</th></tr></thead><tbody>${L.map(x=>`<tr><td>${esc(x.l)}</td><td>${kz(x)}</td><td>${esc(x.n)}</td><td>${BEWERT[x.a||""]}</td></tr>`).join("")}</tbody></table>`;
+ const drei=e.netz!=="1",sl=KKB.scheinleistung(e),ph=KKB.zahl(w.wasser&&w.wasser.ph),lf=KKB.zahl(w.wasser&&w.wasser.lf),F2=(w.fehler||[]).filter(f=>f.code||f.text);
+ const p2=`<div class="pg">${PH(ka?"MESSBLATT KÄLTEANLAGE":"MESSBLATT WÄRMEPUMPE",b.sb,1)}<div class="pg-b">
+  ${SEC("KENNWERTE UND BEWERTUNG")}<div class="c2"><div>${kTab(K.slice(0,halb))}</div><div>${kTab(K.slice(halb))}</div></div>
+  <p class="pgsm">t₀ und t_c aus den Drücken nach Kältemitteltabelle (CoolProp) bzw. vom Manometer. Richtwerte allgemein, die Angaben des Herstellers gehen vor.</p>
+  <div class="c2"><div>${SEC("ELEKTRIK VERDICHTER")}${drei?FL("Netz","3~ 400 V")+FL("Spannungen L1–L2 / L2–L3 / L3–L1 [V]",[zB(e.u12),zB(e.u23),zB(e.u31)].join(" / "))+FL("Ströme L1 / L2 / L3 [A]",[zB(e.i1),zB(e.i2),zB(e.i3)].join(" / "))+FL("Drehfeld",e.dreh==="links"?"links":e.dreh==="rechts"?"rechts":"")
+   :FL("Netz","1~ 230 V")+FL("Spannung L–N [V]",zB(e.un))+FL("Strom Verdichter [A]",zB(e.i1p))}${FL("Scheinleistung [kVA]",sl!=null?de(sl,2):"")}</div>
+  <div>${SEC("FEHLERSPEICHER")}${F2.length?`<table class="mtb l"><thead><tr><th>Code</th><th>Meldung</th><th>Zuletzt</th><th>Anzahl</th></tr></thead><tbody>${F2.map(f=>`<tr><td>${esc(f.code)}</td><td>${esc(f.text)}</td><td>${esc(f.datum)}</td><td>${esc(f.anz)}</td></tr>`).join("")}</tbody></table>`:FL("Einträge","keine")}${FL("Nach dem Auslesen gelöscht",w.fehlerGel?"ja":"nein")}
+   ${ka?"":SEC("HEIZUNGSWASSER")+FL("pH-Wert",zB(w.wasser&&w.wasser.ph))+FL("Leitfähigkeit [µS/cm]",zB(w.wasser&&w.wasser.lf))+FL("Bewertung nach VDI 2035",ph==null&&lf==null?"":[ph!=null?(ph>=8.2&&ph<=(w.wasser.alu==="ja"?9:10)?"pH in Ordnung":"pH außerhalb"):"",lf!=null?(lf<=100?"salzarm":"salzhaltig"):""].filter(Boolean).join(", "))}</div></div>
+  ${SEC("BEMERKUNGEN ZUR MESSUNG")}<div class="box2">${esc(w.bem||"").replace(/\n/g,"<br>")||"&nbsp;"}</div>
+ </div>${PF(ka?"Messblatt Kälteanlage":"Messblatt Wärmepumpe",nn())}</div>`;
+ return p1+p2}
+function kaeDruck(b,d,w,kae,n){const a=d.a,r=d.r,fl=id=>NF.get("flaschen",id)||{};
+ const menge=x=>{const v=KKB.zahl(x.vor),z=KKB.zahl(x.nach);return v!=null&&z!=null?Math.abs(z-v):null};
+ const B=(kae.bew||[]).filter(x=>x.fl),sum=art=>B.filter(x=>x.art===art).reduce((s,x)=>s+(menge(x)||0),0),ab=sum("ab"),ein=sum("ein");
+ const n2=kae.n2&&kae.n2.fl?kae.n2:null,n2m=n2?menge(n2):null,soll=KKB.zahl(a.kmkg),co2=KKB.co2e(w.km,soll);
+ return`<div class="pg">${PH("WIEGELISTE KÄLTEMITTEL",b.sb,1)}<div class="pg-b">
+  <div class="c3s">${FL("Anlage",a.nv+" · "+a.kunde)}${FL("Anlagenstandort",[a.str,(String(a.plz||"")+" "+String(a.ort||"")).trim()].filter(Boolean).join(", "))}${FL("Datum",fmt(r.zd||b.datum)+(r.zv?", "+r.zv+(r.zb?"–"+r.zb:"")+" Uhr":""))}</div>
+  <div class="c3s">${FL("Kältemittel",w.km||"")}${FL("Füllmenge laut Akte [kg]",soll!=null?de(soll,2):"")}${FL("CO₂-Äquivalent [t]",co2!=null?de(co2,co2<0.1?3:2):"")}</div>
+  <div class="c3s">${FL("Fachbetrieb","NOVIS Anlagentechnik GmbH i. G., Bornweg 34a, 63599 Biebergemünd")}${FL("Unternehmenszertifikat Nr.",S.cfg.firma.zertifikat||"")}${FL("Techniker",d.t.name)}</div>
+  ${SEC("WÄGUNGEN")}<table class="mtb l"><thead><tr><th>Flasche</th><th>Art</th><th>Inhalt</th><th>Tara [kg]</th><th>Brutto vorher [kg]</th><th>Brutto nachher [kg]</th><th>Menge [kg]</th><th>Richtung</th></tr></thead><tbody>
+   ${B.map(x=>{const f=fl(x.fl),m=menge(x);return`<tr><td>${esc(x.fl)}</td><td>${esc(KKB.ARTEN[f.art]||"")}</td><td>${esc(f.km||"")}</td><td>${zB(f.tara,"",2)}</td><td>${zB(x.vor,"",2)}</td><td>${zB(x.nach,"",2)}</td><td><b>${m!=null?(x.art==="ab"?"+":"−")+de(m,2):"–"}</b></td><td>${x.art==="ab"?"aus der Anlage abgesaugt":"in die Anlage eingefüllt"}</td></tr>`}).join("")||'<tr><td colspan="8">Kein Kältemittel bewegt</td></tr>'}</tbody></table>
+  ${n2?SEC("STICKSTOFF")+`<div class="c3s">${FL("Flasche",n2.fl)}${FL("Gewicht vorher / nachher [kg]",zB(n2.vor,"",2)+" / "+zB(n2.nach,"",2))}${FL("Verbrauch",n2m!=null?de(n2m,2)+" kg ≈ "+de(KKB.n2Liter(n2m),0)+" l":"")}</div>`:""}
+  ${SEC("FÜLLMENGENBILANZ")}<div class="c3s">${FL("Abgesaugt [kg]",de(ab,2))}${FL("Eingefüllt [kg]",de(ein,2))}${FL("Differenz zur Akte [kg]",soll!=null&&ab?de(soll-ab,2):"")}</div>
+  <p class="pgsm">Automatisch erzeugt aus N-Flow aus den Wägungen des Monteurs. Die Mengen sind auf den genannten Flaschen gebucht. Aufbewahrung mindestens 5 Jahre.</p>
+ </div>${PF("Wiegeliste Kältemittel",n)}</div>`}
+/** Wiegeliste einer Flasche über ihr ganzes Leben, A4 quer. Wird bei der Rückgabe in SharePoint abgelegt. */
+function flaDoc(id){const f=NF.get("flaschen",id)||{},B=f.buchungen||[],bil=KKB.bilanz(f),n2=f.art==="n2",ein=B.find(x=>x.art==="eingang")||{};
+ let best=0;const zeilen=B.map((x,i)=>{best+=+x.menge||0;const t=x.tech?tech(x.tech):null;return`<tr><td>${i+1}</td><td>${new Date(x.zeit).toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"})}</td><td>${esc(KKB.BUCHUNG[x.art]||x.art)}${x.sb?"<br>"+esc(x.sb):""}${x.ziel?"<br>in "+esc(x.ziel):""}${x.quelle?"<br>aus "+esc(x.quelle):""}${x.beleg?"<br>Beleg "+esc(x.beleg):""}</td><td>${esc(x.ort||"")}</td><td>${zB(x.vor,"",2)}</td><td>${zB(x.nach,"",2)}</td><td><b>${(x.menge>0?"+":"")+de(+x.menge||0,2)}</b></td><td>${de(best,2)}</td><td>${esc(x.name||(t&&t.name)||"")}</td></tr>`});
+ const kopf=`<thead><tr><th>Nr.</th><th>Datum, Uhrzeit</th><th>Vorgang</th><th>Ort mit Anschrift</th><th>Brutto vorher [kg]</th><th>Brutto nachher [kg]</th><th>Menge [kg]</th><th>Bestand [kg]</th><th>Techniker</th></tr></thead>`;
+ const seiten=[];for(let i=0;i<Math.max(1,zeilen.length);i+=14)seiten.push(zeilen.slice(i,i+14));PGT=seiten.length;
+ const daten=`<div class="c3"><div>${FL("Flasche",id+(f.hnr?" · Hersteller-Nr. "+f.hnr:""))}${FL("Inhalt",n2?"Stickstoff":f.km+" ("+(KKB.ARTEN[f.art]||"")+")")}${FL("Eigentümer",f.pfand?(f.lieferant||"Lieferant")+" (Pfandflasche)":"NOVIS Anlagentechnik")}</div>
+  <div>${FL("Leergewicht [kg]",zB(f.tara,"",2))}${FL("Nenninhalt",zB(f.nenn,n2?"l":"kg"))}${FL("Prüffrist Flasche",f.pruef||"")}</div>
+  <div>${FL("Eingang",ein.zeit?fmt(String(ein.zeit).slice(0,10))+(f.ls?", Lieferschein "+f.ls:""):"")}${FL("Rückgabe",f.zurueck?fmt(String(f.zurueck.zeit).slice(0,10))+(f.zurueck.beleg?", Beleg "+f.zurueck.beleg:""):f.status==="rueckgabe"?"gemeldet":"noch im Bestand")}${FL("Status",f.status==="zurueck"?"abgeschlossen":"im Bestand")}</div></div>`;
+ const bilanz=n2?`${SEC("BILANZ")}<div class="c3s">${FL("Eingang [kg]",de(bil.eingang,2))}${FL("Verbraucht [kg]",de(bil.n2,2)+" ≈ "+de(KKB.n2Liter(bil.n2),0)+" l")}${FL("Rest [kg]",de(bil.inhalt,2))}</div>`
+  :`${SEC("BILANZ")}<div class="c3s">${FL("Eingang inkl. Absaugung und Umpumpen [kg]",de(bil.eingang,2))}${FL("In Anlagen eingefüllt [kg]",de(bil.anlagen,2))}${FL("Umgepumpt [kg]",de(bil.umgepumpt,2))}</div><div class="c3s">${FL("Rückgabe Rest [kg]",de(bil.rueckgabe,2))}${FL("Korrektur aus Kontrollwägungen [kg]",de(bil.differenz,2))}${FL("Bestand [kg]",de(bil.inhalt,2))}</div>`;
+ return seiten.map((z,i)=>`<div class="pg">${PH("WIEGELISTE FLASCHE",id,1)}<div class="pg-b">${i===0?daten:""}${SEC("WÄGUNGEN"+(seiten.length>1?` (${i+1}/${seiten.length})`:""))}<table class="mtb l">${kopf}<tbody>${z.join("")||'<tr><td colspan="9">Keine Buchung</td></tr>'}</tbody></table>
+  ${i===seiten.length-1?bilanz+`<p class="pgsm">Automatisch erzeugt aus N-Flow aus allen Scans und Wägungen. Aufbewahrung mindestens 5 Jahre ab Abschluss.</p>`:""}</div>${PF("Wiegeliste Flasche",i+1)}</div>`).join("")}
+function flaschenBuero(){const L=NF.liste("flaschen").sort((x,y)=>String(x.id).localeCompare(String(y.id))),aktiv=L.filter(f=>f.status!=="zurueck"),zur=L.filter(f=>f.status==="zurueck");
+ const zeile=f=>`<button type="button" class="li" data-go="fla:${esc(f.id)}"><span class="dot ${f.status==="rueckgabe"?"wa":f.status==="zurueck"?"":"ok"}"></span><span><b>${esc(f.id)} · ${esc(f.art==="n2"?"Stickstoff":f.km||"")} · ${f.art==="n2"?de(KKB.n2Liter(f.inhalt)||0,0)+" l":de(+f.inhalt||0,2)+" kg"}</b><small>${esc(KKB.ARTEN[f.art]||"")}${f.pfand?" · Pfand":""} · ${f.status==="zurueck"?"zurückgegeben":f.status==="rueckgabe"?"zur Rückgabe gemeldet":f.bei?esc(tech(f.bei).name)+(f.fz?", "+esc(f.fz):""):"Lager"}${f.lieferant?" · "+esc(f.lieferant):""}</small></span><span class="hint">›</span></button>`;
+ return`<div class="panel"><h3>Kältemittel- und Stickstoffflaschen <span class="hint">${aktiv.length} im Bestand · ${zur.length} zurückgegeben</span></h3>
+  ${L.length?`<div class="list">${aktiv.map(zeile).join("")}</div>${zur.length?`<details><summary class="hint">Zurückgegebene Flaschen (${zur.length})</summary><div class="list">${zur.map(zeile).join("")}</div></details>`:""}`
+   :'<p class="hint">Noch keine Flasche. Die Monteure nehmen Flaschen in der App auf, wenn bei ihnen unter Administration › Mitarbeiter das Wiegesystem freigeschaltet ist.</p>'}
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn sec sm" data-go="flaleer:1">Leere Flaschenanhänger drucken</button></div></div>`}
+function dFla(id){const f=NF.get("flaschen",id)||{},bil=KKB.bilanz(f),n2=f.art==="n2",B=(f.buchungen||[]).slice().reverse();
+ return{title:id+" · "+(n2?"Stickstoff":f.km||""),sub:(KKB.ARTEN[f.art]||"")+(f.pfand?" · Pfandflasche":"")+(f.lieferant?" · "+f.lieferant:""),body:`
+  <div class="box"><b>Bestand</b><span>${n2?de(KKB.n2Liter(f.inhalt)||0,0)+" l Stickstoff ("+de(+f.inhalt||0,2)+" kg)":de(+f.inhalt||0,2)+" kg"} · ${f.status==="zurueck"?"zurückgegeben":f.bei?esc(tech(f.bei).name)+(f.fz?", "+esc(f.fz):""):"Lager"}</span><span class="hint">Soll-Bruttogewicht ${f.tara!=null?de(f.tara+(+f.inhalt||0),2)+" kg":"–"} · Leergewicht ${f.tara!=null?de(f.tara,2)+" kg":"–"}${f.pruef?" · Prüffrist "+esc(f.pruef):""}</span></div>
+  ${n2?"":`<div class="box"><b>Bilanz</b><span>Eingang ${de(bil.eingang,2)} kg · in Anlagen ${de(bil.anlagen,2)} kg · umgepumpt ${de(bil.umgepumpt,2)} kg · Rückgabe ${de(bil.rueckgabe,2)} kg · Korrekturen ${de(bil.differenz,2)} kg</span>${Math.abs(bil.differenz)>0.2?'<span class="hint"><b>Mehr als 0,2 kg Abweichung aus Kontrollwägungen. Bitte mit dem Monteur klären.</b></span>':""}</div>`}
+  <div><b style="font-size:14px">Verlauf</b><div class="list">${B.map(x=>`<div class="li" style="cursor:default"><span class="dot ${x.menge<0?"wa":"ok"}"></span><span><b>${esc(KKB.BUCHUNG[x.art]||x.art)} · ${(x.menge>0?"+":"")+de(+x.menge||0,2)} kg</b><small>${new Date(x.zeit).toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"})} · ${esc([x.ort,x.sb,x.ziel?"in "+x.ziel:"",x.quelle?"aus "+x.quelle:"",x.name].filter(Boolean).join(" · "))}</small></span></div>`).join("")||'<p class="hint">Noch keine Buchung.</p>'}</div></div>`,
+  foot:`<button type="button" class="btn" data-flaprint="${esc(id)}">Wiegeliste drucken / PDF</button><button type="button" class="btn sec" data-flaanh="${esc(id)}">Anhänger drucken</button><button type="button" class="btn ghost" data-close="1">Schließen</button>`}}
+function dFlaLeer(){return{title:"Leere Flaschenanhänger drucken",sub:"Bogen A4 mit 3 × 8 Etiketten à 70 × 37 mm, wetterfest (z. B. Polyester)",body:`
+  <p class="hint">Jeder Anhänger bekommt eine eigene Kennung und ist noch keiner Flasche zugeordnet. Der Monteur befestigt ihn mit einem Kabelbinder an der Flasche und scannt ihn in der App, dann nimmt er die Flasche auf.</p>
+  <label class="f">Anzahl Anhänger<input type="number" id="flaN" min="1" max="96" value="24"></label>
+  <label class="f">Erstes Etikett auf dem Bogen<input type="number" id="flaS" min="1" max="24" value="1"></label>
+  <p class="hint">Im Druckdialog „Tatsächliche Größe“ bzw. 100 % wählen, Ränder: keine.</p>`,
+  foot:`<button type="button" class="btn" data-flaleergo="1">Drucken</button><button type="button" class="btn ghost" data-close="1">Abbrechen</button>`}}
+function anhaengerDrucken(codes,start){const w=window.open("","_blank");if(!w){toast("Bitte Pop-ups für N-Flow erlauben");return}
+ const leer=Array.from({length:Math.max(0,(start||1)-1)},()=>'<div class="lab"></div>').join("");
+ w.document.write(`<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Flaschenanhänger</title><style>
+ @page{size:A4;margin:0}body{margin:0;font-family:Figtree,Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .bogen{display:grid;grid-template-columns:repeat(3,70mm);grid-auto-rows:37mm}
+ .lab{box-sizing:border-box;width:70mm;height:37mm;padding:3mm 3mm 3mm 4mm;display:flex;gap:3mm;align-items:center;overflow:hidden;break-inside:avoid}
+ .lab img{width:29mm;height:29mm}.tx{display:flex;flex-direction:column;gap:1.2mm;font-size:7.5pt;line-height:1.25;color:#1d222b}
+ .tx b{font-size:10pt;font-family:monospace}.tx .o{color:#e9660f;font-weight:800;font-size:9pt}
+ </style></head><body><div class="bogen">${leer}${codes.map(c=>`<div class="lab"><img src="/api/qr/f/${encodeURIComponent(c)}" alt=""><div class="tx"><span class="o">NOVIS Flasche</span><b>${esc(c)}</b><span>Bitte nicht entfernen.<br>Nachweis Kältemittel</span></div></div>`).join("")}</div>
+ <script>Promise.all([...document.images].map(i=>i.complete?1:new Promise(r=>{i.onload=i.onerror=r}))).then(()=>setTimeout(()=>print(),250))<\/script></body></html>`);w.document.close()}
+/* ---------- Simulation und Prüfung (Administration), Berichte von Hand ---------- */
+function simLaden(){if(S._simLaedt)return;S._simLaedt=true;
+ NF.api("/api/sim").then(x=>{S.sim=x;S._simLaedt=false;if(S.view==="adm"&&S.admTab==="sim"&&!S.drawer&&!S.emp)render();simPille()}).catch(e=>{S._simLaedt=false;if(e.code!==401)toast("Simulation: "+e.message)})}
+function simPille(){let p=document.getElementById("simPille");const z=(S.sim&&S.sim.zustand)||S.simKurz;
+ if(!z||!z.an){if(p)p.remove();return}
+ if(!p){p=document.createElement("button");p.type="button";p.id="simPille";p.dataset.simgo="1";p.style.cssText="position:fixed;left:104px;bottom:18px;z-index:40;border:0;border-radius:999px;padding:9px 16px;background:#e9660f;color:#fff;font:600 13px Figtree,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.18);cursor:pointer";document.body.appendChild(p)}
+ p.textContent="● Simulation läuft · "+(z.uhr||"")}
+function admSim(){const x=S.sim;if(!x){simLaden();return`<div class="panel"><p class="hint">Lädt …</p></div>`}
+ const z=x.zustand,an=z.an,B=x.befunde||[],hoch=B.filter(b=>b.stufe==="hoch").length,A=x.anzahl||{},summe=Object.values(A).reduce((s,n)=>s+n,0);
+ const NAMEN={auftraege:"Aufträge",berichte:"Berichte",rechnungen:"Rechnungen",bedarf:"Bedarfsmeldungen",bestellungen:"Bestellungen",eingangsrechnungen:"Eingangsrechnungen",zeiten:"Arbeitszeiten",abwesenheiten:"Abwesenheiten"};
+ const knopf=(k,v,l,akt)=>`<button type="button" class="btn ${akt?"":"sec"} sm" data-simset="${k}:${v}">${l}</button>`;
+ const steuer=x.verfuegbar?`<div class="panel"><h3>Simulation Tagesbetrieb <span class="hint">${an?"läuft · "+esc(z.uhr):z.tag?"angehalten · "+esc(z.uhr):"aus"}</span></h3>
+  <p class="hint">Die Simulation spielt einen Arbeitstag in Schritten von 10 Minuten durch: Störungen und Wartungen kommen rein, das Büro plant ein, die Monteure arbeiten ab und schreiben Berichte, melden Material, Kunden sagen ab, jemand wird krank, der Einkauf bestellt, Lieferungen und Eingangsrechnungen kommen, Rechnungen werden gestellt und bezahlt. Büro und App zeigen alles wie echte Daten.</p>
+  <label class="sw" style="max-width:520px"><span><b>Simulation ${an?"läuft":"ist aus"}</b><small>${an?"Zum Anhalten ausschalten. Die Daten bleiben, bis du aufräumst.":"Einschalten startet bei der aktuellen Uhrzeit (oder am nächsten Werktag 7 Uhr)."}</small></span><input type="checkbox" role="switch" data-simschalter="1" ${an?"checked":""}><i></i></label>
+  <span class="hint" style="margin-top:6px">Tempo: ein Arbeitstag dauert</span>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">${knopf("tempo","langsam","etwa 30 Minuten",z.tempo==="langsam")}${knopf("tempo","normal","etwa 10 Minuten",z.tempo==="normal")}${knopf("tempo","schnell","etwa 3 Minuten",z.tempo==="schnell")}</div>
+  <label class="sw" style="max-width:520px"><span><b>Typische Fehler einstreuen</b><small>Ab und zu verplant sich das Büro, vergisst ein Monteur die Arbeitszeit, zahlt ein Kunde nicht. So siehst du, ob N-Flow es merkt.</small></span><input type="checkbox" role="switch" data-simflag="fehler" ${z.fehler?"checked":""}><i></i></label>
+  <label class="sw" style="max-width:520px"><span><b>Push-Mitteilungen an die Monteure</b><small>Neue und geänderte Termine gehen dann wirklich aufs Handy. Mails an Kunden und Lieferanten verschickt die Simulation nie.</small></span><input type="checkbox" role="switch" data-simflag="mitteilungen" ${z.mitteilungen?"checked":""}><i></i></label>
+  <div class="box" style="margin-top:8px"><b>Simulierte Datensätze: ${summe}</b><span>${Object.keys(A).length?Object.entries(A).map(([k,n])=>`${esc(NAMEN[k]||k)} ${n}`).join(" · "):"noch keine"}</span><span class="hint">Alle tragen eine Kennung und lassen sich mit einem Klick wieder entfernen. Echte Datensätze ändert die Simulation nicht.</span></div>
+  <div><button type="button" class="btn ${S.simSicher?"":"sec"} sm" data-simclean="1">${S.simSicher?"Wirklich alle "+summe+" entfernen?":"Simulation beenden und Daten entfernen"}</button></div></div>`
+  :`<div class="panel"><h3>Simulation Tagesbetrieb</h3><p class="hint">Die Simulation gibt es nur in der Testumgebung, damit im Echtbetrieb nichts durcheinanderkommt. Die Prüfung unten läuft hier trotzdem.</p></div>`;
+ const befund=`<div class="panel"><h3>Auffälligkeiten <span class="hint">${B.length?`${B.length} gefunden, ${hoch} wichtig`:"keine"} · Stand ${an||z.tag?"Simulationsuhr":"heute"}</span></h3>
+  <p class="hint">N-Flow prüft laufend: Doppelbelegungen, Überbuchung, Abwesende verplant, fehlende Qualifikation, liegengebliebene Störungen, doppelte Aufträge, ungeprüfte Berichte, überfällige Rechnungen und Wartungen, unbestätigte Bestellungen, verpasste Zahlungsziele, fehlende Arbeitszeiten.</p>
+  <div class="list">${B.slice(0,60).map(b=>`<div class="li" style="cursor:default"><span class="dot ${b.stufe==="hoch"?"cr":"wa"}"></span><span><b>${esc(b.art)}</b><small>${esc(b.text)}</small></span></div>`).join("")||'<p class="hint">Nichts aufgefallen.</p>'}</div>${B.length>60?`<p class="hint">… und ${B.length-60} weitere</p>`:""}</div>`;
+ const log=x.verfuegbar?`<div class="panel"><h3>Was passiert ist <span class="hint">die letzten ${Math.min(80,(x.log||[]).length)} Ereignisse</span></h3>
+  <div class="tbwrap"><table class="tb"><thead><tr><th>Simulationszeit</th><th>Ereignis</th><th>Was</th></tr></thead><tbody>${(x.log||[]).map(l=>`<tr><td class="hint" style="white-space:nowrap">${esc(l.simzeit)}</td><td><span class="chip">${esc(l.art)}</span></td><td>${esc(l.text)}</td></tr>`).join("")||'<tr><td colspan="3" class="hint">Noch nichts. Simulation einschalten.</td></tr>'}</tbody></table></div></div>`:"";
+ if(!S._simTimer)S._simTimer=setInterval(()=>{if(S.view==="adm"&&S.admTab==="sim"&&!document.hidden)simLaden();else{clearInterval(S._simTimer);S._simTimer=null}},5000);
+ return steuer+befund+log}
+async function simSetzen(teil){try{const z=await NF.api("/api/sim",{method:"POST",body:teil});if(S.sim)S.sim.zustand=z;simPille();render();simLaden()}catch(e){toast(e.message);render()}}
+function dZyk(art){const V=S.zykV&&S.zykV.art===art?S.zykV:(S.zykV={art,vorher:false});const N={tag:"Tagesbericht",woche:"Wochenbericht",monat:"Monatsbericht"}[art];
+ if(!V.daten&&!V.laedt){V.laedt=true;NF.api(`/api/zykbericht/${art}?vorher=${V.vorher?1:0}&sim=${V.sim?1:0}`).then(x=>{V.daten=x;V.laedt=false;if(S.drawer==="zyk:"+art)render()}).catch(e=>{V.laedt=false;V.fehler=e.message;if(S.drawer==="zyk:"+art)render()})}
+ const d=V.daten,E=d?d.empfaenger:[];
+ return{title:N+" von Hand",sub:d?esc(d.titel):"wird erstellt …",body:`
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn ${V.vorher?"sec":""} sm" data-zykzeit="0">${art==="tag"?"Heute":art==="woche"?"Diese Woche":"Dieser Monat"}</button><button type="button" class="btn ${V.vorher?"":"sec"} sm" data-zykzeit="1">${art==="tag"?"Gestern":art==="woche"?"Letzte Woche":"Letzter Monat"}</button>${d&&d.simUhr||V.sim?`<span style="width:12px"></span><button type="button" class="btn ${V.sim?"":"sec"} sm" data-zyksim="1">${V.sim?"Uhr der Simulation":"Echte Uhr"}</button>`:""}</div>
+  ${V.fehler?`<div class="alert">${esc(V.fehler)}</div>`:""}
+  ${d?`<div class="box"><b>Geht an</b><span>${E.length?E.map(p=>esc(p.name)+(p.email?" ("+esc(p.email)+")":"")).join(", "):"Niemand ist als Empfänger angehakt, er geht dann nur an dich."}</span><span class="hint">${d.microsoft?"Per E-Mail von info@ und als Push-Mitteilung.":"Microsoft ist hier nicht eingerichtet: nur Push-Mitteilung, keine E-Mail."} Empfänger und Inhalt stellst du unter Einstellungen › Benachrichtigungen ein.</span></div>
+   ${V.ergebnis?`<div class="box"><b>Versand</b>${V.ergebnis.ergebnis.map(r=>`<span>${esc(r.name)}: E-Mail ${esc(r.mail)}</span>`).join("")}<span class="hint">Push-Mitteilung an alle Geräte der Empfänger angestoßen.</span></div>`:""}
+   <iframe title="Vorschau" sandbox="" style="width:100%;height:62vh;border:1px solid var(--line,#e4e4e1);border-radius:10px;background:#f4f4f2" srcdoc="${esc(d.html)}"></iframe>`:'<p class="hint">Bericht wird erstellt …</p>'}`,
+  foot:`<button type="button" class="btn" data-zyksend="alle" ${d&&!V.sendet?"":"disabled"}>${V.sendet?"Wird gesendet …":"An die Empfänger senden"}</button><button type="button" class="btn sec" data-zyksend="ich" ${d&&!V.sendet?"":"disabled"}>Nur an mich</button><button type="button" class="btn ghost" data-close="1">Schließen</button>`}}
 /* ---------- Druckmodus für die PDF-Ablage (Server, druck.ts) ---------- */
 async function drucken(art,id){
  const fertig=f=>{window.NF_DRUCK={fertig:true,fehler:f||""}};
@@ -1151,6 +1473,7 @@ async function drucken(art,id){
   else if(art==="belegliste"){if(!/^\d{4}-\d{2}$/.test(id))return fertig("Monat ungültig");html=belegListeDoc(id)}
   else if(art==="mahnung"){const m=NF.get("mahnungen",id);if(!m)return fertig("Mahnung "+id+" nicht gefunden");html=mahnDoc(m)}
   else if(art==="bestellung"){if(!NF.get("bestellungen",id))return fertig("Bestellung "+id+" nicht gefunden");html=bestDoc(id)}
+  else if(art==="flasche"){if(!NF.get("flaschen",id))return fertig("Flasche "+id+" nicht gefunden");html=flaDoc(id)}
   else if(art==="kontierung"){if(!NF.get("eingangsrechnungen",id))return fertig("Eingangsrechnung "+id+" nicht gefunden");html=kontDoc(id)}
   else if(art==="angebot"){const a=NF.get("angebote",id);if(!a)return fertig("Angebot "+id+" nicht gefunden");L.innerHTML=`<div class="a4v"><div class="a4s"><div class="a4p" id="angz"></div></div></div>`;await Promise.all([...document.images].map(im=>im.complete?0:new Promise(r=>{im.onload=im.onerror=r})));if(document.fonts&&document.fonts.ready)await document.fonts.ready;angebotSeiten($("#angz"),a);await new Promise(r=>setTimeout(r,80));if(document.fonts&&document.fonts.ready)await document.fonts.ready;angebotSeiten($("#angz"),a);await new Promise(r=>setTimeout(r,50));return fertig()}
   else return fertig("Unbekannte Druckart");
@@ -1258,6 +1581,7 @@ function vFz(){
     ${f.tankkarte?`<dt>Tankkarte</dt><dd>${esc(f.tankkarte)}</dd>`:""}</dl>
    <button type="button" class="li" data-go="fzlager:${esc(f.id)}"><span class="dot ${fe.length?"wa":"ok"}"></span><span><b>Lager im Fahrzeug</b><small>${(f.lager&&f.lager.soll||[]).length?(fe.length?fe.length+" Artikel fehlen: "+fe.slice(0,3).map(p=>art[p.nr]||p.nr).join(", ")+(fe.length>3?" …":""):"vollständig"):"noch kein Sortiment hinterlegt"}</small></span><span class="hint">›</span></button>
   </div>`}).join("")}</div>`:`<div class="panel"><h3>Noch keine Fahrzeuge</h3><p class="hint">Fahrzeug anlegen, einem Monteur zuordnen und das Lager-Sortiment hinterlegen. Der Verbrauch berechnet sich aus den Tankquittungen der Monteur-App (Liter und km-Stand).</p></div>`}
+ ${NF.liste("flaschen").length||TECHS.some(t=>t.kaelte)?flaschenBuero():""}
  </div>`}
 function dFz(id){const f=id==="neu"?{id:"neu",reifen:{}}:Object.assign({reifen:{}},NF.get("fahrzeuge",id)||{});const r=f.reifen||{};
  const I1=(k,l,typ,v)=>`<label class="f">${l}<input type="${typ||"text"}" data-fzf="${k}" value="${esc(v!=null?v:(f[k]!=null?f[k]:""))}"></label>`;
@@ -1395,8 +1719,10 @@ function mTabelle(m,a,side){const sd=m[side]||{rows:[]},T=MTB[m.typ]||MTB.heiz;
  const rows=(sd.rows||[]).filter(r=>Object.entries(r).some(([k,v])=>k!=="pkt"&&k!=="azl"&&String(v??"").trim()!==""));
  if(!rows.length)return'<p class="pgsm">Keine Messwerte erfasst.</p>';
  return`<table class="mtb"><thead><tr>${cols.map(c=>`<th>${esc(c[1])}${c[2]?" ["+esc(c[2])+"]":""}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${cols.map(c=>{if(c[0]==="qa"){const q=qaRow(m,a,r);return`<td>${q!=null?de(q,1):esc(r.qa||"")}</td>`}return`<td>${esc(r[c[0]]??"")}</td>`}).join("")}</tr>`).join("")}</tbody></table>`}
-function docData(b){const a=anl(b.nv),t=tech(b.tech),r=(S.voll[b.sb]&&S.voll[b.sb].daten)||{},m=r.mess&&r.mess.typ?r.mess:null,gas=a.en!=="Öl",o=order(b.id)||{};
- const zt=[],dt=r.zd||b.datum;if(r.zv&&r.zb){const v=hm(r.zv),e=hm(r.zb),f=(nz(r.fz)||0)*30;if(f)zt.push({art:"Reisezeit",datum:dt,von:tt(v-f),bis:r.zv,h:f/60});zt.push({art:"Arbeitszeit",datum:dt,von:r.zv,bis:r.zb,h:(e-v)/60});if(f)zt.push({art:"Reisezeit",datum:dt,von:r.zb,bis:tt(e+f),h:f/60})}
+function docData(b){const a=anl(b.nv),t=tech(b.tech),r=(S.voll[b.sb]&&S.voll[b.sb].daten)||{},m=r.mess&&r.mess.typ&&!r.wp?r.mess:null,gas=a.en!=="Öl",o=order(b.id)||{};
+ /* Nur Arbeitszeit. Reisezeit und Kilometer gehören der Tagestour und stehen beim
+  * Unterschreiben noch nicht fest — der Kunde bestätigt, was er bestätigen kann. */
+ const zt=[],dt=r.zd||b.datum;if(r.zv&&r.zb){const v=hm(r.zv),e=hm(r.zb);zt.push({art:"Arbeitszeit",datum:dt,von:r.zv,bis:r.zb,h:(e-v)/60})}
  const fa=r.fa;
  return{a,t,r,m,gas,o,zt,mat:(r.material||[]).map(x=>[x.nr,x.menge,x.bez,x.kfz]),
   diag:fa?`Kunde nicht angetroffen. Angekommen ${fa.an||"–"} Uhr, ${fa.warte||"–"} Minuten gewartet. ${[fa.klingel&&"Geklingelt",fa.anruf&&"Kunde angerufen",fa.ap&&"Ansprechpartner angerufen",fa.karte&&"Karte hinterlassen"].filter(Boolean).join(", ")}.`:(r.diagnose||""),
@@ -1416,14 +1742,15 @@ function a4Page1(b,mini){const d=docData(b),a=d.a,r=d.r,k=NF.get("kunden",a.knr)
   ${SEC("BEFUND &amp; DURCHGEFÜHRTE ARBEITEN")}${FL("Diagnose / Ursache",d.diag)}
   <div class="fl tall"><span>Durchgeführte Arbeiten</span><b class="box2">${esc(d.arb).replace(/\n/g,"<br>")}</b></div>
  </div>${PF("Servicebericht",1)}</div>`}
-function a4Doc(b){const d=docData(b),a=d.a,r=d.r,m=d.m,sumA=d.zt.filter(z=>z.art==="Arbeitszeit").reduce((s,z)=>s+z.h,0),sumR=d.zt.filter(z=>z.art==="Reisezeit").reduce((s,z)=>s+z.h,0);
+function a4Doc(b){const d=docData(b),a=d.a,r=d.r,m=d.m,sumA=d.zt.filter(z=>z.art==="Arbeitszeit").reduce((s,z)=>s+z.h,0);
  const fotos=Array.isArray(r.fotos)&&!DRUCK_OHNE_FOTOS?r.fotos:[],mb=d.gas&&!!m&&r.merkblatt!==false;
  const sch=r.schritte&&Array.isArray(r.schritte.items)&&r.schritte.items.length?r.schritte:null,fc=String(r.fehlercode||"").trim();
- PGT=3+(m?2:0)+(mb?1:0)+(sch||fc?1:0)+Math.ceil(fotos.length/9);let n=1;
+ const wpD=r.wp||null,kaeD=r.kae&&(((r.kae.bew||[]).some(x=>x.fl))||(r.kae.n2&&r.kae.n2.fl))?r.kae:null;
+ PGT=3+(m?2:0)+(mb?1:0)+(sch||fc?1:0)+(wpD?2:0)+(kaeD?1:0)+Math.ceil(fotos.length/9);let n=1;
  const img=id=>id?`<img class="sigimg" src="/api/dateien/${esc(id)}" alt="">`:"";
  const p2=`<div class="pg">${PH("SERVICEBERICHT",b.sb)}<div class="pg-b"><div class="c2 w7">
   <div>${SEC("ZEITERFASSUNG")}<table class="mtb l"><thead><tr><th>Art</th><th>Datum</th><th>von</th><th>bis</th><th>Dauer [h]</th></tr></thead><tbody>${d.zt.map(z=>`<tr><td>${z.art}</td><td>${fmt(z.datum)}</td><td>${z.von}</td><td>${z.bis}</td><td>${de(z.h,2)}</td></tr>`).join("")||'<tr><td colspan="5">–</td></tr>'}</tbody></table></div>
-  <div>${SEC("SUMMEN")}${FL("Arbeitszeit gesamt [h]",de(sumA||+b.az||0,2))}${FL("Reisezeit gesamt [h]",de(sumR||+b.fz||0,2))}${FL("Fahrtkilometer [km]",b.km??"")}</div></div>
+  <div>${SEC("SUMMEN")}${FL("Arbeitszeit gesamt [h]",de(sumA||+b.az||0,2))}</div></div>
   ${SEC("MATERIAL / PAUSCHALEN")}<table class="mtb l"><thead><tr><th>Materialnummer</th><th>Menge</th><th>Bezeichnung</th><th>aus KFZ-Lager</th></tr></thead><tbody>${d.mat.map(x=>`<tr><td>${esc(x[0])}</td><td>${esc(x[1])}</td><td>${esc(x[2])}</td><td><span class="cb ${x[3]?"on":""}"></span></td></tr>`).join("")||'<tr><td colspan="4">Kein Material</td></tr>'}</tbody></table>
  </div>${PF("Servicebericht",++n)}</div>`;
  const p3=`<div class="pg">${PH("SERVICEBERICHT",b.sb)}<div class="pg-b">${SEC("HINWEIS AN BETREIBER")}<div class="box2">${esc(d.hinweis).replace(/\n/g,"<br>")||"&nbsp;"}</div>
@@ -1436,6 +1763,7 @@ function a4Doc(b){const d=docData(b),a=d.a,r=d.r,m=d.m,sumA=d.zt.filter(z=>z.art
   ${fc?SEC("STÖRMELDUNG")+FL("Fehlercode / Anzeige",fc):""}
   ${sch?SEC("ARBEITSSCHRITTE · "+esc(sch.name||""))+`<ul class="schl">${sch.items.map(x=>`<li><span class="cb ${x.s==="ok"?"on":""}"></span><span>${esc(x.t)}${x.s==="na"?" <i>(entfällt)</i>":!x.s?" <i>(offen)</i>":""}</span></li>`).join("")}</ul>`:""}
  </div>${PF("Servicebericht",++n)}</div>`:"";
+ const pW=wpD?wpDruck(b,d,wpD,()=>++n):"",pK=kaeD?kaeDruck(b,d,wpD||{},kaeD,++n):"";
  const T=m?MTB[m.typ]||MTB.heiz:null,betr=(m&&m.betr)||{},dicht=(m&&m.dicht)||{},oel=(m&&m.oel)||{};
  const mHead=`<div class="c3s">${FL("Anlage",a.nv+" · "+a.kunde)}${FL("Messung am",fmt(r.zd||b.datum))}${FL("Techniker",d.t.name)}</div>`;
  const ubs=(side,list)=>{const u=(m[side]&&m[side].ub)||{};const x=list.filter((_,j)=>u[j]);return x.length?`<p class="pgsm">${x.map(esc).join(" · ")}</p>`:""};
@@ -1453,7 +1781,7 @@ function a4Doc(b){const d=docData(b),a=d.a,r=d.r,m=d.m,sumA=d.zt.filter(z=>z.art
   ${SEC("WICHTIGE NUMMERN")}<div class="c3">${FL("Gasnetzbetreiber / Entstörnummer","siehe Gaszähler")}${FL("NOVIS Service",S.cfg.firma.tel||S.cfg.firma.mail)}${FL("Feuerwehr / Notruf","112")}</div>
   <div class="c2">${FL("Anlage",a.nv)}${FL("Übergeben am",fmt(b.datum))}</div></div>${PF("Merkblatt Gasanlagen",++n)}</div>`:"";
  const p7=Array.from({length:Math.ceil(fotos.length/9)},(_,i)=>fotos.slice(i*9,i*9+9)).map((teil,i,alle)=>`<div class="pg">${PH("FOTOS ZU SERVICEBERICHT"+(alle.length>1?` (${i+1}/${alle.length})`:""),b.sb,1)}<div class="pg-b"><div class="fotos">${teil.map(id=>`<img src="/api/dateien/${esc(id)}" alt="">`).join("")}</div></div>${PF("Fotos",++n)}</div>`).join("");
- return a4Page1(b)+p2+p3+pS+p4+p5+p6+p7;
+ return a4Page1(b)+p2+p3+pS+pW+pK+p4+p5+p6+p7;
 }
 function openA4(sb){S.a4=sb;save();viewer()}
 async function vollLaden(sb){try{S.voll[sb]=await NF.holen("berichte",sb)}catch(e){S.voll[sb]={};toast("Bericht konnte nicht vollständig geladen werden")}}
@@ -1507,7 +1835,11 @@ function setAllg(){const F=S.cfg.firma,acc=TECHS.filter(t=>t.rolle!=="Monteur"&&
    <label class="f">Service-E-Mail<input type="text" data-cfg="firma.mail" value="${esc(F.mail)}"></label>
    <label class="f">Handelsregister (HRB)<input type="text" data-cfg="firma.hrb" value="${esc(F.hrb)}" placeholder="nach Eintragung"></label>
    <label class="f">IBAN<input type="text" data-cfg="firma.iban" value="${esc(F.iban)}"></label>
-   <label class="f">USt-IdNr.<input type="text" data-cfg="firma.ust" value="${esc(F.ust)}" placeholder="DE…"></label></div></div>`}
+   <label class="f">USt-IdNr.<input type="text" data-cfg="firma.ust" value="${esc(F.ust)}" placeholder="DE…"></label>
+   <label class="f">Unternehmenszertifikat F-Gase (§ 10 ChemKlimaschutzV)<input type="text" data-cfg="firma.zertifikat" value="${esc(F.zertifikat||"")}" placeholder="Nummer, erscheint auf der Wiegeliste"></label></div></div>
+  <div class="panel"><h3>Auftragsnummern <span class="hint">Kennzahl je Bereich, dann fortlaufend: z. B. 1801, 1802 …</span></h3><div class="f3">
+   ${[["Gas","Gas"],["Wärmepumpe","Wärmepumpe"],["Öl","Öl / Brenner"],["Kälte","Kälte / Klima"],["Sonstige","Sonstige"],["INTERN","Intern"]].map(([k,l])=>`<label class="f">${l}<input type="text" inputmode="numeric" maxlength="2" pattern="[0-9]{2}" data-cfg="auftragsnr.${k}" value="${esc((S.cfg.auftragsnr||{})[k]||"")}"></label>`).join("")}</div>
+   <p class="hint">Zwei Ziffern. Der Bereich ergibt sich aus der Energieart der Anlage. Jeder Bereich zählt für sich weiter, ohne Jahr. Bisherige Aufträge behalten ihre Nummer. Eine Kennzahl nur ändern, solange sie noch nicht benutzt wird.</p></div>`}
 /* ---------- Einstellungen: Vorlagen für den Bericht (Arbeitsschritte, Textbausteine) ---------- */
 function setVorl(){const V=S.vorl||(S.vorl=JSON.parse(JSON.stringify(NFVORLAGEN.aktuell(NF.get("einstellungen","vorlagen"))))),dis=RECHTE.planung?"":"disabled";
  const sel=(i,k,opts)=>`<select data-vl="${i}|${k}" ${dis}>${opts.map(([v,l])=>`<option value="${v}" ${String(V.checklisten[i][k]||"")===v?"selected":""}>${l}</option>`).join("")}</select>`;
@@ -1528,6 +1860,10 @@ document.addEventListener("input",e=>{const t=e.target;if(!S.vorl)return;
  if(t.dataset.vl){const[i,k]=t.dataset.vl.split("|"),l=S.vorl.checklisten[+i];if(!l)return;l[k]=k==="schritte"?t.value.split("\n").map(x=>x.trim()).filter(Boolean):t.value;save()}
  if(t.dataset.vb){S.vorl.bausteine[t.dataset.vb]=t.value.split("\n").map(x=>x.trim()).filter(Boolean);save()}});
 document.addEventListener("change",e=>{const t=e.target;if(t.dataset.kfc&&S.kf){S.kf[t.dataset.kfc]=t.checked;save()}});
+document.addEventListener("input",e=>{const t=e.target;if(t.id&&t.id.startsWith("o_")&&S.drawer&&S.drawer.startsWith("order:")){S.odraft=S.odraft||{};S.odraft[t.id]=t.value}if(t.dataset&&t.dataset.vf&&S.vf)S.vf[t.dataset.vf]=t.value});
+document.addEventListener("change",e=>{const t=e.target,f=t.dataset&&t.dataset.verwset;if(!f)return;const nv=t.dataset.vnv;
+ if(t.value==="+neu"){S.verwZurueck=S.drawer;S.vf=null;S.drawer="verw:neu:"+f+":"+nv;drawer();return}
+ NF.setze("anlagen",nv,{[f]:t.value||null});aufbauen();drawer();toast(t.value?`${VTYP[f]} zugeordnet`:`${VTYP[f]} entfernt`)});
 document.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)return;
  if(t.dataset.vlneu&&S.vorl){S.vorl.checklisten.push({id:"l"+Date.now().toString(36),name:"Neue Liste",art:"Wartung",geraet:"",hersteller:"",schritte:[]});save();render();return}
  if(t.dataset.vldel&&S.vorl){S.vorl.checklisten.splice(+t.dataset.vldel,1);save();render();return}
@@ -1547,7 +1883,8 @@ function setNoti(){const Z=S.cfg.zyk,ev=[["stoer","Neue Störmeldung","über QR-
    <span class="hint" style="margin-top:6px">Inhalt der Berichte</span>
    <div class="skills">${[["einsatz","Einsätze"],["umsatz","Umsatz"],["op","Offene Posten"],["wartung","Wartungsquote"],["auslast","Auslastung Monteure"],["warn","Warnungen"]].map(([k,l])=>`<label class="sk"><input type="checkbox" data-cfg="zyk.inh.${k}" ${Z.inh[k]?"checked":""}>${l}</label>`).join("")}</div>
    <span class="hint">Empfänger</span><div class="skills">${GF.map(t=>`<label class="sk"><input type="checkbox" data-cfg="zyk.empf.${t.id}" ${Z.empf[t.id]?"checked":""}>${esc(t.name)}</label>`).join("")}</div>
-   <button type="button" class="btn sec sm" style="align-self:flex-start" data-go="stat:woche">Wochenbericht als Beispiel ansehen</button></div></div>`}
+   <span class="hint" style="margin-top:6px">Von Hand auslösen: Vorschau ansehen und an die Empfänger oder nur an dich senden</span>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sec sm" data-zykopen="tag">Tagesbericht</button><button type="button" class="btn sec sm" data-zykopen="woche">Wochenbericht</button><button type="button" class="btn sec sm" data-zykopen="monat">Monatsbericht</button></div></div></div>`}
 function setAlert(){
  return`<div class="panel"><h3>Warnungen <span class="hint">erscheinen auf der Übersicht und als Benachrichtigung</span></h3><div class="alerts">
   <div class="al">${SW("alert.ueber.on","Rechnung überzogen","Zahlungsziel überschritten")}${NUM("alert.ueber.tage","Warnen ab","Tagen über Ziel")}</div>
@@ -1556,7 +1893,11 @@ function setAlert(){
   <div class="al">${SW("alert.plan.on","Zeit überzogen","Arbeitszeit länger als geplant")}${NUM("alert.plan.proz","Warnen ab","% über Plan",5)}</div>
   <div class="al">${SW("alert.pruef.on","Prüfung Arbeitsmittel","Kalibrierung, DGUV V3, UVV")}${NUM("alert.pruef.tage","Vorlauf","Tage",5)}</div></div>
   <p class="hint">Aktuell ${alerts().length} Warnungen aktiv.</p></div>`}
-function setPreise(){const P=S.cfg.preise,ex={nv:"x",kw:65,ger:"Gas-Wandgerät",ort:"Hanau"},n=1,h=n*(P.sockel+P.proKw*65)+P.neben,z=P.anf[1][1],ex445=Math.round((h*P.std+z+P.mess+P.matWart)*(1+P.zuschlag/100)/P.rund)*P.rund;
+function setPreise(){const P=S.cfg.preise,z=P.anf[1][1];
+ /* Proben gegen die beiden ausgefüllten K-01-Blätter, Anreise jeweils Zone 2 wie dort */
+ const probe=(typ,kw,n)=>{const t=k01Typ(typ),h=n*(t[2]+t[3]*(kw/n))+P.neben;
+  return{h,p:Math.round((h*P.std+z+(P.mess+P.matWart)*n)*(1+P.zuschlag/100)/P.rund)*P.rund}};
+ const p1=probe("therme",65,1),p2=probe("oelgeb",440,2);
  const V=S.anl.filter(a=>a.vertrag);
  return`<div class="grid2">
   <div class="panel"><h3>Stundensätze und Zuschläge</h3><div class="f2">
@@ -1565,9 +1906,19 @@ function setPreise(){const P=S.cfg.preise,ex={nv:"x",kw:65,ger:"Gas-Wandgerät",
    <span class="hint">Anfahrt nach Zone (ab Biebergemünd)</span><div class="f3">${P.anf.map((z,i)=>`<label class="f">Zone ${i+1} ${i<P.anf.length-1?"bis "+z[0]+" km":"darüber"}<span class="unit2"><input type="number" data-cfg="preise.anf.${i}.1" value="${z[1]}"><em>€</em></span></label>`).join("")}</div>
    <p class="hint">Selbstkosten je Stunde stehen pro Monteur unter Mitarbeiter (aus eurer Stundensatz-Kalkulation: Frank 77,69 €).</p></div>
   <div class="panel"><h3>Wartungspauschale nach Formular K-01</h3><div class="f3">
-   ${NUM("preise.sockel","Sockelzeit je Gerät","h",0.05)}${NUM("preise.proKw","Reinigungszeit je kW","h/kW",0.001)}${NUM("preise.neben","Nebenposten","h",0.05)}
-   ${NUM("preise.mess","Messgerätepauschale","€ je Gerät")}${NUM("preise.matWart","Wartungsmaterial","€ je Gerät")}${NUM("preise.zuschlag","Rücklage, Ersatzteile, Wagnis","% gesamt")}</div>
-   <div class="box"><b>Probe: 65 kW Gas-Wandgerät, Zone 2 → ${eur(ex445)}</b><span class="hint">${de(h,2)} h × ${eur(P.std)} + ${eur(z)} Anreise + ${eur(P.mess)} + ${eur(P.matWart)}, zzgl. ${P.zuschlag} %, gerundet auf ${P.rund} €. Euer K-01-Blatt vom 30.09. ergibt 445 €.</span></div></div></div>
+   ${NUM("preise.neben","Nebenposten","h",0.05)}${NUM("preise.mess","Messgerätepauschale","€ je Gerät")}${NUM("preise.matWart","Wartungsmaterial","€ je Gerät")}
+   ${NUM("preise.zuschlag","Rücklage, Ersatzteile, Wagnis","% gesamt")}</div>
+   <span class="hint">Grundzeit = Sockelzeit + Reinigungszeit je kW × Leistung je Gerät (K-01, Seite 3)</span>
+   <div class="tbwrap"><table class="tb"><thead><tr><th>Anlagentyp</th><th style="text-align:right">Sockelzeit</th><th style="text-align:right">je kW</th></tr></thead><tbody>
+   ${K01T().map((t,i)=>`<tr><td>${esc(t[1])}</td>
+    <td style="text-align:right"><span class="unit2" style="max-width:120px;margin-left:auto"><input type="number" step="0.05" min="0" data-cfg="preise.typen.${i}.2" value="${t[2]}"><em>h</em></span></td>
+    <td style="text-align:right"><span class="unit2" style="max-width:130px;margin-left:auto"><input type="number" step="0.001" min="0" data-cfg="preise.typen.${i}.3" value="${t[3]}"><em>h/kW</em></span></td></tr>`).join("")}
+   </tbody></table></div>
+   <p class="hint">Richtwerte aus K-01, Stand 09/2026 — an eigene Erfahrungszeiten anpassen.</p>
+   <div class="box"><b>Proben gegen die ausgefüllten K-01-Blätter</b>
+    <span class="hint">65 kW Gas-Wandgerät, 1 Gerät, Zone 2 → <b>${eur(p1.p)}</b> (${de(p1.h,2)} h) · Blatt vom 30.09.: 445 €<br>
+    440 kW Öl-Gebläsebrenner, 2 Geräte, Zone 2 → <b>${eur(p2.p)}</b> (${de(p2.h,2)} h) · Blatt BHZ Freiheitsplatz: 1.935 €<br>
+    Die Differenz beim großen Blatt sind die angehakten Nebenposten auf Seite 2, die hier pauschal mit ${de(P.neben,2)} h stecken.</span></div></div></div>
   <div class="panel"><h3>Pauschalen der Wartungsverträge <span class="hint">K-01 je Anlage gegen den Vertrag</span></h3><div class="tbwrap"><table class="tb"><thead><tr><th>Anlage</th><th>Kunde</th><th>Leistung</th><th>Geräte</th><th>Zone</th><th style="text-align:right">K-01</th><th>Vertraglich</th><th></th></tr></thead><tbody>
   ${V.map(a=>{const k=k01(a),dv=a.pausch?(a.pausch/k.p-1):0;return`<tr><td><b>${a.nv}</b></td><td>${esc(a.kunde)}</td><td>${a.kw} kW · ${a.en}</td><td>${k.n}</td><td>${k.zone}</td><td style="text-align:right"><b>${eur(k.p)}</b></td><td><span class="unit2" style="max-width:140px"><input type="number" data-pausch="${a.nv}" value="${a.pausch||""}" placeholder="wie K-01"><em>€</em></span></td><td>${a.pausch?`<span class="chip ${dv<-0.1?"cr":dv<0?"wa":"ok"}">${dv>=0?"+":""}${Math.round(dv*100)} %</span>`:""}</td></tr>`}).join("")}
   </tbody></table></div><p class="hint">Leer lassen heißt: Rechnung mit der K-01-Pauschale. Ein eigener Wert gilt für individuell verhandelte Verträge, liegt er mehr als 10 % unter K-01, wird er rot.</p></div>
@@ -1597,6 +1948,7 @@ function empForm(E){const neu=!E.id;
   <div class="f3">
    <label class="f">Vor- und Nachname<input type="text" data-emp="name" value="${esc(E.name)}" placeholder="z. B. Lukas Becker"></label>
    <label class="f">Rolle<select data-emp="rolle">${ROLLEN.map(r=>`<option ${E.rolle===r?"selected":""}>${r}</option>`).join("")}</select></label>
+   <label class="f">Vorgesetzter<select data-emp="vorg"><option value="">– Geschäftsführung –</option>${TECHS.filter(x=>x.id!==E.id&&x.aktiv!==false&&!x.gesperrt).map(x=>`<option value="${x.id}" ${E.vorg===x.id?"selected":""}>${esc(x.name)}</option>`).join("")}</select></label>
    <label class="f">Eintritt<input type="date" data-emp="start" value="${esc(E.start)}"></label>
    <label class="f">Standort (Start der Tour)<select data-emp="base">${Object.keys(ORT).map(o=>`<option ${E.base===o?"selected":""}>${o}</option>`).join("")}</select></label>
    <label class="f">Einsatzgebiet<input type="text" data-emp="region" value="${esc(E.region)}" placeholder="z. B. Main-Kinzig, Hanau"></label>
@@ -1604,9 +1956,15 @@ function empForm(E){const neu=!E.id;
    <label class="f">E-Mail (Microsoft 365)<input type="text" data-emp="mail" value="${esc(E.mail)}" placeholder="vorname.nachname@novis-anlagentechnik.de"></label>
    <label class="f">Mobil<input type="text" data-emp="tel" value="${esc(E.tel||"")}"></label>
    <label class="f">Kürzel<input type="text" data-emp="kurz" value="${esc(E.kurz)}" maxlength="3"></label>
-   ${E.rolle==="Monteur"&&!ISID()?`<label class="f">Selbstkosten je Stunde<input type="number" step="0.01" data-emp="kosten" value="${esc(E.kosten??"")}" placeholder="aus Stundensatz-Kalkulation"></label>`:""}</div>
-  ${E.rolle==="Monteur"?`<div><b style="font-size:13px;color:var(--muted)">Qualifikationen</b><div class="skills">${SKILLS.map(k=>`<label class="sk"><input type="checkbox" data-empsk="${k}" ${E.skills.includes(k)?"checked":""}>${k}</label>`).join("")}</div>
+   ${E.einplanbar&&!ISID()?`<label class="f">Selbstkosten je Stunde<input type="number" step="0.01" data-emp="kosten" value="${esc(E.kosten??"")}" placeholder="aus Stundensatz-Kalkulation"></label>`:""}</div>
+  <div><b style="font-size:13px;color:var(--muted)">Außendienst</b>
+   <label class="sk" style="align-self:flex-start"><input type="checkbox" data-emp="einplanbar" ${E.einplanbar?"checked":""}>Im Außendienst einplanbar</label>
+   <p class="hint">Unabhängig von der Rolle: erscheint auf der Plantafel, in der Empfehlung und kann Anlagen im Wartungspool betreuen. Auch für die Geschäftsführung, wenn sie selbst rausfährt.${E.einplanbar&&E.rolle!=="Monteur"?" Die Wochenstunden oben bestimmen, wie viel Zeit für Einsätze eingeplant wird.":""}</p></div>
+  ${E.einplanbar?`<div><b style="font-size:13px;color:var(--muted)">Qualifikationen</b><div class="skills">${SKILLS.map(k=>`<label class="sk"><input type="checkbox" data-empsk="${k}" ${E.skills.includes(k)?"checked":""}>${k}</label>`).join("")}</div>
    <p class="hint">Bestimmt, welche Anlagen in seinen Pool dürfen und wofür er empfohlen wird.</p></div>`:""}
+  ${E.rolle!=="Innendienst"&&ISADM()?`<div><b style="font-size:13px;color:var(--muted)">Kälte</b>
+   <label class="sk" style="align-self:flex-start"><input type="checkbox" data-empkaelte="1" ${E.kaelte?"checked":""}>Wiegesystem freischalten</label>
+   <p class="hint">Nur dann sieht er in der App die Kältemittel- und Stickstoffflaschen, kann Flaschen aufnehmen, umpumpen und im Einsatz wiegen.${E.kaelte&&!E.skills.includes("Kältemittel (F-Gase)")?' <b>Achtung: die Qualifikation „Kältemittel (F-Gase)“ ist nicht angehakt.</b> Arbeiten am Kältekreis nur mit Sachkundebescheinigung.':""}</p></div>`:""}
   ${RECHTE.einkauf?`<div><b style="font-size:13px;color:var(--muted)">Obergrenzen im Einkauf</b>
    <div class="f3"><label class="f">Bedarf selbst abholen<span class="unit"><input type="text" inputmode="decimal" data-emp="gBedarf" value="${esc(E.gBedarf??"")}" placeholder="Vorgabe"><em>€</em></span></label>
     <label class="f">Bestellung rausgeben<span class="unit"><input type="text" inputmode="decimal" data-emp="gBestellung" value="${esc(E.gBestellung??"")}" placeholder="Vorgabe"><em>€</em></span></label>
@@ -1625,7 +1983,7 @@ function drawerFeder(){if(!BD)BD=NFB.seite({behaelter:$("#layer"),panel:()=>$("#
  weg:()=>{if(S.drawer&&$("#layer .drawer")&&BD.offen())return;S.drawer=null;S.af=null;S.kf=null;S.lagerForm=null;save();$("#layer").innerHTML=""}});return BD}
 function drawer(){setTimeout(()=>translate($("#layer")),0);
  const L=$("#layer");if(!S.drawer){const b=drawerFeder();if(b.offen()&&L.querySelector(".drawer"))b.zu();else L.innerHTML="";return}
- const [k,id]=S.drawer.split(/:(.*)/);const d=k==="anlform"?dAnlForm(id):k==="kunde"?dKunde(id):k==="aufk"?dAufk(id):k==="order"?dOrder(id):k==="anl"?dAnl(id):k==="neu"?dNeu(id):k==="stat"?dStat():k==="rec"?dRec(id):k==="csv"?dCsv(id):k==="fz"?dFz(id):k==="fzlager"?dFzLager(id):k==="mahn"?dMahn(id):dBer(id);
+ const [k,id]=S.drawer.split(/:(.*)/);const d=k==="anlform"?dAnlForm(id):k==="kunde"?dKunde(id):k==="aufk"?dAufk(id):k==="order"?dOrder(id):k==="verw"?dVerw(id):k==="aufg"?dAufg(id):k==="abs"?dAbs(id):k==="anl"?dAnl(id):k==="neu"?dNeu(id):k==="stat"?dStat():k==="rec"?dRec(id):k==="csv"?dCsv(id):k==="fz"?dFz(id):k==="fzlager"?dFzLager(id):k==="mahn"?dMahn(id):k==="fla"?dFla(id):k==="zyk"?dZyk(id):k==="flaleer"?dFlaLeer():dBer(id);
  L.innerHTML=`<div class="scrim" data-close="1"></div><div class="drawer" role="dialog" aria-label="${esc(d.title)}"><header><div><h2>${esc(d.title)}</h2><p>${esc(d.sub)}</p></div><button type="button" class="ico" data-close="1" aria-label="Schließen" style="margin-left:auto">${I.x}</button></header><div class="body">${d.body}</div><footer>${d.foot}</footer></div>`;
  drawerFeder().auf();
 }
@@ -1644,11 +2002,11 @@ function dbRows(tb){return NF.eintraege(tb).map(e=>Object.assign({_id:e.id},e.da
 function vAdm(){
  if(!ISADM()){S.view="dash";vDash();return}
  if(Date.now()-(S.admZeit||0)>20000){S.admZeit=Date.now();adminLaden()}
- const tabs=[["user","Mitarbeiter und Rechte"],["db","Datenbank"],["bk","Sicherung"],["sys","System und Updates"],["sp","SharePoint"],["log","Protokoll"]];
+ const tabs=[["user","Mitarbeiter und Rechte"],["db","Datenbank"],["bk","Sicherung"],["sys","System und Updates"],["sp","SharePoint"],["log","Protokoll"],["sim","Simulation und Prüfung"]];
  if(!tabs.some(x=>x[0]===S.admTab))S.admTab="user";const T=S.admTab;
- top("Administration",T==="user"?`<button type="button" class="btn" data-empnew="1">+ Neuer Mitarbeiter</button>`:T==="bk"?`<button type="button" class="btn" id="bkNow">Jetzt sichern</button>`:T==="log"?`<button type="button" class="btn sec" id="logNeu">Aktualisieren</button>`:T==="sp"?`<button type="button" class="btn sec" id="spNeu">Aktualisieren</button>`:"");
+ top("Administration",T==="user"?`<button type="button" class="btn" data-empnew="1">+ Neuer Mitarbeiter</button>`:T==="bk"?`<button type="button" class="btn" id="bkNow">Jetzt sichern</button>`:T==="log"?`<button type="button" class="btn sec" id="logNeu">Aktualisieren</button>`:T==="sp"?`<button type="button" class="btn sec" id="spNeu">Aktualisieren</button>`:T==="sim"?`<button type="button" class="btn sec" data-simneu="1">Aktualisieren</button>`:"");
  const bar=`<div class="stabs" role="tablist">${tabs.map(([k,l])=>`<button type="button" role="tab" data-atab="${k}" aria-selected="${T===k}">${l}</button>`).join("")}</div>`;
- $("#view").innerHTML=`<div class="pad">${bar}${({user:admUser,db:admDb,bk:admBk,sys:admSys,sp:admSp,log:admLog})[T]()}</div>`;
+ $("#view").innerHTML=`<div class="pad">${bar}${({user:admUser,db:admDb,bk:admBk,sys:admSys,sp:admSp,log:admLog,sim:admSim})[T]()}</div>`;
 }
 function admUser(){const E=S.emp,R=["Monteur","Innendienst","Geschäftsführung"];if(!S.rights)rechteAusMatrix();
  return`<div class="panel"><h3>Mitarbeiter und Zugänge <span class="hint">${TECHS.filter(t=>t.aktiv!==false).length} aktiv</span></h3><div class="tbwrap"><table class="tb"><thead><tr><th></th><th>Name</th><th>Rolle</th><th>Qualifikationen</th><th>Zugang</th><th>Microsoft 365</th><th>Letzte Anmeldung</th><th>Status</th></tr></thead><tbody>
@@ -1663,7 +2021,7 @@ function empAdmin(E){const pool=S.anl.filter(a=>a.betreuer===E.id).length,fut=S.
  return`<div class="panel"><h3>Zugang und Austritt · ${esc(E.name)}</h3>
   <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sec sm" data-resetlogin="${E.id}">Anmeldung zurücksetzen</button><button type="button" class="btn ghost sm" data-lock="${E.id}">${E.gesperrt?"Zugang entsperren":"Zugang sperren"}</button></div>
   <p class="hint">Sperren wirkt sofort auf App und Büro, z. B. wenn ein Handy verloren geht. Die zwischengespeicherten Daten in der App werden beim nächsten Kontakt mit dem Server gelöscht.</p>
-  ${E.aktiv!==false&&E.rolle==="Monteur"?`<div class="box"><b>Austritt</b><span class="hint">${pool} Anlagen im Wartungspool · ${fut} geplante Termine</span>
+  ${E.aktiv!==false&&E.einplanbar?`<div class="box"><b>Austritt</b><span class="hint">${pool} Anlagen im Wartungspool · ${fut} geplante Termine</span>
    <label class="f">Wartungspool übergeben an<select id="exitTo"><option value="">– ohne Monteur –</option>${oth.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join("")}</select></label>
    <button type="button" class="btn sm" style="align-self:flex-start;background:var(--crit);color:#fff" data-exitgo="${E.id}">Austritt durchführen</button>
    <span class="hint">Sperrt den Zugang, übergibt den Pool und stellt künftige Termine zurück in „Einzuplanen“. Berichte und Zeiten bleiben erhalten.</span></div>`:""}</div>`}
@@ -2121,6 +2479,9 @@ document.addEventListener("click",async e=>{if(S.view!=="ein")return;const t=e.t
  if(d.elidel){NF.loesche("lieferanten",d.elidel);render();return}
 });
 /* Eingaben: direkt in den Datenspeicher, ohne Zwischenspeicher */
+document.addEventListener("change",e=>{const t=e.target,d=t.dataset||{};
+ if(d.simschalter){simSetzen({an:t.checked});return}
+ if(d.simflag){simSetzen({[d.simflag]:t.checked});return}});
 document.addEventListener("change",e=>{if(S.view!=="ein")return;const t=e.target,d=t.dataset||{};
  const o=S.einBest&&NF.get("bestellungen",S.einBest),r=S.einEr&&NF.get("eingangsrechnungen",S.einEr);
  if(d.bp&&o){const [i,k]=d.bp.split("|"),P=(o.positionen||[]).map(x=>Object.assign({},x));
@@ -2199,7 +2560,7 @@ const KDEF={
   /* --- Sonstiges --- */
   {id:"so-beratung",sparte:"sonstiges",art:"beratung",bez:"Beratung und Begehung",text:"",einheit:"Std.",ep:120,std:1,material:[]},
   {id:"std",sparte:"sonstiges",art:"stoerung",bez:"Zusätzliche Leistungen nach Zeitaufwand",text:"",einheit:"Std.",ep:120,std:1,material:[]}],
- kmPersonal:1.10,kmFahrzeug:0.85,messTag:60,nacht:150,intStd:75,intKm:0.45,tempo:70,intNacht:110,intMess:25,margeMin:25,mwst:19,gueltig:30,ziel:14,
+ kmPersonal:1.10,kmFahrzeug:0.85,messTag:60,nacht:150,intStd:75,intKm:0.45,tempo:70,intNacht:110,intMess:25,margeMin:25,freigabeAb:1000,tagStd:8,mwst:19,gueltig:30,ziel:14,
  /* Praemie fuer vermittelte Wartungsvertraege: zaehlt in der internen Rechnung als Kosten. */
  praemieSatz:5,praemieMax:250,praemieMonate:24,laufzeit:24,
  bausteine:[
@@ -2246,7 +2607,8 @@ const kZ=v=>{const x=parseFloat(String(v).replace(/\s/g,"").replace(/\.(?=\d{3}(
 function kRechnen(a,P){P=P||KP();const pos=a.positionen||[],nb=a.neben||[],g=k=>+((nb.find(n=>n.art===k)||{}).menge||0);
  const leist=pos.reduce((s,p)=>s+(+p.menge||0)*(+p.ep||0),0),nebenSum=nb.reduce((s,n)=>s+(+n.menge||0)*(+n.ep||0),0);
  const rb=a.rabatt||{},rw=Math.max(0,+rb.wert||0),rab=Math.round((rb.art==="eur"?Math.min(rw,leist):leist*Math.min(rw,100)/100)*100)/100,netto=leist-rab+nebenSum;
- const fk=pos.filter(p=>p.typ==="k01").reduce((s,p)=>s+2*(+p.km||0)*(+p.menge||0),0),kmG=g("km")+fk;
+ // Hin und zurueck je Anlage, aber geteilt durch die Anlagen, die mit einer Fahrt bedient werden
+ const fk=pos.filter(p=>p.typ==="k01").reduce((s,p)=>s+2*(+p.km||0)*(+p.menge||0)/Math.max(1,+p.teiler||1),0),kmG=g("km")+fk;
  const mw=+(a.mwst??P.mwst),mwst=netto*mw/100,std=pos.reduce((s,p)=>s+(+p.menge||0)*(+p.std||0)*kZuschlagFaktor(p),0),fahrt=kmG/(+P.tempo||1);
  const matEK=pos.reduce((s,p)=>s+(+p.matEK||0)*(+p.menge||0),0);
  const pr=kPraemie(a,P);
@@ -2303,14 +2665,15 @@ function kAngebot(a){const P=KP(),dis=a.status!=="entwurf"?"disabled":"",k=a.kun
    ${p.typ==="frei"?`<label class="kstd">Zeit intern <input class="knum" inputmode="decimal" data-kp="${i}|std" value="${de(p.std||0,1)}" ${dis}> Std. je Einheit</label>`:""}</td></tr>`;
  const nbZeile=(n,i)=>`<tr class="kpos"><td>${pos.length+i+1}</td><td><b>${esc(n.bez)}</b> <span class="kst">*</span></td>
    <td style="text-align:right;white-space:nowrap"><input class="knum" inputmode="decimal" data-kn="${i}|menge" value="${de(n.menge||0,0)}" ${dis} aria-label="${esc(n.bez)} Menge"> <span class="kein0">${esc(n.einheit)}</span></td>
-   <td style="text-align:right">${eur(n.ep)}</td><td style="text-align:right;white-space:nowrap"><b id="kn-${i}">${eur((+n.menge||0)*(+n.ep||0))}</b></td><td></td></tr>
+   <td style="text-align:right">${eur(n.ep)}</td><td style="text-align:right;white-space:nowrap"><b id="kn-${i}">${eur((+n.menge||0)*(+n.ep||0))}</b></td>
+   <td>${dis?"":`<button type="button" class="kx" data-kndel="${i}" aria-label="${esc(n.bez)} entfernen">${I.x}</button>`}</td></tr>
   <tr class="ktext"><td></td><td colspan="5"><textarea class="kta" rows="1" data-kn="${i}|text" placeholder="Freitext zur Position" ${dis}>${esc(n.text||"")}</textarea></td></tr>`;
  const ich=ICH_ID(),erst=a.erstellt||{},ein=a.eingereicht||{},frei=a.freigabe||{};
  const andere=(TECHS||[]).filter(t=>t.id!==ich&&t.rolle==="Geschäftsführung").map(t=>t.name.split(" ")[0]).join(" / ")||"andere Geschäftsführung";
  const verlauf=(a.verlauf||[]).slice(-8);
  let akt="";
  const fehlt=a.status==="entwurf"?kFehlt(a):[];
- if(a.status==="entwurf")akt=`${fehlt.length?`<div class="kwarte" id="kFehlt">Vor dem Einreichen fehlt noch: <b>${esc(fehlt.join(", "))}</b></div>`:'<div class="kwarte" id="kFehlt" hidden></div>'}<button type="button" class="btn" data-kaktion="einreichen" ${fehlt.length?"disabled":""}>Zur Freigabe an ${esc(andere)}</button><button type="button" class="btn sec" data-kpdf="1">PDF-Vorschau</button><button type="button" class="btn sec" data-kloesch="1">Entwurf löschen</button>`;
+ if(a.status==="entwurf")akt=`${fehlt.length?`<div class="kwarte" id="kFehlt">Vor dem Einreichen fehlt noch: <b>${esc(fehlt.join(", "))}</b></div>`:'<div class="kwarte" id="kFehlt" hidden></div>'}${(()=>{const k=kEinr(a,r,andere);return`<button type="button" class="btn kEinr" data-andere="${esc(andere)}" data-kaktion="${k.aktion}" ${fehlt.length?"disabled":""}>${esc(k.text)}</button><span class="hint kEinrH">${esc(k.hinweis)}</span>`})()}<button type="button" class="btn sec" data-kpdf="1">PDF-Vorschau</button><button type="button" class="btn sec" data-kloesch="1">Entwurf löschen</button>`;
  else if(a.status==="pruef")akt=kIchFrei(a)?`<button type="button" class="btn" data-kaktion="freigeben">Freigeben</button><button type="button" class="btn sec" data-kpdf="1">PDF-Vorschau</button>
    <textarea class="kta" id="kAnm" rows="2" placeholder="Anmerkung beim Zurückgeben"></textarea><button type="button" class="btn sec" data-kaktion="zurueck">Zurückgeben</button>`
    :`<div class="kwarte">Wartet auf die Freigabe durch ${esc(andere)}</div><button type="button" class="btn sec" data-kaktion="zurueck">Zurückholen</button>`;
@@ -2355,6 +2718,9 @@ function kAngebot(a){const P=KP(),dis=a.status!=="entwurf"?"disabled":"",k=a.kun
   <div class="panel"><h3>Intern <span style="margin-left:auto;font-size:28px;font-weight:700;font-variant-numeric:tabular-nums" id="km">${de(r.marge,1)} %</span></h3>
    <div class="kbal" id="kbal"><i></i><b style="left:${Math.max(0,Math.min(100,P.margeMin))}%"></b></div><div class="kint" id="kint"></div>
    <p class="hint" id="kprae" style="margin:0"></p></div>
+  <div class="panel"><h3>Gültigkeit</h3>${a.gueltigBis&&a.status!=="entwurf"?`<p style="margin:0">Gültig bis <b>${fmt(a.gueltigBis)}</b></p><p class="hint" style="margin:0">Festgelegt bei der Freigabe. Ändern geht über „Neue Fassung“.</p>`
+   :`<label class="f">Gültig bis<input type="date" data-kgueltig="1" value="${esc(a.gueltigHand||"")}" min="${new Date().toISOString().slice(0,10)}" ${dis}></label>
+   <p class="hint" style="margin:0">${a.gueltigHand?`Von Hand festgelegt.${dis?"":' <button type="button" class="btn ghost sm" data-kgueltigweg="1">Zurück auf Standard</button>'}`:`Leer lassen: ${de(+(a.gueltigTage??P.gueltig),0)} Tage ab Freigabe.`}</p>`}</div>
   ${(a.positionen||[]).some(p=>p.typ==="k01")?`<div class="panel"><h3>Vertragslaufzeit</h3>
    <label class="f">Laufzeit in Monaten<input class="knum" inputmode="numeric" data-kf="laufzeit" value="${esc(a.laufzeit??P.laufzeit)}" ${dis}></label>
    <p class="hint" style="margin:0">Ab ${P.praemieMonate} Monaten bekommt der Monteur die Prämie: ${de(P.praemieSatz,0)} % vom Netto-Jahreswert je Vertrag, höchstens ${eur(P.praemieMax)}. Sie steht oben als Kostenblock, damit die Marge den echten Gewinn zeigt.</p></div>`:""}
@@ -2364,8 +2730,13 @@ function kAngebot(a){const P=KP(),dis=a.status!=="entwurf"?"disabled":"",k=a.kun
 
 /* Werte live aktualisieren, ohne neu aufzubauen */
 let KBAL=null;
+/* Unter der Freigabegrenze gibt der Ersteller selbst frei, darüber die andere Geschäftsführung */
+function kEinr(a,r,andere){const g=+KP().freigabeAb||0,unter=g>0&&r.netto<g;
+ return unter?{aktion:"freigeben",text:"Freigeben",hinweis:`Unter ${eur(g)} netto, keine zweite Freigabe nötig`}
+  :{aktion:"einreichen",text:"Zur Freigabe an "+andere,hinweis:g>0?`Ab ${eur(g)} netto gibt die andere Geschäftsführung frei`:""}}
 function kWerte(){const a=NF.get("angebote",S.kalkId);if(!a)return;
- if(a.status==="entwurf"){const f=kFehlt(a),box=$("#kFehlt"),kn=document.querySelector('[data-kaktion="einreichen"]');if(box){box.hidden=!f.length;box.innerHTML=f.length?`Vor dem Einreichen fehlt noch: <b>${esc(f.join(", "))}</b>`:""}if(kn)kn.disabled=!!f.length}const P=KP(),r=kRechnen(a,P),set=(id,t)=>{const e=document.getElementById(id);if(e&&e.textContent!==t)e.textContent=t};
+ if(a.status==="entwurf"){const f=kFehlt(a),box=$("#kFehlt"),kn=document.querySelector('.kEinr');if(box){box.hidden=!f.length;box.innerHTML=f.length?`Vor dem Einreichen fehlt noch: <b>${esc(f.join(", "))}</b>`:""}if(kn)kn.disabled=!!f.length}const P=KP(),r=kRechnen(a,P),set=(id,t)=>{const e=document.getElementById(id);if(e&&e.textContent!==t)e.textContent=t};
+ {const kn=document.querySelector(".kEinr");if(kn&&a.status==="entwurf"){const k=kEinr(a,r,kn.dataset.andere||"");kn.dataset.kaktion=k.aktion;kn.textContent=k.text;const h=document.querySelector(".kEinrH");if(h)h.textContent=k.hinweis}}
  (a.positionen||[]).forEach((p,i)=>set("kz-"+i,eur((+p.menge||0)*(+p.ep||0))));(a.neben||[]).forEach((n,i)=>set("kn-"+i,eur((+n.menge||0)*(+n.ep||0))));
  set("ks-l",eur(r.leist));set("ks-r","− "+eur(r.rab));const rz=document.querySelector(".krz");if(rz)rz.hidden=!(r.rab>0);set("ks-n",eur(r.nebenSum));set("ks-net",eur(r.netto));set("ks-mw",eur(r.mwst));set("ks-br",eur(r.brutto));set("km",de(r.marge,1)+" %");
  const b=$("#kbal");if(b){b.classList.toggle("wa",r.marge<P.margeMin);const i=b.querySelector("i");KBAL=KBAL&&KBAL.el===i?KBAL:{el:i,f:new NFB.Feder(r.marge,m=>{i.style.transform=`scaleX(${Math.max(0,Math.min(100,m))/100})`})};
@@ -2397,8 +2768,8 @@ function kSet(){const P=KP(),dis=RECHTE.kalkulation?"":"disabled",F=(k,l,e,d=2)=
    <div class="row"><button type="button" class="btn sec sm" data-kcneu="1">+ Leistung</button></div>
    <p class="hint" style="margin:0">Das Material kommt aus dem Artikelstamm unter Einstellungen › Preise und Material. Preise und Nummern gelten immer in der dort hinterlegten Fassung; der Verkaufspreis entsteht aus dem EK plus dem Materialaufschlag (${de(S.cfg.preise.matAuf,0)} %).</p></div>
   <div class="panel"><h3>Nebenkosten</h3><div class="f3">${F("kmPersonal","Personal","€/km")}${F("kmFahrzeug","Fahrzeug","€/km")}${F("messTag","Messgerät","€/Tag")}${F("nacht","Übernachtung","€/Nacht")}</div></div>
-  <div class="panel"><h3>Interne Kosten</h3><div class="f3">${F("intStd","Stundensatz","€/Std.")}${F("intKm","Fahrzeug","€/km")}${F("tempo","Reisetempo","km/h",0)}${F("intNacht","Übernachtung","€/Nacht")}${F("intMess","Messgerät","€/Tag")}${F("margeMin","Mindestmarge","%",0)}</div></div>
-  <div class="panel"><h3>Angebot</h3><div class="f3">${F("mwst","MwSt.","%",0)}${F("gueltig","Gültig","Tage",0)}${F("ziel","Zahlungsziel","Tage",0)}</div></div>
+  <div class="panel"><h3>Interne Kosten</h3><div class="f3">${F("intStd","Stundensatz","€/Std.")}${F("intKm","Fahrzeug","€/km")}${F("tempo","Reisetempo","km/h",0)}${F("tagStd","Arbeitszeit je Tag","Std.",1)}${F("intNacht","Übernachtung","€/Nacht")}${F("intMess","Messgerät","€/Tag")}${F("margeMin","Mindestmarge","%",0)}</div></div>
+  <div class="panel"><h3>Angebot</h3><div class="f3">${F("mwst","MwSt.","%",0)}${F("gueltig","Gültig","Tage",0)}${F("ziel","Zahlungsziel","Tage",0)}</div>${F("freigabeAb","Zweite Freigabe ab","€ netto",0)}<p class="hint" style="margin:0">Darunter gibt der Ersteller selbst frei. 0 = immer Vier-Augen.</p></div>
   <div class="panel"><h3>Prämie für Wartungsverträge</h3><div class="f3">${F("praemieSatz","Satz","% vom Jahreswert",0)}${F("praemieMax","Höchstbetrag","€",0)}${F("praemieMonate","Mindestlaufzeit","Monate",0)}${F("laufzeit","Laufzeit neuer Verträge","Monate",0)}</div>
    <p class="hint" style="margin:0">Der Monteur bekommt sie nach der ersten bezahlten Wartung. In der Kalkulation zählt sie als einmalige Kosten, damit die Marge den tatsächlichen Gewinn zeigt — und nicht einen, der die Prämie vergisst.</p></div>
   <div class="panel"><h3>Freigabe und Versand</h3><div class="kreg"><div><span>Freigabe</span><b>Vier-Augen-Prinzip, immer</b></div><div><span>Ablage</span><b>SharePoint › Kunden › Angebote</b></div><div><span>Mail</span><b>info@ → rechnung@</b></div></div></div>
@@ -2440,6 +2811,8 @@ document.addEventListener("click",async e=>{if(S.view!=="kalk")return;const t=e.
  if(d.ksparte!=null&&t.dataset.ksparte!==undefined){S.kSparte=d.ksparte;save();render();return}
  if(d.krball){S.kAlleRb=!S.kAlleRb;save();render();return}
  if(d.kdel&&a){const pos=[...(a.positionen||[])];pos.splice(+d.kdel,1);kSpeichere({positionen:pos});render();return}
+ if(d.kgueltigweg&&a){kSpeichere({gueltigHand:null});render();return}
+ if(d.kndel&&a){const nb=[...(a.neben||[])];nb.splice(+d.kndel,1);kSpeichere({neben:nb});render();return}
  if(d.kart&&a){kSpeichere({interessent:d.kart==="1"});render();return}
  if(d.krabart&&a){kSpeichere({rabatt:{art:d.krabart,wert:+((a.rabatt||{}).wert)||0}});render();return}
  if(d.kloesch&&a){if(t.dataset.sicher!=="1"){t.dataset.sicher="1";t.textContent="Wirklich löschen?";return}NF.loesche("angebote",a.nr);S.kalkId=null;S.kalkTab="liste";save();render();toast("Entwurf gelöscht");return}
@@ -2465,6 +2838,7 @@ function kFeld(t,speichern){const a=S.kalkId&&NF.get("angebote",S.kalkId),d=t.da
  if(d.kk&&a&&speichern){kSpeichere({kunde:Object.assign({},a.kunde||{},{[d.kk]:t.value.trim()})});return true}
  if(d.krab&&a&&speichern){kSpeichere({rabatt:{art:(a.rabatt||{}).art==="eur"?"eur":"proz",wert:kZ(t.value)}});return true}
  if(d.krab&&a){a.rabatt={art:(a.rabatt||{}).art==="eur"?"eur":"proz",wert:kZ(t.value)};kWerte();return true}
+ if(d.kgueltig&&a&&speichern){kSpeichere({gueltigHand:/^\d{4}-\d{2}-\d{2}$/.test(t.value)?t.value:null});render();return true}
  if(d.ka&&a&&speichern){kSpeichere({[d.ka]:t.value.trim()});if(d.ka==="betreff")$("#top h1").textContent=t.value.trim()||a.nr;return true}
  const P=KP();
  if(d.ks&&speichern){kSetSpeichere({[d.ks]:kZ(t.value)});return true}
@@ -2482,6 +2856,7 @@ document.addEventListener("change",e=>{if(S.view!=="kalk")return;const t=e.targe
   kSpeichere({kunde:{knr:nr,name:[k.name1,k.name2].filter(Boolean).join(", "),anschrift:[k.str,[k.plz,k.ort].filter(Boolean).join(" ")].filter(Boolean).join(", "),mail:k.mail||"",ansprech:(a.kunde||{}).ansprech||""}});render();return}
  if(d.krb&&a){const rb=new Set(a.rb||[]);t.checked?rb.add(d.krb):rb.delete(d.krb);kSpeichere({rb:[...rb]});return}
  if(d.kbstd){const P=KP(),b=P.bausteine.map(x=>Object.assign({},x));b[+d.kbstd].std=t.checked;kSetSpeichere({bausteine:b});return}
+ if(d.kaufbau){NF.setze("anlagen",d.kaufbau,{bauart:t.value});aufbauen();render();return}
  if(d.kzus&&a){const[i,z]=d.kzus.split("|"),pos=(a.positionen||[]).map(x=>Object.assign({},x));
   if(!pos[+i])return;const L=new Set(pos[+i].zuschlaege||[]);t.checked?L.add(z):L.delete(z);pos[+i].zuschlaege=[...L];
   kSpeichere({positionen:pos});render();return}
@@ -2493,7 +2868,7 @@ const WV_BAUSTEIN=KDEF.bausteine.find(b=>b.id==="wv");
 const kAnl=x=>S.anl.find(y=>y.nv===x.nv)||anlBuero(x);
 const kAdr=a=>[a.str,[a.plz,a.ort].filter(Boolean).join(" ")].filter(Boolean).join(", ");
 function kAufnahmen(){
- const F=S.kauf||(S.kauf={art:"stamm",kunde:"",name1:"",name2:"",str:"",plz:"",ort:"",tel:"",mail:"",ansprech:"",hinweis:"",tech:"",date:"",time:"08:00",dauer:"1.5"});
+ const F=S.kauf||(S.kauf={art:"stamm",kunde:"",name1:"",name2:"",str:"",plz:"",ort:"",tel:"",mail:"",ansprech:"",hinweis:"",tech:"",date:"",time:"08:00",dauer:"1.5",ue_kw:"",ue_anz:"",ue_plz:"",ue_zyk:12,ue_typ:"therme",ue_teiler:""});
  const kd=NF.liste("kunden").filter(x=>x&&x.nr).sort((x,y)=>String(x.name1).localeCompare(String(y.name1)));
  const L=AUFN(),bereit=kAufBereit(),geplant=L.filter(a=>a.aufnahme.status==="geplant"),fertig=L.filter(a=>a.aufnahme.angebot||a.aufnahme.status==="vertrag");
  const gruppen={};bereit.forEach(a=>{(gruppen[a.knr]=gruppen[a.knr]||[]).push(a)});
@@ -2501,8 +2876,9 @@ function kAufnahmen(){
  const auftrag=nv=>S.orders.find(o=>o.nv===nv&&o.art==="Anlagenaufnahme");
  const I1=(k,l,o={})=>`<label class="f">${l}<input type="${o.type||"text"}" data-kauf="${k}" value="${esc(F[k]||"")}" ${o.ph?`placeholder="${o.ph}"`:""} ${o.inp?`inputmode="${o.inp}"`:""}></label>`;
  return`${Object.keys(gruppen).length?`<div class="panel"><h3>Bereit für das Angebot</h3>${Object.entries(gruppen).map(([knr,as])=>`<div class="kaufg"><div class="kaufk"><b>${kn(knr)}</b><span>${as.length} Anlage${as.length>1?"n":""} · aufgenommen von ${esc(as[0].aufnahme.name||"")}</span></div>
-   <div style="overflow-x:auto"><table class="tb"><thead><tr><th>Anlage</th><th>Gerät</th><th>Ort</th><th>Zustand</th><th style="text-align:right">K-01</th></tr></thead><tbody>${as.map(x=>{const a=kAnl(x),r=k01(a);
-    return`<tr><td><b>${esc(a.nv)}</b></td><td>${esc(a.ger)} · ${de(+a.kw||0,0)} kW${geraete(a)>1?` · ${geraete(a)} Geräte`:""}</td><td>${esc(a.ort||"")}</td><td><span class="chip ${{gut:"ok",mittel:"wa",schlecht:"cr"}[x.aufnahme.zustand]||""}">${esc(x.aufnahme.zustand||"–")}</span>${x.aufnahme.hinweis?`<br><small>${esc(x.aufnahme.hinweis)}</small>`:""}</td>
+   <div style="overflow-x:auto"><table class="tb"><thead><tr><th>Anlage</th><th>Gerät</th><th>Anlagentyp</th><th>Ort</th><th>Zustand</th><th style="text-align:right">K-01</th></tr></thead><tbody>${as.map(x=>{const a=kAnl(x),r=k01(a);
+    return`<tr><td><b>${esc(a.nv)}</b></td><td>${esc(a.ger)} · ${de(+a.kw||0,0)} kW${geraete(a)>1?` · ${geraete(a)} Geräte`:""}</td>
+     <td><select data-kaufbau="${esc(a.nv)}">${K01T().map(t=>`<option value="${t[0]}" ${(a.bauart||k01Auto(a))===t[0]?"selected":""}>${esc(t[1])}</option>`).join("")}</select>${a.bauart?"":'<br><small style="color:var(--t-wa)">geraten</small>'}</td><td>${esc(a.ort||"")}</td><td><span class="chip ${{gut:"ok",mittel:"wa",schlecht:"cr"}[x.aufnahme.zustand]||""}">${esc(x.aufnahme.zustand||"–")}</span>${x.aufnahme.hinweis?`<br><small>${esc(x.aufnahme.hinweis)}</small>`:""}</td>
      <td style="text-align:right;white-space:nowrap"><b>${eur(r.p)}</b><br><small>${de(r.h,2)} h · Zone ${r.zone}</small></td></tr>`}).join("")}</tbody></table></div>
    <div class="row" style="gap:8px"><button type="button" class="btn" data-kaufang="${esc(knr)}">Angebot Wartungsvertrag erstellen</button></div></div>`).join("")}</div>`:""}
  <div class="grid2">
@@ -2514,32 +2890,75 @@ function kAufnahmen(){
   <label class="f">Hinweis für den Monteur<textarea data-kauf="hinweis" rows="2" placeholder="z. B. drei Heizräume, Hausmeister vorher anrufen">${esc(F.hinweis)}</textarea></label>
   <div class="f2"><label class="f">Monteur<select data-kauf="tech"><option value="">– später einplanen –</option>${MONT().map(t=>`<option value="${t.id}" ${F.tech===t.id?"selected":""}>${esc(t.name)}</option>`).join("")}</select></label>${I1("dauer","Dauer (h)",{inp:"decimal"})}</div>
   <div class="f2">${I1("date","Datum",{type:"date"})}${I1("time","Uhrzeit",{type:"time"})}</div>
-  <div class="row"><button type="button" class="btn" data-kaufplan="1">Aufnahme anlegen</button></div></div>
+  <div class="row"><button type="button" class="btn" data-kaufplan="1">Aufnahme anlegen</button></div>
+  <div style="border-top:1px solid var(--line);margin-top:14px;padding-top:10px">
+   <strong>Richtpreis überschlagen</strong>
+   <div class="hint" style="margin:2px 0 8px">Für das Gespräch mit dem Kunden, bevor jemand hinfährt. Rechnet nach K-01 aus Leistung, Geräteanzahl und Anreisezone.</div>
+   <label class="f">Anlagentyp<select data-kaufue="ue_typ">${K01T().map(t=>`<option value="${t[0]}" ${(F.ue_typ||"therme")===t[0]?"selected":""}>${esc(t[1])}</option>`).join("")}</select></label>
+   <div class="f2"><label class="f">Leistung gesamt (kW)<input type="text" inputmode="decimal" data-kaufue="ue_kw" value="${esc(F.ue_kw||"")}" placeholder="z. B. 65"></label>
+    <label class="f">Geräte<input type="text" inputmode="numeric" data-kaufue="ue_anz" value="${esc(F.ue_anz||"")}" placeholder="1"></label></div>
+   <label class="f">Anlagen mit einer Anfahrt<input type="text" inputmode="numeric" data-kaufue="ue_teiler" value="${esc(F.ue_teiler||"")}" placeholder="1"></label>
+   <div class="f2"><label class="f">Postleitzahl<input type="text" inputmode="numeric" maxlength="5" data-kaufue="ue_plz" value="${esc(F.ue_plz||"")}" placeholder="${esc(uePlz()||"aus dem Kunden")}"></label>
+    <label class="f">Wartung<select data-kaufue="ue_zyk">${[[12,"jährlich"],[6,"halbjährlich"],[24,"alle zwei Jahre"]].map(([v,l])=>`<option value="${v}" ${(+F.ue_zyk||12)===v?"selected":""}>${l}</option>`).join("")}</select></label></div>
+   <div id="kaufUe">${ueText()}</div></div></div>
  <div class="panel"><h3>Geplant</h3>${geplant.length?`<div style="overflow-x:auto"><table class="tb"><thead><tr><th>Anlage</th><th>Kunde</th><th>Termin</th></tr></thead><tbody>${geplant.map(a=>{const o=auftrag(a.nv);
    return`<tr><td><b>${esc(a.nv)}</b></td><td>${kn(a.knr)}<br><small>${esc(kAdr(a))}</small></td><td>${o&&o.date?`${fmt(o.date)} ${esc(o.time||"")}<br><small>${esc(tech(o.tech).name)}</small>`:'<span class="chip wa">einzuplanen</span>'}</td></tr>`}).join("")}</tbody></table></div>`:'<p style="margin:0;color:var(--muted)">Keine offenen Aufnahmen.</p>'}
   ${fertig.length?`<h3 style="margin-top:8px">Erledigt</h3><div style="overflow-x:auto"><table class="tb"><thead><tr><th>Anlage</th><th>Kunde</th><th>Angebot</th></tr></thead><tbody>${fertig.slice(-12).reverse().map(a=>{const g=a.aufnahme.angebot&&NF.get("angebote",a.aufnahme.angebot);
    return`<tr ${g?`class="click" data-kopen="${esc(g.nr)}" tabindex="0"`:""}><td><b>${esc(a.nv)}</b></td><td>${kn(a.knr)}</td><td>${g?`${esc(g.nr)} ${kChip(g.status)}`:"–"}${a.vertrag&&a.aufnahme.status==="vertrag"?`<br><small>Vertrag ${esc(a.vertrag)}</small>`:""}</td></tr>`}).join("")}</tbody></table></div>`:""}</div></div>`}
 
+/* Richtpreis-Überschlag: K-01 ohne Aufnahme, für das Gespräch mit dem Kunden.
+ * Nur im Büro und nur zur Orientierung — verbindlich ist das Angebot nach der Aufnahme. */
+function uePlz(){const F=S.kauf||{};if((F.ue_plz||"").trim())return F.ue_plz.trim();
+ if(F.art==="neu")return (F.plz||"").trim();
+ const k=NF.get("kunden",String(F.kunde||"").split(" · ")[0].trim());return k?String(k.plz||"").trim():""}
+function ueRechnen(){const F=S.kauf||{},kw=kZ(F.ue_kw),n=Math.max(1,parseInt(F.ue_anz,10)||1),plz=uePlz();
+ if(!(kw>0))return null;
+ const tl=Math.max(1,parseInt(F.ue_teiler,10)||1);
+ const r=k01({kw,geraete:n,plz,bauart:F.ue_typ||"therme"},tl),zyk=+F.ue_zyk||12;
+ return{r,n,plz,e:entfernung(plz,""),zyk,jahr:zyk===6?r.p*2:r.p}}
+function ueText(){const u=ueRechnen();
+ if(!u)return '<p style="margin:0;color:var(--muted)">Leistung in kW eintragen, dann steht hier der Richtpreis.</p>';
+ const jahr=u.zyk===24?"":u.zyk===6?`${eur(u.jahr)} im Jahr bei zwei Wartungen`:`${eur(u.jahr)} im Jahr`;
+ return`<div style="font-size:20px;font-weight:600">${eur(u.r.p)} <span style="font-size:13px;font-weight:400;color:var(--muted)">netto je Wartung</span></div>
+  ${jahr?`<div style="margin-top:2px">${jahr}</div>`:'<div style="margin-top:2px">alle zwei Jahre</div>'}
+  <div class="hint" style="margin-top:6px">${esc(u.r.typ[1])} · ${de(u.r.h,2)} h · ${u.n} Gerät${u.n>1?"e":""} · Zone ${u.r.zone} (${u.e.km} km${u.e.ort?", "+esc(u.e.ort):""}) · Anreise ${eur(u.r.anf)}${u.r.teiler>1?` (${eur(u.r.anfVoll)} auf ${u.r.teiler} Anlagen)`:""} · Messgerät und Wartungsmaterial enthalten</div>
+  ${u.e.quelle==="plz"?"":`<div class="alert wa" style="margin-top:8px">${u.plz?"Diese Postleitzahl steht nicht in der Tabelle":"Keine Postleitzahl angegeben"} — gerechnet mit 30 km, Zone 2. Die Anreise ist zu prüfen.</div>`}
+  <div class="hint" style="margin-top:6px">Nicht enthalten: Fremdleistungen (AwSV, ZÜS, WHG), Instandsetzung und Material über die Wartung hinaus. Verbindlich ist das Angebot nach der Aufnahme.</div>`}
+function ueFrisch(){const n=document.getElementById("kaufUe");if(n)n.innerHTML=ueText()}
+
 function kAufPlanen(){const F=S.kauf,neu=F.art==="neu";let knr="";
  if(neu){if(!F.name1.trim()||!F.str.trim()||!F.ort.trim()){toast("Bitte Name, Straße und Ort eintragen");return}}
  else{knr=String(F.kunde).split(" · ")[0].trim();if(!NF.get("kunden",knr)){toast("Bitte einen Kunden aus der Liste wählen");return}}
  if(F.tech&&!F.date){toast("Bitte auch ein Datum wählen oder den Monteur leer lassen");return}
- const ok=[...(neu?["K"]:[]),"NV","A"].map(k=>nrBereit(k,1));if(ok.includes(false))return;
+ const ok=[...(neu?["K"]:[]),"NV","A"+NF.kennzahlen().Gas].map(k=>nrBereit(k,1));if(ok.includes(false))return;
  if(neu){knr=NF.nummer("K");NF.setze("kunden",knr,{nr:knr,name1:F.name1.trim(),name2:F.name2.trim(),str:F.str.trim(),plz:F.plz.trim(),ort:F.ort.trim(),tel:F.tel.trim(),mail:F.mail.trim(),interessent:true})}
  const k=NF.get("kunden",knr)||{},nv=NF.nummer("NV");
  NF.setze("anlagen",nv,{nv,knr,str:k.str||"",plz:k.plz||"",ort:k.ort||"",ansprech:F.ansprech.trim(),kw:0,en:"Gas",zyk:12,
   aufnahme:{status:"geplant",hinweis:F.hinweis.trim(),angelegt:{von:ICH_ID(),name:ME().name,zeit:new Date().toISOString()}}});
- const o={id:NF.nummer("A"),nv,art:"Anlagenaufnahme",quelle:"Büro",grund:"Anlagenaufnahme für den Wartungsvertrag"+(F.hinweis.trim()?": "+F.hinweis.trim():""),leistung:"Anlagenaufnahme",abr:"Keine",pausch:"",dauer:parseFloat(String(F.dauer).replace(",","."))||1.5,tech:null,date:null,time:null,status:"offen"};
- if(F.tech&&F.date){if(absOn(F.tech,F.date,true).some(a=>a.art==="Urlaub")){toast(tech(F.tech).name+" hat an diesem Tag Urlaub");return}o.tech=F.tech;o.date=F.date;o.time=F.time||nextSlot(F.tech,F.date,o.dauer);o.status="geplant"}
+ const o={id:NF.nummer("A"+NF.kennzahlen().Gas),nv,art:"Anlagenaufnahme",quelle:"Büro",grund:"Anlagenaufnahme für den Wartungsvertrag"+(F.hinweis.trim()?": "+F.hinweis.trim():""),leistung:"Anlagenaufnahme",abr:"Keine",pausch:"",dauer:parseFloat(String(F.dauer).replace(",","."))||1.5,tech:null,date:null,time:null,status:"offen"};
+ if(F.tech&&F.date){if(abwesendAm(F.tech,F.date)){toast(tech(F.tech).name+" ist an diesem Tag abwesend");return}o.tech=F.tech;o.date=F.date;o.time=F.time||nextSlot(F.tech,F.date,o.dauer);o.status="geplant"}
  aufbauen();S.orders.push(o);S.kauf=null;save();aufbauen();render();
  toast(`Aufnahme ${nv} angelegt${o.status==="geplant"?` · ${tech(o.tech).name}, ${fmtS(o.date)} ${o.time}`:" · steht unter „Einzuplanen“"}`)}
 
 async function kAngebotAusAufnahme(knr,btn){const P=KP(),k=NF.get("kunden",knr)||{},anl=kAufBereit().filter(a=>a.knr===knr);if(!anl.length)return;
  let bs=P.bausteine;if(!bs.some(b=>b.id==="wv")){bs=[...bs,WV_BAUSTEIN];kSetSpeichere({bausteine:bs})}
- const pos=anl.map(x=>{const a=kAnl(x),r=k01(a);
+ /* Anlagen an derselben Postleitzahl werden an einem Tag bedient und teilen die An- und
+  * Abfahrt. Was an einem Tag nicht zu schaffen ist, braucht eine zweite Fahrt: aus der
+  * Grundzeit aller Anlagen und der Fahrzeit ergibt sich die Zahl der Tage, und damit der
+  * Teiler Anlagen je Anfahrt. Sechs Thermen an einem Ort sind zwei Tage, also zwei Anfahrten. */
+ const grp={};anl.forEach(x=>{const a=kAnl(x),k=String(a.plz||a.ort||"?");(grp[k]=grp[k]||[]).push(a)});
+ const teilerJe={};
+ for(const k of Object.keys(grp)){
+  const g=grp[k],std=g.reduce((s,a)=>s+k01(a).h,0),fz=2*entfVon(g[0]).km/(+P.tempo||70);
+  const nutzbar=Math.max(1,(+P.tagStd||8)-fz),tage=Math.max(1,Math.ceil(std/nutzbar));
+  teilerJe[k]=g.length/tage;
+ }
+ const pos=anl.map(x=>{const a=kAnl(x),k=String(a.plz||a.ort||"?"),tl=teilerJe[k]||1,r=k01(a,tl);
   return{typ:"k01",nv:a.nv,bez:`Wartungspauschale ${a.ger&&a.ger!=="–"?a.ger:"Heizungsanlage"}, ${de(+a.kw||0,0)} kW`,
-   text:`Anlage ${a.nv}, ${kAdr(a)}\n${+a.zyk===24?"Wartung alle zwei Jahre":"Jährliche Wartung"} nach Herstellervorgaben einschließlich Anfahrt, Abgasmessung und Wartungsmaterial.`,
-   menge:1,einheit:"Wartung",ep:r.p,std:Math.round(r.h*100)/100,km:km("Biebergemünd",a.ort),k01:{h:Math.round(r.h*100)/100,zone:r.zone,p:r.p}}});
+   text:`Anlage ${a.nv}, ${kAdr(a)}\n${+a.zyk===24?"Wartung alle zwei Jahre":"Jährliche Wartung"} nach Herstellervorgaben einschließlich Anfahrt, Abgasmessung und Wartungsmaterial.`
+    +(r.teiler>1?`\nDie An- und Abfahrt ist auf die ${grp[k].length} Anlagen dieses Objekts aufgeteilt${grp[k].length/r.teiler>1.01?` (${Math.round(grp[k].length/r.teiler)} Anfahrten)`:""}.`:""),
+   menge:1,einheit:"Wartung",ep:r.p,std:Math.round(r.h*100)/100,km:entfVon(a).km,teiler:r.teiler,
+   k01:{h:Math.round(r.h*100)/100,zone:r.zone,p:r.p,teiler:r.teiler}}});
  if(btn)btn.disabled=true;
  try{const a=await NF.anlegen("angebote",{betreff:anl.length>1?`Wartungsvertrag für ${anl.length} Heizungsanlagen`:"Wartungsvertrag Heizungsanlage",interessent:!!k.interessent,
    kunde:{knr,name:[k.name1,k.name2].filter(Boolean).join(", "),anschrift:kAdr(k),mail:k.mail||"",ansprech:anl[0].ansprech||""},positionen:pos,
@@ -2552,13 +2971,17 @@ document.addEventListener("click",e=>{if(S.view!=="kalk")return;const t=e.target
  if(d.kaufart){S.kauf.art=d.kaufart;save();render();return}
  if(d.kaufplan){kAufPlanen();return}
  if(d.kaufang){kAngebotAusAufnahme(d.kaufang,t);return}});
-document.addEventListener("input",e=>{if(S.view!=="kalk"||!S.kauf)return;const t=e.target;if(t.dataset.kauf){S.kauf[t.dataset.kauf]=t.value}});
-document.addEventListener("change",e=>{if(S.view!=="kalk"||!S.kauf)return;const t=e.target;if(t.dataset.kauf){S.kauf[t.dataset.kauf]=t.value;save()}});
+document.addEventListener("input",e=>{if(S.view!=="kalk"||!S.kauf)return;const t=e.target,d=t.dataset;
+ if(d.kaufue){S.kauf[d.kaufue]=t.value;ueFrisch();return}
+ if(d.kauf){S.kauf[d.kauf]=t.value;if(d.kauf==="kunde"||d.kauf==="plz")ueFrisch()}});
+document.addEventListener("change",e=>{if(S.view!=="kalk"||!S.kauf)return;const t=e.target,d=t.dataset;
+ if(d.kaufue){S.kauf[d.kaufue]=t.value;ueFrisch();save();return}
+ if(d.kauf){S.kauf[d.kauf]=t.value;save()}});
 
 /* Angebot als PDF (A4 wie die Rechnung, mehrseitig). Vor der Freigabe mit Wasserzeichen ENTWURF.
  * angebotSeiten() verteilt die Blöcke auf Seiten und misst dabei, ob sie noch über die Fußzeile passen. */
 function angebotBloecke(a){const P=KP(),k=a.kunde||{},r=kRechnen(a,P),pos=a.positionen||[],nb=(a.neben||[]).filter(n=>+n.menge>0);
- const dat=a.datum||new Date().toISOString().slice(0,10),bis=a.gueltigBis||addD(dat,+(a.gueltigTage??P.gueltig));
+ const dat=a.datum||new Date().toISOString().slice(0,10),bis=a.gueltigBis||a.gueltigHand||addD(dat,+(a.gueltigTage??P.gueltig));
  const rb=a.rbTexte&&a.rbTexte.length&&a.status!=="entwurf"?a.rbTexte:P.bausteine.filter(b=>(a.rb||[]).includes(b.id)).map(b=>({titel:b.titel,text:b.text}));
  const ap=String(k.ansprech||"").trim(),anrede=ap?(/^(Frau|Herr)\s/.test(ap)?`Sehr geehrte${/^Frau/.test(ap)?"":"r"} ${esc(ap)},`:`Guten Tag ${esc(ap)},`):"Sehr geehrte Damen und Herren,";
  const txt=t=>t?`<div class="atx">${esc(t).replace(/\n/g,"<br>")}</div>`:"";
@@ -2617,6 +3040,19 @@ document.addEventListener("click",e=>{
  if(d.afqr&&S.af){S.af.qr=newCode();drawer();return}
  if(t.id==="afSave"){afSave();return}
  if(t.id==="kfSave"){const nr=S.kf._for,F=S.kf,tr=x=>String(x??"").trim();if(!tr(F.name1)){toast("Bitte einen Namen eintragen");return}NF.setze("kunden",nr,{name1:tr(F.name1),name2:tr(F.name2),str:tr(F.str),plz:tr(F.plz),ort:tr(F.ort),tel:tr(F.tel),mobil:tr(F.mobil),mail:tr(F.mail),benachrichtigen:F.benachrichtigen!==false});S.kf=null;aufbauen();save();render();toast(nr+" gespeichert");return}
+ if(d.simgo){S.view="adm";S.admTab="sim";S.emp=null;S.drawer=null;save();render();return}
+ if(d.simneu){simLaden();return}
+ if(d.simset){const[k,v]=d.simset.split(":");simSetzen({[k]:v});return}
+ if(d.simclean){if(!S.simSicher){S.simSicher=true;render();setTimeout(()=>{S.simSicher=false;if(S.view==="adm")render()},5000);return}
+  S.simSicher=false;NF.api("/api/sim/aufraeumen",{method:"POST",body:{}}).then(x=>{const n=Object.values(x.entfernt||{}).reduce((s,k)=>s+k,0);toast(n+" simulierte Datensätze entfernt");S.sim=null;simLaden();NF.abholen&&NF.abholen()}).catch(e=>toast(e.message));return}
+ if(d.zykopen){S.zykV=null;S.drawer="zyk:"+d.zykopen;render();return}
+ if(d.zykzeit!=null&&S.zykV){S.zykV={art:S.zykV.art,vorher:d.zykzeit==="1",sim:S.zykV.sim};render();return}
+ if(d.zyksim&&S.zykV){S.zykV={art:S.zykV.art,vorher:S.zykV.vorher,sim:!S.zykV.sim};render();return}
+ if(d.zyksend&&S.zykV&&S.zykV.daten){const V=S.zykV;V.sendet=true;render();
+  NF.api(`/api/zykbericht/${V.art}/senden`,{method:"POST",body:{vorher:V.vorher,sim:!!V.sim,nurIch:d.zyksend==="ich"}}).then(x=>{V.sendet=false;V.ergebnis=x;toast(x.titel+" gesendet");render()}).catch(e=>{V.sendet=false;toast(e.message);render()});return}
+ if(d.flaprint){window.open("/api/druck/flasche/"+encodeURIComponent(d.flaprint),"_blank","noopener");return}
+ if(d.flaanh){anhaengerDrucken([d.flaanh],1);return}
+ if(d.flaleergo){const nn=Math.max(1,Math.min(96,+$("#flaN").value||24)),st=Math.max(1,Math.min(24,+$("#flaS").value||1));anhaengerDrucken(Array.from({length:nn},()=>KKB.neueKennung()),st);S.drawer=null;save();render();return}
  if(d.aufkgo){const x=d.aufkgo,nn=Math.max(1,Math.min(96,+$("#aufkN").value||1)),st=Math.max(1,Math.min(24,+$("#aufkS").value||1));
   const liste=x==="leer"?Array.from({length:nn},()=>({code:newCode(),nv:""})):Array.from({length:nn},()=>({code:anl(x).qr,nv:x}));aufkleberDrucken(liste,st);return}
  if(d.remail||d.retest){const re=d.remail||d.retest,an=d.retest?($("#reTest").value||"").trim():"";if(d.retest&&!an){toast("Bitte eine E-Mail-Adresse eintragen");return}
@@ -2643,6 +3079,7 @@ document.addEventListener("click",e=>{
  if(d.klapp){S.sideOffen=!S.sideOffen;save();const sin=$("#side .sidein");if(sin){sin.classList.toggle("offen",S.sideOffen);t.setAttribute("aria-expanded",String(S.sideOffen));t.setAttribute("aria-label",S.sideOffen?"Seitenleiste einklappen":"Seitenleiste aufklappen");const hl=sin.querySelector(".shl");if(hl)hl.style.opacity="0"}return}
  if(d.view){const neu=d.view!==S.view,v=$("#view"),geh=()=>{S.view=d.view;S.drawer=null;S.sel=null;save();render();v.scrollTop=0;v.classList.remove("weich")};
   if(neu&&!NFB.reduziert()){v.classList.add("weich");dockZiel(d.view);setTimeout(geh,160)}else geh();return}
+ if(d.go&&String(d.go).startsWith("verw:")&&S.drawer&&!S.drawer.startsWith("verw:")){S.verwZurueck=S.drawer;S.vf=null}
  if(d.go){const[k,id]=d.go.split(/:(.+)/);if(k==="ang"){S.view="kalk";S.kalkTab="angebot";S.kalkId=id;S.drawer=null;save();render();return}if(k==="ber"){S.a4=id;save();render();return}if(k==="re"){S.rv=id;save();render();return}if(k==="set"){S.view="set";S.setTab=id;S.drawer=null}else if(k==="view"){S.view=id;S.drawer=null}else S.drawer=k+":"+id;save();render();return}
  if(d.anl){S.drawer="anl:"+d.anl;save();drawer();return}
  if(d.ber&&!t.matches("button")){S.drawer="ber:"+d.ber;save();drawer();return}
@@ -2651,9 +3088,42 @@ document.addEventListener("click",e=>{
  if(d.unsel){S.sel=null;save();render();return}
  if(d.order){const o=order(d.order);
   S.drawer="order:"+o.id;save();drawer();if(e.target.closest("[data-ihint]"))setTimeout(()=>{const x=$("#hwNeu");if(x){x.scrollIntoView({block:"center"});x.focus()}},60);return}
- if(d.osave){const o=order(d.osave),tid=$("#o_t").value,date=$("#o_date").value,time=$("#o_time").value,du=parseFloat($("#o_d").value)||o.dauer;o.dauer=du;
-  if(!tid||!date){o.tech=null;o.date=null;o.time=null;o.status="offen"}else{if(absOn(tid,date,true).some(a=>a.art==="Urlaub")){toast(tech(tid).name+" hat an diesem Tag Urlaub");return}o.tech=null;o.date=null;const sl=time||nextSlot(tid,date,du);o.tech=tid;o.date=date;o.time=sl;if(o.status==="offen")o.status="geplant"}
-  S.drawer=null;save();render();toast(o.tech?`${o.id} gespeichert · Terminbestätigung jetzt im Auftrag senden`:`${o.id} gespeichert`);return}
+ if(d.tinfo){techInfo(d.tinfo,t);return}
+ if(d.cm){popZu();const tid=d.ct,dt=d.cd;
+  if(d.cm==="aufg"){S.aufgF=null;S.drawer="aufg:neu|"+tid+"|"+dt;drawer();return}
+  if(d.cm==="auftrag"){S.nf={art:"Umbau",nv:"",leistung:"",abr:"Aufwand",pausch:"",dauer:"2",tech:tid,date:dt,time:"",titel:""};S.drawer="neu:";drawer();return}
+  if(d.cm==="Block"){S.absF=null;S.drawer="abs:neu|Block|"+tid+"|"+dt;drawer();return}
+  absAnlegen(d.cm,tid,dt);return}
+ if(d.absedit){S.absF=null;S.drawer="abs:"+d.absedit;drawer();return}
+ if(d.aufg){S.aufgF=null;S.drawer="aufg:"+d.aufg;drawer();return}
+ if(d.abssave){const F=S.absF||{},neu=d.abssave.startsWith("neu|"),id=neu?neueId():d.abssave;if(!F.von){toast("Bitte ein Datum wählen");return}const bis=F.bis&&F.bis>=F.von?F.bis:F.von;
+  if(F.art==="Block"&&!(F.zv&&F.zb&&F.zb>F.zv)){toast("Bitte die Uhrzeit von und bis eintragen");return}
+  const alt=neu?{}:(S.abs.find(x=>x.id===id)||{});NF.setze("abwesenheiten",id,Object.assign(neu?{id,status:"genehmigt",vomBuero:ME().name}:{},{tech:F.tech,art:F.art,von:F.von,bis,zeit:F.art==="Block"?F.zv+"–"+F.zb:null},alt.status==="offen"?{}:{}));
+  S.absF=null;S.drawer=null;aufbauen();render();toast(`${F.art==="Krank"?"Abwesend":F.art} gespeichert`);return}
+ if(d.absdel){NF.loesche("abwesenheiten",d.absdel);S.absF=null;S.drawer=null;aufbauen();render();toast("Abwesenheit gelöscht");return}
+ if(d.aufgsave){const F=S.aufgF||{},neu=d.aufgsave.startsWith("neu|"),id=neu?neueId():d.aufgsave;if(!String(F.titel||"").trim()){toast("Bitte einen Titel eintragen");return}if(!F.von){toast("Bitte ein Datum wählen");return}
+  if((F.zv||F.zb)&&!(F.zv&&F.zb&&F.zb>F.zv)){toast("Uhrzeit: bitte von und bis eintragen oder beide leer lassen");return}
+  NF.setze("aufgaben",id,Object.assign(neu?{id,erstellt:{von:ICH_ID(),name:ME().name,zeit:new Date().toISOString()}}:{},{tech:F.tech,titel:String(F.titel).trim(),kategorie:F.kategorie||"Allgemein",von:F.von,bis:F.bis&&F.bis>=F.von?F.bis:F.von,zeit:F.zv&&F.zb?F.zv+"–"+F.zb:null,beschreibung:String(F.beschreibung||"").trim()}));
+  S.aufgF=null;S.drawer=null;render();toast(neu?`Aufgabe für ${tech(F.tech).name} angelegt · Mitteilung aufs Handy`:"Aufgabe gespeichert");return}
+ if(d.aufgok){const a=NF.get("aufgaben",d.aufgok)||{};NF.setze("aufgaben",d.aufgok,a.erledigt?{erledigt:false,erledigtAm:null,erledigtVon:null}:{erledigt:true,erledigtAm:new Date().toISOString(),erledigtVon:ME().name});S.aufgF=null;drawer();render();return}
+ if(d.aufgdel){NF.loesche("aufgaben",d.aufgdel);S.aufgF=null;S.drawer=null;render();toast("Aufgabe gelöscht");return}
+ if(d.osave){const o=order(d.osave),tid=$("#o_t").value,date=$("#o_date").value,time=$("#o_time").value,du=parseFloat($("#o_d").value)||o.dauer,fr=$("#o_fr").value||null,sp=$("#o_sp").value||null,hw=$("#o_hw").value.trim()||null;
+  if(fr&&sp&&sp<fr){toast("Spätestes Ende liegt vor dem frühesten Start");return}
+  const vor={tech:o.tech,date:o.date,time:o.time,dauer:o.dauer,frueh:o.frueh||null,spaet:o.spaet||null,hinw:o.hinw||null};o.dauer=du;o.frueh=fr;o.spaet=sp;o.hinw=hw;
+  if(!tid||!date){o.tech=null;o.date=null;o.time=null;o.status="offen"}else{if(abwesendAm(tid,date)){Object.assign(o,{dauer:vor.dauer,frueh:vor.frueh,spaet:vor.spaet,hinw:vor.hinw});toast(tech(tid).name+" ist an diesem Tag abwesend");return}o.tech=null;o.date=null;const sl=time||nextSlot(tid,date,du);o.tech=tid;o.date=date;o.time=sl;if(o.status==="offen")o.status="geplant"}
+  const w=[];if(vor.tech!==o.tech||vor.date!==o.date||vor.time!==o.time)w.push(o.tech?`Termin ${fmt(o.date)} ${o.time} · ${tech(o.tech).name}`:"Termin entfernt");
+  if(vor.dauer!==o.dauer)w.push(`Dauer ${de(o.dauer,2)} h`);if(vor.frueh!==o.frueh||vor.spaet!==o.spaet)w.push(`Zeitfenster ${o.frueh?fmt(o.frueh):"…"} bis ${o.spaet?fmt(o.spaet):"…"}`);if(vor.hinw!==o.hinw)w.push(o.hinw?"Hinweis an Techniker geändert":"Hinweis an Techniker entfernt");
+  if(w.length)verlaufEintrag(o,w.join(" · "));
+  const raus=o.date&&((o.frueh&&o.date<o.frueh)||(o.spaet&&o.date>o.spaet));S.odraft={};
+  S.drawer=null;save();render();toast(raus?`${o.id} gespeichert · Achtung: Termin außerhalb des Zeitfensters`:o.tech?`${o.id} gespeichert · Terminbestätigung jetzt im Auftrag senden`:`${o.id} gespeichert`);return}
+ if(d.otab){S.otab=d.otab;if(d.otab==="dok"){drawer();return}document.querySelectorAll("#layer [data-otab]").forEach(b=>{const an=b.dataset.otab===d.otab;b.setAttribute("aria-pressed",an);b.setAttribute("aria-selected",an)});document.querySelectorAll("#layer [data-opane]").forEach(x=>x.hidden=x.dataset.opane!==d.otab);const bd=$("#layer .body");if(bd)bd.scrollTop=0;return}
+ if(d.verwsave){const id=d.verwsave,F=S.vf||{},neu=id.startsWith("neu:");if(!String(F.name||"").trim()){toast("Bitte einen Namen eintragen");return}
+  const dat={};["typ","name","ansprech","tel","mobil","mail","str","plz","ort","notiz"].forEach(k=>{if(F[k]!=null&&String(F[k]).trim()!=="")dat[k]=String(F[k]).trim();else if(!neu)dat[k]=null});
+  const nid=neu?neueId():id;NF.setze("verwaltungen",nid,dat);
+  if(neu&&F._nv){const feld=id.split(":")[1];NF.setze("anlagen",F._nv,{[feld]:nid})}
+  S.vf=null;S.drawer=S.verwZurueck||null;S.verwZurueck=null;aufbauen();save();render();drawer();toast(neu?`${dat.typ} angelegt`:`${dat.name} gespeichert · gilt an allen ${verwAnlagen(nid).length} Anlagen`);return}
+ if(d.verwarch){const v=verw(d.verwarch);if(!v)return;NF.setze("verwaltungen",d.verwarch,{archiv:!v.archiv});S.vf=null;S.drawer=S.verwZurueck||null;S.verwZurueck=null;render();drawer();toast(v.archiv?"Wieder aktiv":"Archiviert. Bestehende Zuordnungen bleiben sichtbar.");return}
+ if(d.verwalle){const roh=NF.get("anlagen",d.verwalle)||{},L=NF.liste("anlagen").filter(x=>x.nv!==d.verwalle&&x.str&&x.str===roh.str&&x.plz===roh.plz);L.forEach(x=>NF.setze("anlagen",x.nv,{verw:roh.verw||null,hm:roh.hm||null}));aufbauen();drawer();toast(`Bei ${L.length} ${L.length===1?"Anlage":"Anlagen"} übernommen`);return}
  if(d.selmode){S.sel=d.selmode;S.drawer=null;save();render();return}
  if(d.atab){S.admTab=d.atab;S.emp=null;S.dbSel=S.dbSel||null;save();render();return}
  if(d.right){const[r,i]=d.right.split("|");if(r==="Geschäftsführung")return;const m=JSON.parse(JSON.stringify(S.matrix));m[r][PKEYS[+i]]=!m[r][PKEYS[+i]];NF.api("/api/rechte",{method:"PUT",body:m}).then(x=>{S.matrix=x.matrix;rechteAusMatrix();render();toast("Rechte gespeichert")}).catch(e=>toast(e.message));return}
@@ -2688,7 +3158,7 @@ document.addEventListener("click",e=>{
  if(t.id==="logout"){fetch("/auth/logout",{method:"POST"}).finally(()=>location.href="/");return}
  if(t.id==="matAdd"){S.mat.push({_id:neueId(),nr:"",bez:"",her:"",ek:0});save();render();return}
  if(t.id==="amAdd"){S.am.push({_id:neueId(),bez:"Neues Arbeitsmittel",art:"Messgerät",sn:"",wer:"",pruef:"Kalibrierung",iv:12,letzte:TODAY});save();render();return}
- if(d.empnew){S.view="adm";S.admTab="user";const used=TECHS.map(t=>t.fi);S.emp={name:"",rolle:"Monteur",start:addD(TODAY,30),base:"Gelnhausen",region:"",std:40,mail:"",tel:"",kurz:"",skills:["Gas"],fi:([1,2,3,4,5,6].find(i=>!used.includes(i))||3),aktiv:true};save();render();const f=$("#empf");if(f&&f.scrollIntoView)f.scrollIntoView({block:"start"});return}
+ if(d.empnew){S.view="adm";S.admTab="user";const used=TECHS.map(t=>t.fi);S.emp={name:"",rolle:"Monteur",start:addD(TODAY,30),base:"Gelnhausen",region:"",std:40,mail:"",tel:"",kurz:"",skills:["Gas"],einplanbar:true,fi:([1,2,3,4,5,6].find(i=>!used.includes(i))||3),aktiv:true};save();render();const f=$("#empf");if(f&&f.scrollIntoView)f.scrollIntoView({block:"start"});return}
  if(d.empedit){S.view="adm";S.admTab="user";S.emp=JSON.parse(JSON.stringify(tech(d.empedit)));S.emp.skills=S.emp.skills||[];
   {const g=S.emp.grenzen||{};S.emp.gBedarf=g.bedarf??"";S.emp.gBestellung=g.bestellung??"";S.emp.gFreigabe=g.freigabe??""}save();render();const f=$("#empf");if(f&&f.scrollIntoView)f.scrollIntoView({block:"start"});return}
  if(d.empx){S.emp=null;save();render();return}
@@ -2696,24 +3166,25 @@ document.addEventListener("click",e=>{
  if(t.id==="empSave"){const E=S.emp;if(E.name.trim().split(/\s+/).length<2){toast("Bitte Vor- und Nachnamen eintragen");return}
   if(!E.mail){toast("Bitte die Microsoft-365-Adresse eintragen");return}
   const body={name:E.name.trim(),email:E.mail.trim(),rolle:E.rolle,kuerzel:(E.kurz||initials(E.name)).toUpperCase(),telefon:E.tel||"",standort:E.base||"Biebergemünd",einsatzgebiet:E.region||"",
-   wochenstunden:+E.std||40,qualifikationen:E.rolle==="Monteur"?E.skills:[],farbe:+E.fi||1,eintritt:E.start||null};
+   wochenstunden:+E.std||40,qualifikationen:E.skills||[],einplanbar:!!E.einplanbar,vorgesetzter:E.vorg||null,farbe:+E.fi||1,eintritt:E.start||null};
   if(E.id)body.aktiv=E.aktiv!==false;if(RECHTE.preise&&E.kosten!=null&&E.kosten!=="")body.selbstkosten=+E.kosten;
+  if(ISADM())body.kaelte=!!E.kaelte;
   if(RECHTE.einkauf){const z=x=>{const v=String(x??"").trim();if(!v)return null;const n=parseFloat(v.replace(",","."));return isFinite(n)&&n>=0?n:null};
    body.grenzen={bedarf:z(E.gBedarf),bestellung:z(E.gBestellung),freigabe:z(E.gFreigabe)}}
   NF.api(E.id?`/api/mitarbeiter/${E.id}`:"/api/mitarbeiter",{method:E.id?"PATCH":"POST",body}).then(teamNeu).then(()=>{S.emp=null;render();toast(E.id?E.name+" gespeichert":`${E.name} angelegt · Zugang über Microsoft mit ${E.mail}`)}).catch(e=>toast(e.message));return}
- if(t.id==="nfSave"){if(!nrBereit("A",1))return;const F=S.nf,intern=F.art==="Intern";
+ if(t.id==="nfSave"){const F=S.nf,intern=F.art==="Intern";if(!intern&&!F.nv){toast("Bitte eine Anlage wählen");return}if(!nrBereit(NF.auftragsKreis(intern?"INTERN":F.nv),1))return;
   if(!intern&&!F.nv){toast("Bitte eine Anlage wählen");return}if(!F.leistung.trim()){toast("Bitte die Leistung beschreiben");return}
   if(F.tech&&!F.date){toast("Bitte auch ein Datum wählen oder den Monteur leer lassen");return}
-  const o={id:NF.nummer("A"),nv:intern?"INTERN":F.nv,art:F.art,quelle:"Büro",grund:intern?F.titel+": "+F.leistung.trim():F.leistung.trim(),leistung:intern?F.titel:F.leistung.trim(),abr:intern?"Keine":F.abr,pausch:F.pausch,dauer:parseFloat(F.dauer)||1,tech:null,date:null,time:null,status:"offen"};
-  if(F.tech&&F.date){if(absOn(F.tech,F.date,true).some(a=>a.art==="Urlaub")){toast(tech(F.tech).name+" hat an diesem Tag Urlaub");return}o.tech=F.tech;o.date=F.date;o.time=F.time||nextSlot(F.tech,F.date,o.dauer);o.status="geplant"}
+  const o={id:NF.auftragsNummer(intern?"INTERN":F.nv),nv:intern?"INTERN":F.nv,art:F.art,quelle:"Büro",grund:intern?F.titel+": "+F.leistung.trim():F.leistung.trim(),leistung:intern?F.titel:F.leistung.trim(),abr:intern?"Keine":F.abr,pausch:F.pausch,dauer:parseFloat(F.dauer)||1,tech:null,date:null,time:null,status:"offen"};
+  if(F.tech&&F.date){if(abwesendAm(F.tech,F.date)){toast(tech(F.tech).name+" ist an diesem Tag abwesend");return}o.tech=F.tech;o.date=F.date;o.time=F.time||nextSlot(F.tech,F.date,o.dauer);o.status="geplant"}
   S.orders.push(o);S.nf=null;S.drawer=null;if(o.status==="geplant")S.week=monday(o.date);S.view="plan";save();render();toast(`${o.id} angelegt${o.status==="geplant"?` · ${tech(o.tech).name}, ${fmtS(o.date)} ${o.time}`:" · steht unter „Einzuplanen“"}`);return}
  if(d.recprev){const[id,tid,dt,tm,dist]=d.recprev.split("|");S.preview={id,tech:tid,date:dt,time:tm,dist};S.drawer=null;S.view="plan";S.week=monday(dt);save();render();const g=$("#ghost");if(g&&g.scrollIntoView)g.scrollIntoView({block:"center",inline:"center",behavior:"smooth"});return}
  if(d.pvother){S.drawer="order:"+d.pvother;S.preview=null;save();render();return}
  if(d.pvx){S.preview=null;save();render();return}
  if(d.recgo){S.preview=null;const[id,tid,dt,tm]=d.recgo.split("|"),o=order(id);o.tech=tid;o.date=dt;o.time=tm;o.status="geplant";S.drawer=null;S.sel=null;save();render();toast(`${o.id} → ${tech(tid).name}, ${fmtS(dt)} ${tm} · erscheint in der App des Monteurs`);return}
- if(d.ounplan){S.drawer=null;unassign(d.ounplan);return}
+ if(d.ounplan){const o=order(d.ounplan);if(o)verlaufEintrag(o,"Aus dem Plan genommen");S.drawer=null;unassign(d.ounplan);return}
  if(t.id==="wAll"){const lim=S.wfilter==="alle"?"9999-12-31":addD(TODAY,+S.wfilter);S.wsel=S.anl.filter(a=>due(a)<=lim&&!openFor(a.nv,"Wartung")).map(a=>a.nv);save();render();return}
- if(t.id==="wGen"){const n=(S.wsel||[]).length;if(!nrBereit("A",n))return;(S.wsel||[]).forEach(nv=>{const a=anl(nv);S.orders.push({id:NF.nummer("A"),nv,art:"Wartung",quelle:"Wartungszyklus",grund:`Wartung lt. Vertrag ${a.vertrag||""}, fällig ${fmt(due(a))}`.trim(),dauer:a.kw>100?3.5:a.kw>40?2.5:1.5,tech:null,date:null,time:null,status:"offen",prio:due(a)<TODAY?"hoch":""})});
+ if(t.id==="wGen"){const n=(S.wsel||[]).length,je={};(S.wsel||[]).forEach(nv=>{const k=NF.auftragsKreis(nv);je[k]=(je[k]||0)+1});if(Object.entries(je).map(([k,z])=>nrBereit(k,z)).includes(false))return;(S.wsel||[]).forEach(nv=>{const a=anl(nv);S.orders.push({id:NF.auftragsNummer(nv),nv,art:"Wartung",quelle:"Wartungszyklus",grund:`Wartung lt. Vertrag ${a.vertrag||""}, fällig ${fmt(due(a))}`.trim(),dauer:a.kw>100?3.5:a.kw>40?2.5:1.5,tech:null,date:null,time:null,status:"offen",prio:due(a)<TODAY?"hoch":""})});
   S.wsel=[];save();render();toast(n+" Wartungsaufträge erzeugt – jetzt auf der Plantafel einplanen");return}
  if(d.wf){S.wfilter=d.wf;save();render();return}
  if(d.wtech){S.wtech=d.wtech;save();render();return}
@@ -2727,7 +3198,8 @@ document.addEventListener("click",e=>{
   save();render();toast(`${a.art} ${a.status} · ${tech(a.tech).name} wird in der App informiert${moved?` · ${moved} Einsätze zurück in „Einzuplanen“`:""}`);return}
  if(d.belok){S.bel.find(b=>b.id===d.belok).status="übergeben";save();render();toast("Beleg an Buchhaltung übergeben");return}
 });
-document.addEventListener("click",e=>{const c=e.target.closest("[data-cell]");if(!c||!S.sel||e.target.closest("[data-order]"))return;const[t,d]=c.dataset.cell.split("|");const id=S.sel;S.sel=null;assign(id,t,d)});
+document.addEventListener("click",e=>{const c=e.target.closest("[data-cell]");if(!c||e.target.closest("[data-order],[data-absedit],[data-aufg],button,a,input,select"))return;const[t,d]=c.dataset.cell.split("|");
+ if(S.sel){const id=S.sel;S.sel=null;assign(id,t,d);return}if(RECHTE.planung)zellMenu(t,d,e.clientX,e.clientY)});
 document.addEventListener("change",e=>{const t=e.target;
  if(t.id==="unterDatei"&&t.files&&t.files.length){unterlagenHinzu(t.dataset.unv,t.files);return}
 
@@ -2737,13 +3209,13 @@ document.addEventListener("change",e=>{const t=e.target;
  if(t.dataset.cfg){const v=t.type==="checkbox"?t.checked:t.type==="number"?(parseFloat(t.value)||0):t.value;setCfg(t.dataset.cfg,v);save();setTimeout(render,0);return}
  if(t.dataset.pausch){const a=anl(t.dataset.pausch);a.pausch=parseFloat(t.value)||undefined;if(!a.pausch)delete a.pausch;save();setTimeout(render,0);return}
  if(t.dataset.mat){const[i,f]=t.dataset.mat.split("|");S.mat[+i][f]=f==="ek"?(parseFloat(t.value)||0):t.value;save();setTimeout(render,0);return}
- if(t.dataset.am){const[i,f]=t.dataset.am.split("|");S.am[+i][f]=f==="iv"?(parseInt(t.value)||12):t.value;save();setTimeout(render,0);return}if(t.dataset.emp&&S.emp){S.emp[t.dataset.emp]=t.type==="checkbox"?t.checked:t.value;if(t.dataset.emp==="name"&&!S.emp.kurz)S.emp.kurz=initials(t.value);save();if(t.tagName==="SELECT"||t.dataset.emp==="name")setTimeout(render,0);return}if(t.dataset.empsk&&S.emp){const k=t.dataset.empsk;S.emp.skills=t.checked?[...new Set([...S.emp.skills,k])]:S.emp.skills.filter(x=>x!==k);save();return}if(t.dataset.nf&&S.nf){S.nf[t.dataset.nf]=t.value;save();if(t.tagName==="SELECT")setTimeout(drawer,0);return}if(t.dataset.betr){const a=anl(t.dataset.betr);a.betreuer=t.value||null;save();render();toast(a.nv+(a.betreuer?" → Pool "+tech(a.betreuer).name:" ohne Monteur"));return}if(t.dataset.wsel){const s=new Set(S.wsel||[]);t.checked?s.add(t.dataset.wsel):s.delete(t.dataset.wsel);S.wsel=[...s];save();render()}});
+ if(t.dataset.am){const[i,f]=t.dataset.am.split("|");S.am[+i][f]=f==="iv"?(parseInt(t.value)||12):t.value;save();setTimeout(render,0);return}if(t.dataset.emp&&S.emp){S.emp[t.dataset.emp]=t.type==="checkbox"?t.checked:t.value;if(t.dataset.emp==="rolle"&&!S.emp.id)S.emp.einplanbar=t.value!=="Innendienst";if(t.dataset.emp==="einplanbar")setTimeout(render,0);if(t.dataset.emp==="name"&&!S.emp.kurz)S.emp.kurz=initials(t.value);save();if(t.tagName==="SELECT"||t.dataset.emp==="name")setTimeout(render,0);return}if(t.dataset.empkaelte&&S.emp){S.emp.kaelte=t.checked;save();setTimeout(render,0);return}if(t.dataset.empsk&&S.emp){const k=t.dataset.empsk;S.emp.skills=t.checked?[...new Set([...S.emp.skills,k])]:S.emp.skills.filter(x=>x!==k);save();return}if(t.dataset.nf&&S.nf){S.nf[t.dataset.nf]=t.value;save();if(t.tagName==="SELECT")setTimeout(drawer,0);return}if(t.dataset.betr){const a=anl(t.dataset.betr);a.betreuer=t.value||null;save();render();toast(a.nv+(a.betreuer?" → Pool "+tech(a.betreuer).name:" ohne Monteur"));return}if(t.dataset.wsel){const s=new Set(S.wsel||[]);t.checked?s.add(t.dataset.wsel):s.delete(t.dataset.wsel);S.wsel=[...s];save();render()}});
 document.addEventListener("input",e=>{const t=e.target;if(t.dataset.af&&S.af&&t.tagName!=="SELECT"){S.af[t.dataset.af]=t.value;return}if(t.dataset.kf&&S.kf){S.kf[t.dataset.kf]=t.value;return}if(t.id==="dbq"){S.dbQ=t.value;save();const p=t.selectionStart;render();const n=$("#dbq");if(n){n.focus();try{n.setSelectionRange(p,p)}catch(x){}}return}if(t.dataset.emp&&S.emp&&t.type!=="checkbox"){S.emp[t.dataset.emp]=t.value;save()}if(t.dataset.nf&&S.nf&&t.tagName!=="SELECT"){S.nf[t.dataset.nf]=t.value;save()}});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&(S.drawer||S.sel||S.a4||S.rv)){if(S.rv)S.rv=null;else if(S.a4)S.a4=null;else{if(S.drawer&&BD){BD.weg();$("#layer").innerHTML=""}S.drawer=null;S.sel=null}save();render()}});
 (async()=>{
  $("#view").innerHTML='<div class="lade">N-Flow lädt …</div>';
  let ich=null;
- try{ich=await NF.start({sammlungen:["kunden","anlagen","auftraege","berichte","rechnungen","abwesenheiten","belege","zeiten","artikel","arbeitsmittel","einstellungen","fahrzeuge","mahnungen","angebote","bestellungen","eingangsrechnungen","lieferanten","bedarf","kostenstellen"],kurz:true,nummern:DRUCK?[]:["A","NV","K"]})}
+ try{ich=await NF.start({sammlungen:["kunden","anlagen","auftraege","berichte","rechnungen","abwesenheiten","belege","zeiten","artikel","arbeitsmittel","einstellungen","fahrzeuge","mahnungen","angebote","bestellungen","eingangsrechnungen","lieferanten","bedarf","kostenstellen","flaschen","verwaltungen","aufgaben"],kurz:true,nummern:DRUCK?[]:["A","NV","K"]})}
  catch(e){if(DRUCK){window.NF_DRUCK={fertig:true,fehler:e.message};return}$("#view").innerHTML=`<div class="lade">${esc(e.message)}</div>`;return}
  if(!ich){if(DRUCK)window.NF_DRUCK={fertig:true,fehler:"Druckmodus nicht angemeldet"};return}
  if(DRUCK){RECHTE=ich.rechte||{};S.voll={};aufbauen();drucken(DRUCK,DRUCK_Q.get("id")||"");return}
@@ -2753,9 +3225,12 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&(S.drawer||S.sel||S
   let m=/^#angebot=(.+)$/.exec(h);if(m&&RECHTE.kalkulation){S.view="kalk";S.kalkTab="angebot";S.kalkId=decodeURIComponent(m[1]);S.drawer=null;weg();return}
   m=/^#best=(.+)$/.exec(h);if(m&&RECHTE.einkauf){S.view="ein";S.einTab="best1";S.einBest=decodeURIComponent(m[1]);S.drawer=null;weg();return}
   m=/^#er=(.+)$/.exec(h);if(m&&RECHTE.einkauf){S.view="ein";S.einTab="er1";S.einEr=decodeURIComponent(m[1]);S.drawer=null;weg();return}
+  m=/^#zyk=(tag|woche|monat)$/.exec(h);if(m&&RECHTE.admin){S.view="set";S.zykV=null;S.drawer="zyk:"+m[1];weg();return}
+  m=/^#fz=(.+)$/.exec(h);if(m){S.view="fz";S.lagerForm=null;S.drawer="fzlager:"+decodeURIComponent(m[1]);weg();return}
   m=/^#bedarf=(.+)$/.exec(h);if(m&&RECHTE.einkauf){S.view="ein";S.einTab="bed1";S.einBed=decodeURIComponent(m[1]);S.einBedL=null;S.einBedA=null;S.drawer=null;weg();return}};
  ausLink();window.addEventListener("hashchange",()=>{ausLink();render()});
  S.voll={};aufbauen();render();adminLaden();
+ if(RECHTE.admin){const simKurz=()=>NF.api("/api/sim/kurz").then(z=>{if(!z.verfuegbar)return;S.simKurz=z;if(S.sim&&S.sim.zustand)Object.assign(S.sim.zustand,{an:z.an,uhr:z.uhr});simPille()}).catch(()=>{});simKurz();setInterval(()=>{if(!document.hidden)simKurz()},20000)}
  const beschaeftigt=()=>S.drawer||S.emp||S.a4||S.rv||S.preview||/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||"");
  NF.bei("aenderung",()=>{if(beschaeftigt()){S._spaeter=true;return}aufbauen();render()});
  NF.bei("status",()=>{const el=$("#syncst");if(el)el.outerHTML=syncHtml()});
@@ -2765,7 +3240,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&(S.drawer||S.sel||S
 async function teamNeu(){NF.team=await NF.api("/api/team");aufbauen()}
 function nrBereit(k,n){const l=(NF.lokal.lies("nummern",{})[k]||[]).length;if(l>=n)return true;
  toast("Nummern werden geladen, bitte gleich noch einmal tippen.");
- NF.api("/api/nummern",{method:"POST",body:{kreis:k,anzahl:Math.max(8,n)}}).then(r=>{const q=NF.lokal.lies("nummern",{});q[k]=(q[k]||[]).concat(r.nummern);NF.lokal.schreib("nummern",q)}).catch(e=>toast(e.message));return false}
+ NF.api("/api/nummern",{method:"POST",body:NF.nummernAnfrage(k,Math.max(8,n))}).then(r=>{const q=NF.lokal.lies("nummern",{});q[k]=(q[k]||[]).concat(r.nummern);NF.lokal.schreib("nummern",q)}).catch(e=>toast(e.message));return false}
 async function rechnungErzeugen(sb){const b=S.ber.find(x=>x.sb===sb);if(!b)return;const o=order(b.id)||{};
  if(o.abr==="Keine"){b.status="abgerechnet";save();render();toast(sb+": laut Auftrag nicht berechnen, als abgerechnet markiert");return}
  if(!S.voll[sb])await vollLaden(sb);

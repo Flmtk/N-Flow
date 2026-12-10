@@ -3,6 +3,7 @@ import webpush from "web-push";
 import { sql } from "./db.js";
 import { rechteLaden, type Rolle } from "./rechte.js";
 import { brauche, type Benutzer } from "./sitzung.js";
+import { krankGemeldet } from "./krank.js";
 
 /**
  * Push-Mitteilungen (Web Push). Funktioniert auf Android und auf dem iPhone,
@@ -20,6 +21,9 @@ export const ARTEN = {
   freigabe: "Angebote und Rechnungen zur Freigabe (Geschäftsführung)",
   lieferung: "Lieferungen: erwartet und quittiert",
   pruefung: "Rechnungen, die du prüfen sollst",
+  berichte: "Tages-, Wochen- und Monatsberichte (Geschäftsführung)",
+  aufgaben: "Neue oder geänderte Aufgaben vom Büro",
+  krank: "Krankmeldungen aus der App (Büro)",
 } as const;
 export type Art = keyof typeof ARTEN;
 
@@ -98,6 +102,19 @@ export async function nachSpeichern(s: string, id: string, alt: Daten | null, ne
       if (alt?.tech && alt.tech !== neu.tech && alt.tech !== b.id && alt.status === "geplant") {
         await senden([String(alt.tech)], "termine", "Termin abgegeben", `${await beschr(alt)} ist nicht mehr in deiner Tour (${id}).`);
       }
+    } else if (s === "aufgaben" && neu.tech && neu.tech !== b.id) {
+      const geaendert = !alt || ["titel", "von", "bis", "zeit", "tech", "beschreibung"].some((k) => JSON.stringify(alt[k]) !== JSON.stringify(neu[k]));
+      if (!geaendert || neu.erledigt) return;
+      const tag = (d: unknown) => new Date(String(d) + "T12:00").toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit" });
+      const wann = neu.von === neu.bis || !neu.bis ? tag(neu.von) : `${tag(neu.von)} – ${tag(neu.bis)}`;
+      await senden([String(neu.tech)], "aufgaben", alt && alt.tech === neu.tech ? "Aufgabe geändert" : "Neue Aufgabe", `${neu.titel ?? "Aufgabe"} · ${wann}${neu.zeit ? " · " + neu.zeit : ""}`);
+    } else if (s === "abwesenheiten" && neu.art === "Krank" && neu.tech === b.id && (!alt || alt.bis !== neu.bis || alt.von !== neu.von)) {
+      // Krankmeldung aus der App: Service und Vorgesetzter per Mail (hohe Priorität), Büro per Mitteilung
+      await krankGemeldet(neu, b);
+    } else if (s === "abwesenheiten" && !alt && neu.tech !== b.id && neu.status === "genehmigt") {
+      // Vom Büro direkt eingetragen (ohne Antrag)
+      const zeit = neu.von === neu.bis ? new Date(String(neu.von) + "T12:00").toLocaleDateString("de-DE") : `${new Date(String(neu.von) + "T12:00").toLocaleDateString("de-DE")} – ${new Date(String(neu.bis) + "T12:00").toLocaleDateString("de-DE")}`;
+      await senden([String(neu.tech)], "genehmigung", `${neu.art === "Krank" ? "Abwesend" : neu.art} eingetragen`, `${zeit}${neu.zeit ? " · " + neu.zeit : ""} · vom Büro`);
     } else if (s === "abwesenheiten" && alt && alt.status !== neu.status && neu.tech !== b.id && ["genehmigt", "abgelehnt"].includes(String(neu.status))) {
       const zeit = neu.von === neu.bis ? new Date(String(neu.von) + "T12:00").toLocaleDateString("de-DE") : `${new Date(String(neu.von) + "T12:00").toLocaleDateString("de-DE")} – ${new Date(String(neu.bis) + "T12:00").toLocaleDateString("de-DE")}`;
       await senden([String(neu.tech)], "genehmigung", `${neu.art} ${neu.status}`, `${zeit}${neu.zeit ? " · " + neu.zeit : ""}`);

@@ -155,13 +155,24 @@ export async function angebotRouten(app: FastifyInstance) {
   });
 
   route("freigeben", async (b, id, a) => {
-    if (a.status !== "pruef") throw nein("Das Angebot liegt nicht zur Freigabe vor.");
-    const ersteller = String((a.erstellt as Daten | undefined)?.von ?? ""), einreicher = String((a.eingereicht as Daten | undefined)?.von ?? "");
-    if (b.id === ersteller || b.id === einreicher) throw nein("Vier-Augen-Prinzip: Freigeben muss die andere Geschäftsführung.", 403);
-    const tage = Number(a.gueltigTage ?? 30);
-    const bis = new Date(Date.now() + tage * 86400000).toISOString().slice(0, 10);
+    // Unter der Freigabegrenze (Einstellungen › Kalkulation, Standard 1.000 € netto) gibt der Ersteller selbst frei
+    const [k] = await sql<{ d: Daten }[]>`select daten as d from daten where sammlung = 'einstellungen' and id = 'kalkulation' and not geloescht`;
+    const grenze = Number(k?.d?.freigabeAb ?? 1000), netto = angebotSummen(a).netto, unter = grenze > 0 && netto < grenze;
+    if (unter) {
+      if (!["entwurf", "pruef"].includes(String(a.status))) throw nein("Das Angebot ist schon freigegeben.");
+      if (!((a.positionen ?? []) as unknown[]).length) throw nein("Das Angebot hat noch keine Positionen.", 400);
+      if (!String(((a.kunde ?? {}) as Daten).name ?? "").trim()) throw nein("Bitte zuerst den Auftraggeber eintragen.", 400);
+    } else {
+      if (a.status !== "pruef") throw nein(`Ab ${eur(grenze)} netto muss das Angebot zur Freigabe an die andere Geschäftsführung.`);
+      const ersteller = String((a.erstellt as Daten | undefined)?.von ?? ""), einreicher = String((a.eingereicht as Daten | undefined)?.von ?? "");
+      if (b.id === ersteller || b.id === einreicher) throw nein("Vier-Augen-Prinzip: Freigeben muss die andere Geschäftsführung.", 403);
+    }
+    // Gültig bis: von Hand festgelegtes Datum, sonst Standard-Tage ab heute
+    const tage = Number(a.gueltigTage ?? 30), hand = typeof a.gueltigHand === "string" && /^\d{4}-\d{2}-\d{2}$/.test(a.gueltigHand) ? a.gueltigHand : null;
+    if (hand && hand < jetzt().slice(0, 10)) throw nein(`Das Gültig-bis-Datum ${datum(hand)} liegt in der Vergangenheit. Bitte im Angebot anpassen.`);
+    const bis = hand ?? new Date(Date.now() + tage * 86400000).toISOString().slice(0, 10);
     let d = await aendern(id, { status: "frei", freigabe: wer(b), gueltigBis: bis, datum: jetzt().slice(0, 10), anmerkung: null }, b, "Freigegeben");
-    await protokolliere(b.name, "Angebot freigegeben", `${id} · ${eur(angebotSummen(a).netto)} netto`);
+    await protokolliere(b.name, "Angebot freigegeben", `${id} · ${eur(netto)} netto${unter ? ` · unter der Freigabegrenze von ${eur(grenze)}, ohne zweite Freigabe` : ""}`);
     const v = await versandVorbereiten(id, d);
     d = await aendern(id, { versand: { mail: v.mail, fehler: v.fehler ?? null, zeit: jetzt() } }, b, v.mail ? "Mail an rechnung@ gesendet" : "Mail an rechnung@ fehlgeschlagen");
     return { ...d, hinweis: v.mail ? null : v.fehler };

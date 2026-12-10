@@ -54,6 +54,13 @@ export const SAMMLUNGEN: Record<string, Regel> = {
   // Bedarfsmeldung: der Monteur meldet, was er braucht. Das Büro macht daraus eine Bestellung.
   bedarf: { lesen: "eigene", schreiben: "eigene", loeschen: "einkauf", eigen: true, kreis: "BM", schluessel: "nr" },
   kostenstellen: { lesen: "eigene", schreiben: "einkauf", loeschen: "admin", schluessel: "nr" },
+  // Kälte: Kältemittel- und Stickstoffflaschen mit allen Wägungen. Schreiben nur, wer das
+  // Wiegesystem freigeschaltet hat (oder das Büro mit Plantafel-Recht), siehe pruefe().
+  flaschen: { lesen: "eigene", schreiben: "eigene", loeschen: "admin", schluessel: "id" },
+  // Hausverwaltungen und Hausmeister: einmal gepflegt, an den Anlagen nur verknüpft (verw, hm).
+  verwaltungen: { lesen: "eigene", schreiben: "planung", loeschen: "admin", schluessel: "id" },
+  // Aufgaben vom Büro an einen Mitarbeiter (z. B. Fahrzeug zum TÜV). Der Monteur sieht nur seine und hakt sie ab.
+  aufgaben: { lesen: "eigene", schreiben: "eigene", loeschen: "planung", eigen: true, schluessel: "id" },
 };
 
 /** Einstellungen: „preise“ (Preise, Warnungen) nur mit Recht „preise“, „allgemein“ für alle lesbar. */
@@ -82,6 +89,38 @@ const FORMAT: Record<Kreis, (n: number, jahr: number) => string> = {
 };
 const MIT_JAHR: Record<Kreis, boolean> = { A: true, SB: true, RE: true, NV: false, K: false, ANG: true, W: true, B: true, ER: true, BM: true };
 
+/** Kennzahlen der Auftragsnummern je Bereich (Energie der Anlage). In den Einstellungen änderbar. */
+export const KENNZAHL_STANDARD: Record<string, string> = { Gas: "17", "Wärmepumpe": "18", "Öl": "16", "Kälte": "19", Sonstige: "15", INTERN: "10" };
+
+/**
+ * Auftragsnummer = Kennzahl des Bereichs + fortlaufende Zahl, ohne Jahr: 1701, 1702 … 1799, 17100.
+ * Jeder Bereich zählt für sich (Kreis „A17“, „A18“ …). Lücken sind bei Aufträgen erlaubt.
+ */
+export async function auftragsnummernZiehen(kz: string, anzahl: number, db: typeof sql = sql): Promise<string[]> {
+  if (!/^\d{2}$/.test(kz)) throw new Error("Ungültige Kennzahl für Auftragsnummern.");
+  const [z] = await db<{ letzte: number }[]>`
+    insert into nummernkreise (kreis, jahr, letzte) values (${"A" + kz}, 0, ${anzahl})
+    on conflict (kreis, jahr) do update set letzte = nummernkreise.letzte + ${anzahl}
+    returning letzte`;
+  return Array.from({ length: anzahl }, (_, i) => kz + String(z.letzte - anzahl + 1 + i).padStart(2, "0"));
+}
+
+/** Kennzahl für eine Anlage (nach ihrer Energieart), mit den Werten aus den Einstellungen. */
+export async function kennzahlFuer(nv: string | undefined, db: typeof sql = sql): Promise<string> {
+  const [e] = await db<{ d: Record<string, unknown> }[]>`select daten as d from daten where sammlung = 'einstellungen' and id = 'allgemein'`;
+  const kz: Record<string, string> = { ...KENNZAHL_STANDARD };
+  for (const [k, v] of Object.entries((e?.d?.auftragsnr ?? {}) as Record<string, unknown>)) if (/^\d{2}$/.test(String(v))) kz[k] = String(v);
+  if (!nv || nv === "INTERN") return String(kz.INTERN);
+  const [a] = await db<{ en: string | null }[]>`select daten->>'en' as en from daten where sammlung = 'anlagen' and id = ${nv}`;
+  return String(kz[a?.en ?? "Gas"] ?? kz.Sonstige);
+}
+
+/** Eine neue Auftragsnummer für diese Anlage (Server: Störmeldung über QR, Simulation). */
+export async function auftragsnummer(nv: string | undefined, db: typeof sql = sql): Promise<string> {
+  const [id] = await auftragsnummernZiehen(await kennzahlFuer(nv, db), 1, db);
+  return id;
+}
+
 /** Zieht fortlaufende Nummern. Rechnungsnummern nur einzeln beim Anlegen (lückenlos). */
 export async function nummernZiehen(kreis: Kreis, anzahl: number, db: typeof sql = sql): Promise<string[]> {
   const jahr = MIT_JAHR[kreis] ? new Date().getFullYear() : 0;
@@ -103,8 +142,19 @@ function pruefe(s: string, b: Benutzer, r: Rechte, alt: Daten | null, neu: Daten
   if (SAMMLUNGEN[s].eigen && !r.planung) {
     if (alt && tech(alt) !== ich) return "Das ist nicht dein Eintrag.";
     if (tech(neu) !== ich) return "Das ist nicht dein Eintrag.";
-    if ((s === "abwesenheiten" || s === "belege") && neu.status !== ((alt?.status as string) ?? "offen")) {
+    // Krankmeldung aus der App gilt sofort (kein Antrag). Sie bleibt dabei eine Krankmeldung.
+    const krankmeldung = s === "abwesenheiten" && neu.art === "Krank" && neu.status === "genehmigt" && (!alt || alt.art === "Krank");
+    if ((s === "abwesenheiten" || s === "belege") && !krankmeldung && neu.status !== ((alt?.status as string) ?? "offen")) {
       return "Genehmigen kann nur das Büro.";
+    }
+    if (s === "abwesenheiten" && alt?.art === "Krank" && neu.art !== "Krank") return "Eine Krankmeldung ändert nur das Büro.";
+    if (s === "aufgaben") {
+      if (!alt) return "Aufgaben legt das Büro an.";
+      // Der Monteur darf nur abhaken (und das Abhaken zurücknehmen)
+      for (const k of Object.keys({ ...alt, ...neu })) {
+        if (["erledigt", "erledigtAm", "erledigtVon"].includes(k)) continue;
+        if (JSON.stringify(alt[k]) !== JSON.stringify(neu[k])) return "Aufgaben ändert nur das Büro. Abhaken geht.";
+      }
     }
   }
   if (s === "auftraege" && !r.planung) {
@@ -165,11 +215,30 @@ function pruefe(s: string, b: Benutzer, r: Rechte, alt: Daten | null, neu: Daten
       Object.assign(neu, { status: "offen", erstellt: { von: b.id, name: b.name, zeit: new Date().toISOString() }, verlauf: [] });
     }
   }
+  if (s === "flaschen" && !r.planung) {
+    if (!b.kaelte) return "Das Wiegesystem ist für dich nicht freigeschaltet. Das macht die Administration unter Mitarbeiter.";
+  }
+  if (s === "flaschen") flaschenBuchungen(alt, neu);
   if (s === "anlagen" && !r.planung && alt) {
     // Vertragsdaten und Pool-Zuordnung bestimmt das Büro
-    for (const k of ["betreuer", "pausch", "vertrag", "zyk", "hinweise"]) neu[k] = alt[k];
+    for (const k of ["betreuer", "pausch", "vertrag", "zyk", "hinweise", "verw", "hm"]) neu[k] = alt[k];
   }
   return null;
+}
+
+/**
+ * Wägungen einer Flasche werden nur angehängt, nie geändert oder gelöscht: sie sind der Nachweis
+ * über das Kältemittel. Zwei Handys können offline gleichzeitig buchen, darum werden die Buchungen
+ * hier nach ihrer ID zusammengeführt statt überschrieben. Der Inhalt ist immer die Summe der Mengen.
+ */
+function flaschenBuchungen(alt: Daten | null, neu: Daten): void {
+  const altB = Array.isArray(alt?.buchungen) ? (alt!.buchungen as Daten[]) : [];
+  const neuB = Array.isArray(neu.buchungen) ? (neu.buchungen as Daten[]) : [];
+  const da = new Set(altB.map((x) => String(x.id)));
+  const alle = altB.concat(neuB.filter((x) => x && typeof x === "object" && x.id && !da.has(String(x.id))));
+  alle.sort((x, y) => String(x.zeit ?? "").localeCompare(String(y.zeit ?? "")));
+  neu.buchungen = alle;
+  neu.inhalt = Math.round(alle.reduce((s, x) => s + (Number(x.menge) || 0), 0) * 1000) / 1000;
 }
 
 interface Zeile {
@@ -357,10 +426,16 @@ export async function datenRouten(app: FastifyInstance): Promise<void> {
   });
 
   /** Nummern vorab holen, damit die App auch ohne Netz Berichte und Aufträge anlegen kann. */
-  app.post<{ Body: { kreis: Kreis; anzahl?: number } }>("/api/nummern", { preHandler: brauche("eigene") }, async (anfrage, antwort) => {
+  app.post<{ Body: { kreis: Kreis; anzahl?: number; kz?: string } }>("/api/nummern", { preHandler: brauche("eigene") }, async (anfrage, antwort) => {
     const { kreis } = anfrage.body ?? ({} as { kreis: Kreis });
-    if (!["A", "SB", "NV", "K"].includes(kreis)) return antwort.code(400).send({ fehler: "Unbekannter Nummernkreis." });
     const anzahl = Math.min(20, Math.max(1, Number(anfrage.body.anzahl ?? 5)));
+    // Auftragsnummern je Bereich: kreis „A“ mit Kennzahl, z. B. kz „18“ → 1801, 1802 …
+    if (kreis === "A" && anfrage.body.kz !== undefined) {
+      const kz = String(anfrage.body.kz);
+      if (!/^\d{2}$/.test(kz)) return antwort.code(400).send({ fehler: "Ungültige Kennzahl." });
+      return { nummern: await auftragsnummernZiehen(kz, anzahl) };
+    }
+    if (!["A", "SB", "NV", "K"].includes(kreis)) return antwort.code(400).send({ fehler: "Unbekannter Nummernkreis." });
     return { nummern: await nummernZiehen(kreis, anzahl) };
   });
 }

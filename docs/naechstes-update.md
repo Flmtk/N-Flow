@@ -1,38 +1,194 @@
-# N-Flow · Liste der Updates
+## Update vom 10.12.2026 — Plantafel, Aufgaben, Krankmeldung, Auftragsnummern je Bereich
 
-## Update „Kalkulation für alle Gewerke, Prämie in der Marge" (05.12.2026)
-
-Einspielen: `cd /docker/n-flow-test && sh ops/update.sh`. Keine neuen Einträge in der `.env`, keine Migration.
+Einspielen: `cd /docker/n-flow-test && sh ops/update.sh`. **Migration 013** (Spalte `vorgesetzter` bei den Mitarbeitern, läuft beim Start automatisch). App-Cache v26. Enthält auch das Update „Auftrag mit Reitern, Hausverwaltung und Hausmeister“.
 
 **Nach dem Einspielen:**
-- Büro neu laden. Am Handy N-Flow einmal ganz schließen und neu öffnen (App-Cache v20).
-- Unter Kalkulation › Einstellungen die Zeiten im Katalog füllen. Sie stehen **pauschal auf 1,0 h** — geschätzt habe ich bewusst nichts, das werden deine Erfahrungswerte. Bis dahin stimmt der Angebotspreis, nur die Marge rechnet mit 1,0 h.
-- Dort ebenfalls die Prämienwerte prüfen: Satz, Höchstbetrag, Mindestlaufzeit, Laufzeit neuer Verträge.
+1. Büro neu laden, N-Flow am Handy einmal ganz schließen und neu öffnen.
+2. Einstellungen › Allgemein › **Auftragsnummern**: Kennzahlen prüfen (Gas 17, Wärmepumpe 18, Öl 16, Kälte 19, Sonstige 15, Intern 10).
+3. Einstellungen › Allgemein › Firmendaten › **Service-E-Mail**: an diese Adresse geht die Krankmeldung.
+4. Administration › Mitarbeiter: bei jedem den **Vorgesetzten** setzen (leer = Geschäftsführung).
 
-**Kalkulation**
-- [x] Der Katalog hatte vier Positionen, alle aus dem Gasnetz. Jetzt **26 Positionen über fünf Sparten**: Wärmepumpe, Brenner, Heizsystem, Gas und Sonstiges.
-- [x] Die Zeiten je Position stehen **pauschal auf 1,0 h** und sind von dir zu füllen — erfundene Richtwerte sähen belastbar aus, wären es aber nicht.
-- [x] Jede Position trägt eine **Sparte** und eine **Leistungsart** (Inbetriebnahme, Wartung, Störung, Messung, Umbau, Beratung). Über dem Katalog wählst du die Sparte, die Knöpfe filtern sich — dasselbe in den Einstellungen.
-- [x] **Zuschläge je Position**: Zugänglichkeit und Altanlage je 25 %, zweiter Monteur und Wochenende je 100 %, Notdienst 50 %. Sie wirken auf die internen Stunden, nicht auf den Angebotspreis — der Kunde sieht sie nicht, deine Marge schon.
-- [x] **Rahmenbedingungen nach Sparte.** Die DVGW-Texte erscheinen nur noch bei Gas. Neu dazu: F-Gase und Dichtheitsprüfung sowie Elektroanschluss und Aufstellort bei der Wärmepumpe, Abgasmessung nach 1. BImSchV beim Brenner, hydraulischer Abgleich und Trinkwasserhygiene beim Heizsystem. Vorgeschlagen wird, was zu den Positionen im Angebot passt; „Alle anzeigen" holt den Rest.
+**Plantafel**
+- Unter dem Namen stehen keine Stunden mehr, dafür ein **i**: Telefon, Qualifikationen, Fahrzeug mit Lagerbestand und Link „Fahrzeug und Lager öffnen“ (neues Fenster, Direktlink `#fz=`).
+- Klick auf ein freies Feld: **Neue Aufgabe**, **Auftrag anlegen** (Mitarbeiter und Tag vorbelegt), **Abwesenheit** Krank, Urlaub oder Block. Vom Büro eingetragen gilt sofort, ohne Antrag.
+- Krank steht im Plan nur als rotes **„Abwesend“**. Termine an dem Tag bleiben stehen und sind rot markiert („Aufmerksamkeit erforderlich“), dazu ein Eintrag unter „Braucht Aufmerksamkeit“. Abwesend sperrt die Planung wie Urlaub.
+- Abwesenheiten und Aufgaben im Plan anklicken zum Bearbeiten oder Löschen.
 
-**Material aus dem Artikelstamm**
-- [x] Eine Katalogposition kann eine **Materialliste** tragen. Nummern und Preise kommen aus dem Artikelstamm unter Einstellungen › Preise und Material; der Verkaufspreis entsteht aus dem EK plus Materialaufschlag.
-- [x] Beim Einfügen wandert das Material in den Angebotspreis und der Einkaufspreis in die interne Rechnung. Fehlt ein Artikel im Stamm, sagt N-Flow es sofort.
+**Aufgaben (neu)**
+- Titel, Kategorie, Von/Bis, Uhrzeit optional, Beschreibung. Mitteilung aufs Handy (neue Mitteilungsart „Aufgaben“).
+- In der App unter „Heute“ zum Abhaken, auch offline. Der Monteur darf nur abhaken, ändern kann das Büro.
+- Mit Uhrzeit hält die Aufgabe die Zeit bei der Einplanung frei. Aufgaben stehen auch im Kalender-Abo.
 
-**Prämie in der Marge**
-- [x] Die Prämie für vermittelte Wartungsverträge zählt jetzt als **einmalige Kosten** in der internen Rechnung: 5 % vom Netto-Jahreswert je Vertrag, höchstens 250 €, erst ab 24 Monaten Laufzeit.
-- [x] Der Jahreswert folgt dem **Wartungszyklus der Anlage** — bei halbjährlicher Wartung zählt die Pauschale doppelt.
-- [x] Angezeigt werden **beide Margen**: die mit der einmaligen Prämie und die des Folgejahres ohne sie. So siehst du, was im ersten Jahr hängen bleibt und was danach.
-- [x] Der Textbaustein zum Wartungsvertrag nennt jetzt **zwei Jahre Laufzeit** statt einem. Vorher hätte die Bedingung „mindestens zwei Jahre" nie zugetroffen und es hätte nie eine Prämie gegeben.
+**Krankmeldung aus der App**
+- Ich › Zeiten › **Krank**: von, bis voraussichtlich, die betroffenen Termine werden angezeigt. Gilt sofort.
+- Sofort eine Mail mit **hoher Priorität** an die Service-E-Mail und an den Vorgesetzten, mit den betroffenen Terminen. Kein Grund, keine Diagnose. **Keine Mail an Kunden.** Das Büro bekommt zusätzlich eine Mitteilung („Krankmeldungen“).
 
-**Intranet**
-- [x] Der Monteur bekommt jetzt auch eine Mitteilung, wenn **neue Unterlagen im Intranet abgelegt** oder vorhandene ersetzt werden — bisher nur bei Neuigkeiten. Bis zu drei Änderungen kommen einzeln, darüber als eine Sammelmeldung.
+**Auftragsnummern je Bereich**
+- Kennzahl + fortlaufend, ohne Jahr: Gas 1701, 1702 …, Wärmepumpe 1801 … Nach 99 geht es mit 17100 weiter.
+- Der Bereich kommt aus der Energieart der Anlage. Die App hält je Bereich einen kleinen Vorrat für offline. Bisherige Aufträge behalten ihre A-Nummer.
 
-**Noch offen:**
-- [ ] Die Zeiten im Leistungskatalog: 26 Positionen, alle auf 1,0 h.
-- [ ] Der Monteur sieht seine Prämie noch nicht in der App — bisher steht sie nur im Intranet und in der Kalkulation.
-- [ ] Artikelstamm per DATANORM: braucht ein Großhändlerkonto mit DATANORM-Zugang.
+**Weiteres**
+- Wochenbericht: Urlaub und Krankheit senken das Soll in der Auslastung.
+
+---
+
+## Update vom 06.12.2026 (2) — Simulation und Berichte von Hand
+
+Einspielen: `cd /docker/n-flow-test && sh ops/update.sh`. **Migration 011** (Tabelle `simulation_log`, läuft beim Start automatisch). App-Cache unverändert.
+
+**Angebote:**
+- Angebote unter 1.000 € netto gibt der Ersteller selbst frei („Freigeben“ statt „Zur Freigabe an …“). Ab 1.000 € bleibt es beim Vier-Augen-Prinzip. Grenze einstellbar unter Kalkulation › Einstellungen › „Zweite Freigabe ab“ (0 = immer Vier-Augen). Das Protokoll vermerkt die Freigabe ohne zweite Person.
+- Alle Zeilen im Angebot lassen sich löschen, auch die festen Nebenkosten (Anfahrt usw., mit * markiert).
+- Neues Feld „Gültig bis“ rechts im Angebot: Datum von Hand setzen. Leer bleibt es beim Standard (Tage ab Freigabe aus den Einstellungen). Bei der Freigabe wird das Datum übernommen; liegt es in der Vergangenheit, lehnt N-Flow die Freigabe mit Hinweis ab. Nach der Freigabe ändert man es über „Neue Fassung“.
+
+**Ausprobieren:**
+1. Büro › Administration › **Simulation und Prüfung**: Simulation einschalten, Tempo wählen. Unten links erscheint „Simulation läuft“ mit der Uhr der Simulation.
+2. Plantafel, Berichte, Rechnungen, Einkauf und die Monteur-App füllen sich wie im echten Betrieb. Unter „Auffälligkeiten“ steht, was N-Flow dabei bemerkt.
+3. Zum Schluss „Simulation beenden und Daten entfernen“. Alles Simulierte ist danach weg, echte Daten bleiben unberührt.
+4. Einstellungen › Benachrichtigungen › **Tagesbericht / Wochenbericht / Monatsbericht**: Vorschau ansehen, an die Empfänger oder nur an dich senden. Während einer Simulation kannst du auf „Uhr der Simulation“ umschalten.
+
+---
+
+### Simulation Tagesbetrieb (nur Testumgebung)
+
+- Eigene Uhr in Schritten von 10 Minuten, Werktage 7–17 Uhr. Ein Arbeitstag dauert je nach Tempo etwa 30, 10 oder 3 Minuten.
+- Was passiert: Störungen (Telefon, QR, Mail) und fällige Wartungen kommen rein, das Büro plant nach Qualifikation und freier Zeit ein, Monteure arbeiten ab und schreiben Berichte, legen Folgeaufträge an und melden Material. Kunden sagen ab, Monteure werden krank und das Büro plant um. Der Einkauf bestellt, Lieferanten bestätigen und liefern, Eingangsrechnungen laufen durch Prüfung, Freigabe und Zahlung. Berichte werden geprüft und abgerechnet, Kunden bezahlen. Abends werden die Arbeitszeiten gebucht.
+- „Typische Fehler einstreuen“: ab und zu Fehlplanung, vergessene Arbeitszeit, doppelte Störmeldung, säumiger Kunde, kurzes Zahlungsziel.
+- Sicherheit: alle simulierten Datensätze tragen `sim: true`. Keine Mails an Kunden oder Lieferanten, keine SharePoint-Ablage, kein Lagerabgang. Push an die Monteure nur, wenn eingeschaltet. Im Echtbetrieb ist die Simulation gesperrt.
+- Die simulierten Tage laufen der echten Uhr voraus. In der App stehen die Einsätze deshalb an den jeweiligen Tagen, nicht unter „Heute“.
+
+### Prüfung auf Auffälligkeiten
+
+Doppelbelegung, Überbuchung, Abwesende verplant, fehlende Qualifikation, liegengebliebene Störung mit hoher Priorität, doppelte Aufträge, Anlage fehlt, nicht abgeschlossene Einsätze, ungeprüfte Berichte, überfällige Rechnungen und Wartungen, unbestätigte Bestellungen, liegende Bedarfsmeldungen, verpasste Zahlungsziele, fehlende Arbeitszeiten. Läuft auch im Echtbetrieb und liefert die Warnungen für die Berichte.
+
+### Berichte von Hand
+
+Tages-, Wochen- und Monatsbericht mit den Inhalten aus den Einstellungen (Einsätze, Umsatz, Offene Posten mit Einkauf, Wartungsquote, Auslastung je Monteur, Warnungen; im Monat zusätzlich das Rohergebnis). Versand per E-Mail von info@ und als Push (neue Mitteilungsart „Berichte“). Ist kein Empfänger angehakt, geht er nur an dich. Der zeitgesteuerte Versand ist noch **nicht** eingeschaltet.
+
+---
+
+## Update vom 06.12.2026 — Wärmepumpe, Kälte und Wiegesystem
+
+Einspielen: `cd /docker/n-flow-test && sh ops/update.sh`. **Migration 010** (Spalte `kaelte` bei Mitarbeiter, läuft beim Start automatisch). App-Cache v23.
+
+**Nach dem Einspielen:**
+1. Büro neu laden, N-Flow am Handy einmal ganz schließen und neu öffnen.
+2. Administration › Mitarbeiter: bei jedem Monteur, der Kältemittel bewegen darf, **„Wiegesystem freischalten“** anhaken. Das darf nur die Administration, jede Änderung steht im Protokoll. Ohne Haken sieht der Monteur keine Flaschen und keinen Schritt „Kältemittel“, und der Server lehnt Flaschenbuchungen ab.
+3. Einstellungen › Allgemein: die **Nummer des Unternehmenszertifikats F-Gase** eintragen (erscheint auf jeder Wiegeliste).
+4. Bei Wärmepumpen in den Anlagen **Kältemittel und Füllmenge** nachtragen (Anlage bearbeiten). Ohne Kältemittel rechnet das Messblatt keine Überhitzung und Unterkühlung.
+5. Fahrzeuge › „Leere Flaschenanhänger drucken“: Bogen 3 × 8 auf wetterfeste Etiketten drucken, an die Flaschen hängen.
+
+---
+
+### 1. Wärmepumpen-Wartung in der App
+
+- Aufträge auf Wärmepumpen und Kälteanlagen bekommen eigene Schritte: **Anlage** (Hydraulik, Puffer, Hybrid, Warmwasserspeicher ja/nein mit Marke und Inhalt, Software, online ja/nein mit Zugangscode), **Messung** (Quelle, Kältekreis, Heizseite für Luft-, Sole- und Wasser-Wärmepumpen), **Elektrik** (Spannungen, Ströme, Drehfeld, Fehlerspeicher), dann wie gewohnt Befund, Material, Prüfung, Zeiten und Abschluss.
+- t₀, t_c, Überhitzung, Unterkühlung, Heißgasüberhitzung, Druckverhältnis, Spreizungen, Heizleistung und Leistungszahl rechnet N-Flow selbst, mit Ampel gegen Richtwerte. Die Sättigungstabellen kommen aus CoolProp (R290, R32, R410A, R134a, R407C, R1234ze, R744, R404A, R507A).
+- Die Anlagendaten werden beim Abschluss in die Anlage übernommen und beim nächsten Mal vorbefüllt.
+- Der Zugangscode bleibt intern und steht **nicht** im Servicebericht.
+- Im Servicebericht zwei neue Seiten „Messblatt Wärmepumpe“ statt des Brenner-Messblatts.
+
+### 2. Abschluss und Tagesabschluss
+
+- Nach „Abschluss“ beim Kunden: Bestätigung mit „Abschluss › Nächster Auftrag“ und Knopf direkt zum nächsten Einsatz. Gilt für alle Auftragsarten.
+- Der Tagesabschluss steht unten in der Liste „Heute“, ist immer zugeklappt und zeigt aufgeklappt die Aufträge des Tages.
+
+### 3. Wiegesystem Kältemittel und Stickstoff (nur mit Freischaltung)
+
+- Flaschen bekommen einen NOVIS-Anhänger mit QR-Code. Scannen öffnet die Flasche, ein unbekannter Anhänger startet „Flasche aufnehmen“ (Art, Kältemittel, Lieferant, Pfand, Leergewicht, Bruttogewicht).
+- Im Einsatz: Schritt **Kältemittel** mit Absaugen und Befüllen (Flasche scannen, vorher/nachher wiegen) und Stickstoff nach Gewicht, Liter rechnet N-Flow (1,185 kg/m³, 15 °C).
+- An der Flasche: Kontrollwägung, Umpumpen von Neuware in Anlagen- oder Recyclingflasche, Lager/Fahrzeug, Rückgabe an den Händler.
+- Jede Bewegung ist eine Buchung. Der Server führt Buchungen von mehreren Handys zusammen, löscht nie eine und rechnet den Bestand selbst.
+- Zurückgegebene Flaschen bleiben mit ganzem Verlauf gelistet. Bei der Rückgabe legt N-Flow die **Wiegeliste der Flasche** als PDF in SharePoint ab (Kältemittel › Flaschen › Jahr), Aufbewahrung mindestens 5 Jahre.
+- Pro Auftrag kommt eine Seite **„Wiegeliste Kältemittel“** in den Servicebericht (Anschrift, Datum, Flaschen, Mengen, CO₂-Äquivalent, Bilanz).
+- Büro: Fahrzeuge › Flaschenübersicht mit Verlauf, Bilanz und Abweichungswarnung (> 0,2 kg aus Kontrollwägungen), Wiegeliste als PDF, Anhänger nachdrucken.
+
+### Offen
+
+- Stickstoff-Bezugstemperatur 15 °C mit dem Lieferanten abgleichen.
+- Nach diesem Update ausarbeiten: Einkauf und DATEV-Anbindung. E-Rechnung bleibt auf der Liste.
+
+---
+
+## Update vom 05.12.2026 — Kalkulation
+
+Einspielen: `cd /docker/n-flow-test && sh ops/update.sh`. **Keine Migration.** App-Cache v22.
+
+**Nach dem Einspielen:**
+1. Büro neu laden, N-Flow am Handy einmal ganz schließen und neu öffnen.
+2. Kalkulation › Einstellungen: **die Zeiten im Leistungskatalog füllen.** Alle 26 Positionen stehen pauschal auf 1,0 h — geschätzt habe ich bewusst nichts. Bis dahin stimmt der Angebotspreis, nur die Marge rechnet mit einer Stunde.
+3. Dort ebenfalls prüfen: die sieben **Sockelzeiten je Anlagentyp**, die **Prämienwerte** und die **Arbeitszeit je Tag** (unter Interne Kosten, Vorgabe 8 h).
+4. Im Richtpreis ein paar Postleitzahlen durchprobieren, ob die Zonen passen. Frankfurt liegt bei 59 km und Offenbach bei 52 — beide knapp über der 50-km-Grenze und damit Zone 3.
+
+---
+
+### 1. Kalkulation für alle Gewerke
+
+- Der Katalog kannte nur Gas: vier Positionen. Jetzt **26 Positionen über fünf Sparten** — Wärmepumpe, Brenner, Heizsystem, Gas, Sonstiges. Oben wählst du die Sparte, darunter filtert sich der Katalog.
+- Jede Position trägt zusätzlich eine **Leistungsart** (Inbetriebnahme, Wartung, Störung, Messung, Umbau, Beratung).
+- **Zuschläge je Position**: Zugänglichkeit und Altanlage je 25 %, zweiter Monteur und Wochenende je 100 %, Notdienst 50 %. Sie wirken auf die internen Stunden, nicht auf den Angebotspreis — der Kunde sieht seinen Preis, du die ehrliche Marge.
+- **Rahmenbedingungen nach Sparte.** Die DVGW-Texte erscheinen nur bei Gas. Neu: F-Gase und Elektroanschluss (Wärmepumpe), 1. BImSchV (Brenner), hydraulischer Abgleich und Trinkwasserhygiene (Heizsystem).
+- Die **Zeiten stehen pauschal auf 1,0 h** und sind von dir zu füllen. Erfundene Richtwerte sähen belastbar aus, wären es aber nicht.
+
+### 2. Material aus dem Artikelstamm
+
+- Eine Katalogposition trägt eine **Materialliste**; Nummern und Preise kommen aus dem Artikelstamm, der Verkaufspreis aus EK plus Materialaufschlag.
+- Beim Einfügen wandert das Material in den Angebotspreis und der Einkaufspreis in die interne Rechnung. Fehlt ein Artikel im Stamm, sagt N-Flow es sofort statt still mit null zu rechnen.
+
+### 3. Prämie in der Marge
+
+- Die Prämie für vermittelte Wartungsverträge zählt als **einmalige Kosten**: 5 % vom Netto-Jahreswert, höchstens 250 €, ab 24 Monaten Laufzeit. Der Jahreswert folgt dem Wartungszyklus — halbjährlich zählt doppelt.
+- Angezeigt werden **beide Margen**: erstes Jahr mit der Prämie, Folgejahr ohne.
+- Der Textbaustein zum Wartungsvertrag nennt jetzt **zwei Jahre** statt einem. Vorher hätte die Bedingung „mindestens zwei Jahre" nie zugetroffen und es hätte nie eine Prämie gegeben.
+
+### 4. Richtpreis im Büro
+
+- Unter Kalkulation › Anlagenaufnahme rechnet das Planungsfeld mit: Anlagentyp, Leistung, Geräteanzahl und Postleitzahl ergeben die Pauschale nach K-01, mit Stunden, Zone und Jahreswert. Für das Gespräch, **bevor** jemand hinfährt.
+- Die Postleitzahl kommt aus dem gewählten Kunden; N-Flow zeigt den Ort zur Kontrolle. Der Betrag ist der exakte K-01-Wert, daneben steht, was noch dazukommen kann (AwSV, ZÜS, Fremdleistungen) und dass verbindlich nur das Angebot nach der Aufnahme ist.
+- Der Weg bleibt wie besprochen: **Aufnahme vor Ort, dann das Angebot.** Die Liste „Bereit für das Angebot" zeigt nur Anlagen, die ein Monteur fertig erfasst hat.
+
+### 5. K-01 je Anlagentyp — bitte ansehen
+
+- N-Flow rechnete für **jede** Anlage mit der Sockelzeit einer Wandtherme (0,80 h). Formularseite 3 kennt sieben Anlagentypen von 0,50 bis 3,00 h. Dadurch war jede Anlage außer einer Wandtherme zu billig: das Blatt „BHZ Freiheitsplatz" (440 kW Öl) ergibt 1.935 €, N-Flow sagte 1.035 €.
+- Die sieben Typen stehen jetzt in den Einstellungen und sind anpassbar. Dieselbe Anlage kommt damit auf 1.940 € — 5 € Rundung.
+- Die App erfasst die **Bauart** jetzt mit; bisher ging sie beim Speichern verloren. Bei Altanlagen ohne Bauart rät N-Flow aus Energieart und Gerätebezeichnung und schreibt „geraten" dran; in „Bereit für das Angebot" stellst du den Typ je Anlage um.
+- Die Proben in den Einstellungen rechnen beide ausgefüllten Blätter nach, damit eine falsche Zeit auffällt.
+
+### 6. Anreisezone an der Postleitzahl — betraf auch Rechnungen
+
+- Die Zone hing am **Ortsnamen**, und die Suche verglich nur das erste Wort. „Bad Nauheim" landete auf Bad Orb: 7 km statt 58, Zone 1 mit 55 € statt Zone 3 mit 130 €. Dasselbe bei „Groß-Gerau" (Großkrotzenburg) und „Bad Soden am Taunus". Das lief in die Anfahrtspauschale auf echten Rechnungen.
+- Jetzt entscheidet die **Postleitzahl**. `web/js/plz.js` enthält 1.190 Postleitzahl-Mittelpunkte im Umkreis von 150 km um Biebergemünd; alles darüber ist ohnehin Zone 3. Erzeugt mit `ops/plz-tabelle.js` aus OpenStreetMap-Daten, jederzeit neu erzeugbar.
+- Geprüft gegen die 45 bisher handgepflegten Orte: größte Abweichung 4,6 km, und das sind Flächengemeinden. Biebergemünd selbst jetzt 0 km statt 13.
+- Der Ortsname bleibt als Rückfall, ergänzt um 36 Orte (westliches Rhein-Main, Taunus, Wetterau, Gießen, Fulda, Maintal). Fehlt beides, rechnet N-Flow mit 30 km und **sagt das**, statt es stillschweigend anzunehmen.
+- **Zum Nachrechnen:** Flörsheim (65439) liegt 85 km von Biebergemünd, also Zone 3 mit 130 €. Das K-01-Blatt vom 30.09. hat Zone 2 mit 85 € angesetzt. Mit der richtigen Zone kostet dieselbe Anlage 500 € statt 445 €.
+
+### 7. Fahrzeit und Kilometer anteilig vom Tag
+
+Grundsatz: **eine Fahrt ist eine Fahrt.** Das war an zwei Stellen falsch, und die Fehler hoben sich teilweise gegenseitig auf — darum sah die Marge plausibel aus.
+
+- Im Angebot trug **jede** Anlage die volle Anreisepauschale. Drei Kessel in einem Heizraum in Hanau: 293 € Anreise, gefahren wird einmal für 98 €.
+- Intern zählte jede Anlage eine eigene Hin- und Rückfahrt: 222 km und 438 € Fahrtkosten, wo 74 km und 146 € anfallen.
+- Jetzt teilen Anlagen an derselben Postleitzahl die An- und Abfahrt, wie es K-01 mit „Anreise aufteilen auf Anlagen" vorsieht. Verschiedene Postleitzahlen bekommen je eine eigene Fahrt.
+- **Mehr als ein Tag heißt mehr als eine Anfahrt.** Aus der Grundzeit aller Anlagen und der Fahrzeit rechnet N-Flow die Zahl der Tage. Drei Thermen in Hanau: 6,2 h Arbeit, 1,1 h Fahrt, ein Tag, 85 €. Vier Thermen: 8,3 h, zwei Tage, 170 €. Dieselben drei in Flörsheim: 2,4 h Fahrzeit lassen nur 5,6 h Arbeit am Tag, also auch zwei Tage.
+- **Korrektur zu meiner Aussage von heute Mittag:** ich hatte gesagt, in der Marge stecke keine Fahrzeit. Das war falsch — sie steckt drin, nur mit demselben Vervielfachungsfehler.
+
+### 8. Tagesabschluss in der App
+
+- Neu auf „Heute": **Tag abschließen.** Der Monteur trägt die gefahrenen Kilometer und die Fahrzeit des Tages gesamt ein, N-Flow verteilt beides gleichmäßig auf die Einsätze des Tages. Unterwegs reicht ein Richtwert.
+- Die Aufteilung geht ohne Rest auf: 100 km auf 3 Einsätze werden 34, 33, 33 — die Summe bleibt 100. Dasselbe bei der Fahrzeit auf zwei Stellen.
+- Angefasst werden nur Berichte im Stand „neu". Geprüftes und Abgerechnetes bleibt unberührt.
+- Im Büro steht am Bericht, ob der Tag abgeschlossen ist. Wenn nicht, warnt N-Flow, dass die Anfahrt auf der Rechnung sich noch ändern kann.
+- **Fahrzeit und Kilometer sind vom Servicebericht verschwunden.** Der Kunde unterschreibt Arbeitszeit und Leistung — beides steht beim Unterschreiben fest. Die Fahrt gehört der Tour und wird abends verteilt; sie auf ein unterschriebenes Blatt zu drucken, hieße den Kunden einen Platzhalter bestätigen zu lassen. Auf der Rechnung steht die Anfahrtspauschale jetzt mit Zone, ohne Kilometerangabe.
+
+### Intranet
+
+- Der Monteur bekommt eine Mitteilung, wenn **neue Unterlagen im Intranet** abgelegt oder ersetzt werden — bisher nur bei Neuigkeiten. Bis drei Änderungen einzeln, darüber als Sammelmeldung.
+
+### Noch offen
+
+- Die Zeiten im Leistungskatalog (26 Positionen, alle auf 1,0 h).
+- Der Monteur sieht seine Prämie noch nicht in der App; sie steht im Intranet und in der Kalkulation.
+- Artikelstamm per DATANORM: braucht ein Großhändlerkonto mit DATANORM-Zugang.
 
 ## Update „Bedarfsmeldung, Kommission und Obergrenzen“ (04.12.2026)
 

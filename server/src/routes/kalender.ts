@@ -94,6 +94,9 @@ export async function kalenderRouten(app: FastifyInstance): Promise<void> {
     const abw = await sql<{ d: Daten }[]>`
       select daten as d from daten where sammlung = 'abwesenheiten' and not geloescht
         and daten->>'tech' = ${m.id} and daten->>'bis' >= ${ab} and daten->>'status' <> 'abgelehnt'`;
+    const aufg = await sql<{ d: Daten }[]>`
+      select daten as d from daten where sammlung = 'aufgaben' and not geloescht
+        and daten->>'tech' = ${m.id} and coalesce(daten->>'bis', daten->>'von') >= ${ab}`;
 
     const z: string[] = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//NOVIS Anlagentechnik//N-Flow//DE",
       `X-WR-CALNAME:${ics("N-Flow · " + m.name)}`, "X-WR-TIMEZONE:Europe/Berlin", "REFRESH-INTERVAL;VALUE=DURATION:PT30M"];
@@ -120,7 +123,14 @@ export async function kalenderRouten(app: FastifyInstance): Promise<void> {
         const [v, bis] = String(d.zeit).split("–");
         z.push(`DTSTART;TZID=Europe/Berlin:${stempel(String(d.von), v)}`, `DTEND;TZID=Europe/Berlin:${stempel(String(d.von), bis)}`);
       }
-      z.push(`SUMMARY:${ics(`${d.art}${d.status === "offen" ? " (beantragt)" : ""}`)}`, "END:VEVENT");
+      z.push(`SUMMARY:${ics(`${d.art === "Krank" ? "Abwesend" : d.art}${d.status === "offen" ? " (beantragt)" : ""}`)}`, "END:VEVENT");
+    }
+    for (const { d } of aufg) {
+      z.push("BEGIN:VEVENT", `UID:${d.id}@n-flow-aufgabe`, `DTSTAMP:${jetzt}`);
+      const [v, bisZ] = String(d.zeit ?? "").split("–");
+      if (v && bisZ) z.push(`DTSTART;TZID=Europe/Berlin:${stempel(String(d.von), v)}`, `DTEND;TZID=Europe/Berlin:${stempel(String(d.von), bisZ)}`);
+      else z.push(`DTSTART;VALUE=DATE:${String(d.von).replace(/-/g, "")}`, `DTEND;VALUE=DATE:${tagDanach(String(d.bis || d.von))}`);
+      z.push(`SUMMARY:${ics(`Aufgabe: ${d.titel ?? ""}${d.erledigt ? " (erledigt)" : ""}`)}`, ...(d.beschreibung ? [`DESCRIPTION:${ics(String(d.beschreibung))}`] : []), "END:VEVENT");
     }
     z.push("END:VCALENDAR");
     return antwort.type("text/calendar; charset=utf-8").header("Cache-Control", "no-store").send(z.map(falten).join("\r\n") + "\r\n");

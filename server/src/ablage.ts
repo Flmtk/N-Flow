@@ -22,7 +22,7 @@ import { freischalten, hochladen, ordner, spEingerichtet, spStatus, ablageWurzel
  * wird es später erneut versucht; nichts geht verloren.
  */
 
-export type AblageArt = "kunde" | "bericht" | "rechnung" | "beleg" | "unterlage" | "mahnung" | "belegliste" | "angebot" | "bestellung" | "eingangsrechnung";
+export type AblageArt = "kunde" | "bericht" | "rechnung" | "beleg" | "unterlage" | "mahnung" | "belegliste" | "angebot" | "bestellung" | "eingangsrechnung" | "flasche";
 type Daten = Record<string, unknown>;
 
 class Warten extends Error {}
@@ -67,6 +67,9 @@ export async function nachSpeichernAblage(s: string, id: string, alt: Daten | nu
     } else if (s === "eingangsrechnungen") {
       // Das Original wird sofort abgelegt, die kontierte Fassung kommt mit der Freigabe dazu
       if (neu.datei && (!alt || alt.datei !== neu.datei)) await vormerken("eingangsrechnung", id, 30);
+    } else if (s === "flaschen") {
+      // Wiegeliste der Flasche: abgelegt, sobald sie beim Lieferanten zurückgegeben ist (Aufbewahrung 5 Jahre)
+      if (neu.status === "zurueck") await vormerken("flasche", id, 60);
     } else if (s === "kunden") {
       await vormerken("kunde", id);
     } else if (s === "anlagen") {
@@ -212,6 +215,15 @@ async function verarbeiten(art: AblageArt, ref: string): Promise<string | null> 
     }
     return e.webUrl;
   }
+  if (art === "flasche") {
+    // Kältemittel/Flaschen/2027/FLxxxxxxxx R32 Wiegeliste.pdf
+    const f = await lade("flaschen", ref);
+    if (!f || f.status !== "zurueck") return null;
+    const jahr = String((f.zurueck as Daten | undefined)?.zeit ?? new Date().toISOString()).slice(0, 4);
+    const w = await ordner("wurzel:Kaeltemittel", await ablageWurzel(), "Kältemittel");
+    const e = await hochladen(w.id, ["Flaschen", jahr, `${ref} ${rein(f.km)} Wiegeliste.pdf`], await pdfErzeugen("flasche", ref), "application/pdf");
+    return e.webUrl;
+  }
   if (art === "eingangsrechnung") {
     // Steuerberater/2027/03 März/Eingangsrechnungen & Belege/…
     // Das Original bleibt unverändert; der Kontierungsstempel kommt als eigenes Deckblatt dazu.
@@ -298,7 +310,7 @@ export function ablageStarten(): void {
   setInterval(() => void abarbeiten(), 20_000);
 }
 
-const DRUCK_RECHT: Partial<Record<DruckArt, Recht>> = { bericht: "berichte_pruefen", rechnung: "rechnungen", kunde: "planung", mahnung: "rechnungen", belegliste: "rechnungen", angebot: "kalkulation", bestellung: "einkauf", kontierung: "einkauf" };
+const DRUCK_RECHT: Partial<Record<DruckArt, Recht>> = { bericht: "berichte_pruefen", rechnung: "rechnungen", kunde: "planung", mahnung: "rechnungen", belegliste: "rechnungen", angebot: "kalkulation", bestellung: "einkauf", kontierung: "einkauf", flasche: "planung" };
 
 export async function ablageRouten(app: FastifyInstance): Promise<void> {
   app.get("/api/ablage", { preHandler: brauche("admin") }, async () => {

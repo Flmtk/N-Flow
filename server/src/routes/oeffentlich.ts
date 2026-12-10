@@ -4,7 +4,7 @@ import { config } from "../config.js";
 import { sql } from "../db.js";
 import { protokolliere } from "../protokoll.js";
 import { brauche } from "../sitzung.js";
-import { nummernZiehen } from "./daten.js";
+import { auftragsnummer } from "./daten.js";
 import { planerIds, senden } from "../push.js";
 
 /**
@@ -125,7 +125,7 @@ export async function oeffentlicheRouten(app: FastifyInstance): Promise<void> {
       const tel = String(anfrage.body?.telefon ?? "").slice(0, 40).trim();
       const text = String(anfrage.body?.text ?? "").slice(0, 1000).trim();
       if (!name || !tel || text.length < 5) return antwort.code(400).send({ fehler: "Bitte Name, Telefon und Beschreibung angeben." });
-      const [id] = await nummernZiehen("A", 1);
+      const id = await auftragsnummer(String(a.nv));
       const auftrag = {
         id, nv: String(a.nv), art: "Störung", quelle: "QR-Aufkleber", grund: `Störmeldung über Servicekarte: „${text}“`,
         dauer: 2, tech: null, date: null, time: null, status: "offen", prio: "hoch", melder: `${name}, ${tel}`,
@@ -153,6 +153,24 @@ export async function oeffentlicheRouten(app: FastifyInstance): Promise<void> {
         art: b.d.art, zustand: b.d.zustand,
       })),
     };
+  });
+
+  /** QR-Anhänger an Kältemittel- und Stickstoffflaschen. Angemeldet öffnet sich die Flasche in der App. */
+  app.get<{ Params: { kennung: string } }>("/f/:kennung", async (anfrage, antwort) => {
+    const { kennung } = anfrage.params;
+    if (!KENNUNG.test(kennung)) return antwort.code(404).type("text/html").send(seite("Nicht gefunden", `<div class="k"><h1>Anhänger nicht erkannt</h1></div>`));
+    if (anfrage.benutzer) return antwort.redirect(`/app/#f=${encodeURIComponent(kennung)}`);
+    const anmelden = `<a class="btn" href="/auth/login?ziel=${encodeURIComponent("/f/" + kennung)}" style="font-weight:600">Für NOVIS-Mitarbeiter: anmelden</a>`;
+    return antwort.type("text/html").send(seite("Flasche", `<div class="k"><h1>Flasche der NOVIS Anlagentechnik</h1>
+      <p class="l">Kennung ${esc(kennung)}. Bitte nicht entfernen, die Flasche wird über diesen Anhänger nachverfolgt.</p></div>${anmelden}`));
+  });
+
+  /** QR-Code für den Flaschenanhänger (Adresse /f/…) */
+  app.get<{ Params: { kennung: string } }>("/api/qr/f/:kennung", { preHandler: brauche("eigene") }, async (anfrage, antwort) => {
+    const k = anfrage.params.kennung.replace(/\.svg$/, "");
+    if (!KENNUNG.test(k)) return antwort.code(400).send({ fehler: "Ungültige Kennung." });
+    const svg = await QRCode.toString(`${config.baseUrl}/f/${k}`, { type: "svg", margin: 0, errorCorrectionLevel: "M" });
+    return antwort.type("image/svg+xml").header("Cache-Control", "private, max-age=86400").send(svg);
   });
 
   /** QR-Code als SVG für den Aufkleberdruck im Büro */

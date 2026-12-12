@@ -342,6 +342,9 @@ export async function datenRouten(app: FastifyInstance): Promise<void> {
       if (s === "anlagen" && !neu.pin) neu.pin = String(randomInt(100000, 1000000));
       const fehler = pruefe(s, b, r, altDaten, neu);
       if (fehler) return { code: 403, fehler };
+      // Die geschützten Felder (z. B. „nr“ bei Bestellungen und Eingangsrechnungen) setzt pruefe zurück.
+      // Der Schlüssel ist aber immer die ID des Datensatzes und muss danach wieder drinstehen.
+      if (regel.schluessel) neu[regel.schluessel] = id;
       try {
         const [z] = await tx<Zeile[]>`
           insert into daten (sammlung, id, daten, geaendert_von)

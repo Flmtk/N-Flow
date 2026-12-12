@@ -354,6 +354,36 @@ export async function einkaufRouten(app: FastifyInstance) {
     return d;
   });
 
+  /*
+   * Leere Einträge: entstanden, als neue Einträge beim Anlegen ihre Nummer verloren (bis 12.12.2026).
+   * Ohne „entfernen“ nur zählen, mit „entfernen“ als gelöscht vermerken. Erfasst wird nur, was
+   * wirklich leer ist; sobald etwas eingetragen ist, bleibt der Eintrag stehen.
+   */
+  app.post<{ Body: { entfernen?: boolean } }>("/api/einkauf/leere", { preHandler: brauche("einkauf") }, async (anfrage) => {
+    const b = anfrage.benutzer!;
+    const alle = await sql<{ s: string; id: string; d: Daten }[]>`
+      select sammlung as s, id, daten as d from daten where not geloescht and sammlung in ('eingangsrechnungen', 'bestellungen', 'bedarf')`;
+    const leer = alle.filter(({ s, d }) => {
+      const l = (d.lieferant ?? {}) as Daten;
+      if (s === "eingangsrechnungen") return d.status === "neu" && !String(l.name ?? "").trim() && !String(d.reNr ?? "").trim()
+        && !zahl(d.netto) && !zahl(d.brutto) && !d.datei && !((d.kontierung ?? []) as unknown[]).length && !(d.zuweisung as Daten | undefined)?.an;
+      if (s === "bestellungen") return d.status === "entwurf" && !posListe(d).length && !String(l.name ?? "").trim();
+      return d.status === "offen" && !posListe(d).length && !String(d.ref ?? "").trim();
+    });
+    const zaehlen = (s: string) => leer.filter((x) => x.s === s).map((x) => x.id);
+    const erg = { eingangsrechnungen: zaehlen("eingangsrechnungen"), bestellungen: zaehlen("bestellungen"), bedarf: zaehlen("bedarf") };
+    if (anfrage.body?.entfernen && leer.length) {
+      for (const x of leer) {
+        await sql`update daten set daten = daten || ${sql.json({ geloeschtVermerk: { grund: "leerer Eintrag", ...wer(b) } } as never)},
+          geloescht = true, version = version + 1, geaendert_am = clock_timestamp(), geaendert_von = ${b.name}
+          where sammlung = ${x.s} and id = ${x.id}`;
+      }
+      await protokolliere(b.name, "Leere Einträge entfernt",
+        `${erg.eingangsrechnungen.length} Eingangsrechnungen, ${erg.bestellungen.length} Bestellungen, ${erg.bedarf.length} Bedarfsmeldungen: ${leer.map((x) => x.id).join(", ")}`);
+    }
+    return { ...erg, entfernt: Boolean(anfrage.body?.entfernen) };
+  });
+
   /* ----- Eingangsrechnungen ----- */
   const rRoute = (pfad: string, recht: "einkauf" | "eigene", f: (b: Benutzer, nr: string, r: Daten, body: Daten) => Promise<unknown>) =>
     app.post<{ Params: { nr: string }; Body: Daten }>(`/api/eingangsrechnungen/:nr/${pfad}`, { preHandler: brauche(recht) }, async (anfrage, antwort) => {
@@ -523,6 +553,22 @@ export async function einkaufRouten(app: FastifyInstance) {
   });
 
   /** Storno einer freigegebenen Kontierung: wieder in Prüfung, mit Vermerk und Protokoll. */
+  /**
+   * Löschen mit Pflicht-Grund, solange die Rechnung nicht freigegeben ist. Gelöscht wird nur als
+   * Vermerk (geloescht = true), der Datensatz bleibt mit Grund und Verlauf erhalten.
+   * Freigegebene Rechnungen sind gebucht: dort hilft nur der Storno der Kontierung.
+   */
+  rRoute("loeschen", "einkauf", async (b, nr, r, body) => {
+    if (["frei", "bezahlt"].includes(String(r.status))) throw nein("Freigegebene Rechnungen werden nicht gelöscht. Bitte die Kontierung stornieren.");
+    const grund = String(body.grund ?? "").trim();
+    if (grund.length < 4) throw nein("Bitte kurz den Grund für das Löschen eintragen.", 400);
+    await aendern("eingangsrechnungen", nr, { geloeschtVermerk: { grund, ...wer(b) } }, b, "Gelöscht: " + grund);
+    await sql`update daten set geloescht = true, version = version + 1, geaendert_am = clock_timestamp(), geaendert_von = ${b.name}
+      where sammlung = 'eingangsrechnungen' and id = ${nr}`;
+    await protokolliere(b.name, "Eingangsrechnung gelöscht", `${nr} · ${String((r.lieferant as Daten | undefined)?.name ?? "ohne Lieferant")} · Grund: ${grund}`);
+    return { ok: true };
+  });
+
   rRoute("storno", "einkauf", async (b, nr, r, body) => {
     if (!["frei", "bezahlt"].includes(String(r.status))) throw nein("Nur freigegebene Rechnungen brauchen einen Storno.");
     const text = String(body.grund ?? "").trim().slice(0, 500);

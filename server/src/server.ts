@@ -22,6 +22,7 @@ import { mahnwesenPlanen } from "./mahnwesen.js";
 import { einsatzhilfeRouten } from "./einsatzhilfe.js";
 import { angebotRouten } from "./angebote.js";
 import { einkaufRouten } from "./einkauf.js";
+import { fakturierungRouten } from "./fakturierung.js";
 import { simulationRouten, simulationStarten } from "./simulation.js";
 import { zykBerichtRouten } from "./zykberichte.js";
 
@@ -55,6 +56,7 @@ await app.register(infoRouten);
 await app.register(einsatzhilfeRouten);
 await app.register(angebotRouten);
 await app.register(einkaufRouten);
+await app.register(fakturierungRouten);
 await app.register(simulationRouten);
 await app.register(zykBerichtRouten);
 

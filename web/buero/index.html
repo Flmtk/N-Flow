@@ -424,6 +424,10 @@ body{padding:0}
 .sigimg{height:42px;max-width:100%;object-fit:contain}
 .qrlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
 /* Schublade: Feder statt fester Animation (bewegung.js), am Kopf nach rechts wegziehen */
+.rposl{display:grid;gap:8px}.rpos{border:1px solid var(--line);border-radius:12px;padding:10px;display:grid;gap:8px}
+.rpos .rk{display:flex;gap:8px;align-items:center}.rpos .rk b{min-width:18px;color:var(--muted);font-size:13px}.rpos .rk input{flex:1;min-width:0}
+.rpos .rg{display:grid;grid-template-columns:1.1fr .8fr .8fr 1fr auto;gap:6px;align-items:end}.rpos .rg label{display:grid;gap:2px;font-size:11.5px;color:var(--muted)}.rpos .rg input{min-width:0;width:100%}
+.rpos .rsumm{font-weight:600;white-space:nowrap;padding-bottom:8px;text-align:right}
 .drawer{will-change:transform}.drawer header{cursor:grab;-webkit-user-select:none;user-select:none}.drawer header:active{cursor:grabbing}
 .schl{columns:2;column-gap:24px;margin:4px 0 0;padding:0;list-style:none;font-size:11px}.schl li{display:flex;gap:6px;align-items:flex-start;break-inside:avoid;padding:2px 0}.schl i{color:#6A6A67}
 .vliste{border-top:1px solid var(--line2);padding-top:12px;margin-top:12px}.vliste:first-of-type{border-top:0;margin-top:0}
@@ -489,6 +493,7 @@ input[type=email]{width:100%;background:var(--surface2);border:1px solid transpa
 <script src="/js/bewegung.js"></script>
 <script src="/js/vorlagen.js"></script>
 <script src="/js/fahrzeug.js"></script>
+<script src="/js/leih.js"></script>
 <script src="/js/plz.js"></script>
 <script src="/js/kaelte.js"></script>
 </head>
@@ -650,7 +655,7 @@ function defCfg(){return{lang:"de",theme:"system",user:"G-01",
  noti:{push:true,mail:true,ev:{stoer:true,ber:true,antrag:true,rech:true,absage:true,pruef:true}},
  zyk:{tag:{on:true,zeit:"17:30"},woche:{on:true,tag:"Freitag",zeit:"14:00"},monat:{on:false,tag:"1"},empf:{"G-01":true,"G-02":true},inh:{einsatz:true,umsatz:true,op:true,wartung:true,auslast:true,warn:true}},
  alert:{ueber:{on:true,tage:7},op:{on:true,betrag:2000},minus:{on:true,betrag:50},plan:{on:true,proz:20},pruef:{on:true,tage:30}},
- preise:{std:120,notdienst:50,wochenende:25,anf:[[25,55],[50,85],[999,130]],mess:20,matWart:35,sockel:0.8,proKw:0.008,neben:0.75,zuschlag:15,matAuf:25,rund:5,
+ preise:{std:120,notdienst:50,wochenende:25,leihBereit:0,leihTag:0,leihTag2:0,leihRabatt:50,anf:[[25,55],[50,85],[999,130]],mess:20,matWart:35,sockel:0.8,proKw:0.008,neben:0.75,zuschlag:15,matAuf:25,rund:5,
   typen:[["therme","Gas-Wandgerät / Therme",0.80,0.008],["raum","Gas-Raumheizer / Einzelofen",0.50,0.020],
    ["bwk","Gas-Brennwertkessel (bodenstehend)",1.50,0.008],["atmo","Gaskessel atmosphärisch",1.50,0.008],
    ["gasgeb","Kessel mit Gas-Gebläsebrenner",2.00,0.010],["oelgeb","Kessel mit Öl-Gebläsebrenner",2.50,0.012],
@@ -1291,14 +1296,14 @@ function dBer(sb){const b=S.ber.find(x=>x.sb===sb),a=anl(b.nv),t=tech(b.tech);
   ${b.folge?`<div class="alert">Der Monteur hat einen Folgeauftrag angelegt. Er steht auf der Plantafel unter „Einzuplanen“.</div>`:""}
   <div class="box"><b>PDF</b><span class="hint">„Servicebericht ansehen“ → „Drucken / PDF“. Die automatische Ablage im Kundenordner in SharePoint folgt.</span></div>
   ${b.re?`<div class="box"><b>Rechnung ${b.re}</b><span class="hint">Erstellt aus diesem Bericht. Zahlbar in 14 Tagen.</span><button type="button" class="btn sec sm" data-rev="${b.re}" style="align-self:flex-start">Rechnung ansehen</button></div>`:""}`,
-  foot:b.status==="neu"?`<button type="button" class="btn" data-bcheck="${sb}">Als geprüft markieren</button>`:b.status==="geprüft"?`<button type="button" class="btn" data-bre="${sb}">Rechnung erzeugen</button>`:`<span class="hint">Abgerechnet.</span>`}}
+  foot:b.status==="neu"?`<button type="button" class="btn" data-bcheck="${sb}">Als geprüft markieren</button>`:b.status==="geprüft"?`<button type="button" class="btn" data-bre="${sb}">${entwurfZu(sb)?"Rechnungsentwurf öffnen":"Rechnungsentwurf anlegen"}</button>${(b.reStorniert||[]).length?`<span class="hint">storniert: ${esc(b.reStorniert.join(", "))}</span>`:""}`:`<span class="hint">Abgerechnet.</span>`}}
 /* ---------- Rechnungen ---------- */
 
 function reLines(r){return r.L?{L:r.L,netto:+r.netto,ust:+r.ust,brutto:+r.brutto}:{L:[],netto:0,ust:0,brutto:0}}
 const eur=x=>de(x,2)+" €";
-function reState(r){if(r.status==="bezahlt")return["ok","bezahlt"];const f=addD(r.datum,14);return f<TODAY?["cr",`überfällig seit ${Math.round((D(TODAY)-D(f))/864e5)} T`]:["wa",`offen · fällig ${fmt(f)}`]}
-function vRe(){
- top("Rechnungen",`<div class="seg" role="group">${[["alle","Alle"],["offen","Offen"],["ueber","Überfällig"],["bezahlt","Bezahlt"]].map(([k,l])=>`<button type="button" data-refilter="${k}" aria-pressed="${(S.refilter||"alle")===k}">${l}</button>`).join("")}</div>`);
+function reState(r){if(r.art==="storno")return["",`Storno zu ${r.bezug}`];if(r.status==="storniert")return["",`storniert durch ${(r.storno||{}).re||"?"}`];if(r.status==="bezahlt")return["ok","bezahlt"];const f=addD(r.datum,14);return f<TODAY?["cr",`überfällig seit ${Math.round((D(TODAY)-D(f))/864e5)} T`]:["wa",`offen · fällig ${fmt(f)}`]}
+function vRe(){const EW=ENTW();
+ top("Rechnungen",`<button type="button" class="btn sec" data-go="rent:neu">+ Rechnung ohne Bericht</button><div class="seg" role="group">${[["alle","Alle"],["offen","Offen"],["ueber","Überfällig"],["bezahlt","Bezahlt"]].map(([k,l])=>`<button type="button" data-refilter="${k}" aria-pressed="${(S.refilter||"alle")===k}">${l}</button>`).join("")}</div>`);
  const all=S.rech.map(r=>({r,x:reLines(r),st:reState(r)}));
  const f=S.refilter||"alle",rows=all.filter(({r,st})=>f==="alle"||(f==="bezahlt"?r.status==="bezahlt":f==="offen"?r.status==="offen":st[0]==="cr")).sort((a,b)=>b.r.re.localeCompare(a.r.re));
  const sum=fn=>all.filter(fn).reduce((s,o)=>s+o.x.brutto,0);
@@ -1307,25 +1312,27 @@ function vRe(){
    <div class="kpi"><b>${eur(sum(o=>o.r.status==="offen"))}</b><span>Offen gesamt (brutto)</span></div>
    <div class="kpi ${all.some(o=>o.st[0]==="cr")?"alert":""}"><b>${eur(sum(o=>o.st[0]==="cr"))}</b><span>Davon überfällig</span></div>
    <div class="kpi"><b>${eur(sum(o=>o.r.status==="bezahlt"))}</b><span>Bezahlt</span></div></div>
+  ${EW.length?`<div class="panel"><h3>${EW.length} ${EW.length===1?"Rechnungsentwurf":"Rechnungsentwürfe"} <span class="hint">noch ohne Nummer · erst „Festschreiben“ macht eine Rechnung daraus</span></h3><div class="list">${EW.map(e=>{const s=entwurfSumme(e),f=entwurfFehlt(e);return`<button type="button" class="li" data-go="rent:${esc(e.id)}"><span class="dot ${f.length?"wa":"ok"}"></span><span><b>${esc(anl(e.nv).kunde||e.nv)}</b><small>${e.sb?esc(e.sb)+" · ":"ohne Bericht · "}${eur(s.brutto)} brutto${f.length?" · noch "+f.length+" offen":" · bereit zum Festschreiben"}</small></span><span class="hint">›</span></button>`}).join("")}</div></div>`:""}
   <div class="panel"><h3>${rows.length} Rechnungen <span class="hint">Nummernkreis RE-JJJJ-NNNN · zahlbar in 14 Tagen</span></h3><div class="tbwrap"><table class="tb"><thead><tr><th>Rechnung</th><th>Datum</th><th>Kunde</th><th>Bericht</th><th style="text-align:right">Netto</th><th style="text-align:right">Brutto</th><th>Status</th><th></th></tr></thead><tbody>
-  ${rows.map(({r,x,st})=>`<tr><td><b>${r.re}</b></td><td>${fmt(r.datum)}</td><td>${esc(anl(r.nv).kunde)} ${zahlungsChip(anl(r.nv).knr)}</td><td>${r.sb}</td><td style="text-align:right">${eur(x.netto)}</td><td style="text-align:right"><b>${eur(x.brutto)}</b></td><td><span class="chip ${st[0]}">${st[1]}</span>${r.erinnert?' <span class="chip">erinnert</span>':""}</td>
+  ${rows.map(({r,x,st})=>`<tr><td><b>${r.re}</b></td><td>${fmt(r.datum)}</td><td>${esc(anl(r.nv).kunde)} ${zahlungsChip(anl(r.nv).knr)}</td><td>${esc(r.sb||"–")}</td><td style="text-align:right">${eur(x.netto)}</td><td style="text-align:right"><b>${eur(x.brutto)}</b></td><td><span class="chip ${st[0]}">${st[1]}</span>${r.erinnert?' <span class="chip">erinnert</span>':""}</td>
    <td style="white-space:nowrap"><button type="button" class="btn sec sm" data-rev="${r.re}">A4 ansehen</button> ${r.status==="offen"?`<button type="button" class="btn ghost sm" data-repaid="${r.re}">Bezahlt</button>`:""} ${(()=>{const n=naechsteStufe(r),M=mahnungenZu(r.re);return(M.length?`<button type="button" class="btn ghost sm" data-go="mahn:${esc(M[M.length-1].id)}">${esc(M[M.length-1].name)}</button>`:"")+(n&&!n.ende&&(n.faellig||(n.stufe===1&&st[0]==="cr"))?` <button type="button" class="btn ${n.faellig?"":"ghost"} sm" data-go="mahn:neu|${r.re}" title="${n.faellig?"fällig seit "+fmt(n.ab):"regulär fällig ab "+fmt(n.ab)}">${esc(n.name)}</button>`:"")})()}</td></tr>`).join("")||'<tr><td colspan="8" class="empty">Keine Rechnungen in dieser Auswahl.</td></tr>'}
   </tbody></table></div>
   <p class="hint">Die Rechnung geht als ein PDF mit dem Servicebericht als Anlage sowie als XRechnung an den Kunden und wird im Kundenordner abgelegt. Preise aus Einstellungen → Preise (${S.cfg.preise.std} €/Std., Wartungspauschale nach K-01).</p></div>
  </div>`;
 }
-function reDoc(r){const a=anl(r.nv),x=reLines(r),[n1,n2]=a.kunde.split(", ");
- return`<div class="pg pt"><img class="rhimg" src="${IMG_HEAD}" alt="NOVIS Anlagentechnik · Service redefined.">
+function reDoc(r){const a=anl(r.nv),x=reLines(r),[n1,n2]=a.kunde.split(", "),st=r.art==="storno",o=st?(S.rech.find(y=>y.re===r.bezug)||{}):{};
+ return`<div class="pg pt">${r.status==="entwurf"?'<div aria-hidden="true" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;font-size:110px;font-weight:800;letter-spacing:.08em;color:rgba(233,102,15,.13);transform:rotate(-28deg);z-index:2">ENTWURF</div>':""}<img class="rhimg" src="${IMG_HEAD}" alt="NOVIS Anlagentechnik · Service redefined.">
  <div class="rabs">NOVIS Anlagentechnik GmbH i. G. · Bornweg 34a · 63599 Biebergemünd</div>
  <div class="radr"><div>${esc(n2?n2+" "+n1:n1)}${a.obj&&a.obj!==a.str?"<br>"+esc(a.obj):""}<br>${esc(a.str)}<br>${a.plz} ${esc(a.ort)}</div>
-  <dl class="rkv"><dt>Rechnungsnummer</dt><dd><b>${r.re}</b></dd><dt>Rechnungsdatum</dt><dd>${fmt(r.datum)}</dd><dt>Leistungsdatum</dt><dd>${fmt(r.leist)}</dd><dt>Kundennummer</dt><dd>${esc(a.knr||"")}</dd><dt>Ihr Vertrag</dt><dd>${a.vertrag||"–"}</dd></dl></div>
- <h2 class="rt">Rechnung ${r.re}</h2>
- <p class="rp">${n2&&!/ und /.test(n2)?`Guten Tag ${esc(n2)} ${esc(n1)},`:n2?`Sehr geehrte Familie ${esc(n1)},`:"Sehr geehrte Damen und Herren,"}<br>vielen Dank für Ihren Auftrag. Für die ausgeführten Arbeiten an Ihrer Anlage ${a.nv} (${esc(a.ger)}) laut Servicebericht ${r.sb} berechnen wir Ihnen:</p>
+  <dl class="rkv"><dt>${st?"Stornorechnung":"Rechnungsnummer"}</dt><dd><b>${esc(r.re)}</b></dd>${st?`<dt>Zur Rechnung</dt><dd>${esc(r.bezug)}</dd>`:""}<dt>${st?"Datum":"Rechnungsdatum"}</dt><dd>${fmt(r.datum)}</dd><dt>Leistungsdatum</dt><dd>${fmt(r.leist)}</dd><dt>Kundennummer</dt><dd>${esc(a.knr||"")}</dd><dt>Ihr Vertrag</dt><dd>${a.vertrag||"–"}</dd></dl></div>
+ <h2 class="rt">${st?"Stornorechnung":"Rechnung"} ${esc(r.re)}</h2>
+ <p class="rp">${n2&&!/ und /.test(n2)?`Guten Tag ${esc(n2)} ${esc(n1)},`:n2?`Sehr geehrte Familie ${esc(n1)},`:"Sehr geehrte Damen und Herren,"}<br>${st?`hiermit stornieren wir unsere Rechnung ${esc(r.bezug)}${o.datum?" vom "+fmt(o.datum):""} vollständig.${r.grund?" Grund: "+esc(r.grund)+".":""} Wir berechnen:`:`vielen Dank für Ihren Auftrag. Für die ausgeführten ${r.sb?"Arbeiten":"Leistungen"} an Ihrer Anlage ${esc(a.nv)} (${esc(a.ger)})${r.sb?" laut Servicebericht "+esc(r.sb):""} berechnen wir Ihnen:`}</p>
  <table class="mtb rtb"><thead><tr><th>Pos.</th><th>Art.-Nr.</th><th>Bezeichnung</th><th>Menge</th><th>Einheit</th><th>Einzelpreis</th><th>Gesamt</th></tr></thead><tbody>
-  ${x.L.map((l,i)=>`<tr><td>${i+1}</td><td>${l.nr}</td><td>${esc(l.bez)}</td><td>${de(l.menge,2)}</td><td>${l.einh}</td><td>${eur(l.ep)}</td><td>${eur(l.menge*l.ep)}</td></tr>`).join("")}</tbody></table>
- <div class="rsum"><div><span>Summe netto</span><b>${eur(x.netto)}</b></div><div><span>zzgl. 19 % USt.</span><b>${eur(x.ust)}</b></div><div class="tot"><span>Rechnungsbetrag</span><b>${eur(x.brutto)}</b></div></div>
- <p class="rp">Bitte überweisen Sie den Rechnungsbetrag ohne Abzug bis zum <b>${fmt(addD(r.datum,14))}</b> unter Angabe der Rechnungsnummer.<br><br>Mit freundlichen Grüßen<br>Ihr Service-Team der NOVIS Anlagentechnik</p>
- <p class="rp" style="font-size:11.5px;color:#5d636c"><b style="color:#1d222b">Anlage:</b> Servicebericht ${r.sb} mit Messblatt${a.en!=="Öl"?" und Merkblatt Gasanlagen":""}</p>
+  ${x.L.map((l,i)=>`<tr><td>${i+1}</td><td style="white-space:nowrap">${esc(l.nr||"")}</td><td>${esc(l.bez)}</td><td>${de(l.menge,2)}</td><td>${esc(l.einh||"")}</td><td>${eur(l.ep)}</td><td>${eur(l.menge*l.ep)}</td></tr>`).join("")}</tbody></table>
+ <div class="rsum"><div><span>Summe netto</span><b>${eur(x.netto)}</b></div><div><span>zzgl. 19 % USt.</span><b>${eur(x.ust)}</b></div><div class="tot"><span>${st?"Stornobetrag":"Rechnungsbetrag"}</span><b>${eur(x.brutto)}</b></div></div>
+ ${r.text?`<p class="rp">${esc(r.text)}</p>`:""}
+ <p class="rp">${st?(r.warBezahlt?"Den bereits gezahlten Betrag erstatten wir Ihnen auf Ihr Konto.":`Bitte überweisen Sie die Rechnung ${esc(r.bezug)} nicht.`):`Bitte überweisen Sie den Rechnungsbetrag ohne Abzug bis zum <b>${fmt(addD(r.datum,14))}</b> unter Angabe der Rechnungsnummer.`}<br><br>Mit freundlichen Grüßen<br>Ihr Service-Team der NOVIS Anlagentechnik</p>
+ ${r.sb&&!st?`<p class="rp" style="font-size:11.5px;color:#5d636c"><b style="color:#1d222b">Anlage:</b> Servicebericht ${esc(r.sb)} mit Messblatt${a.en!=="Öl"?" und Merkblatt Gasanlagen":""}</p>`:""}
  ${SWOOSH}<div class="rf"><div><b>NOVIS Anlagentechnik GmbH i. G.</b><br>Bornweg 34a<br>63599 Biebergemünd</div><div><b>Kontakt</b><br>${esc(S.cfg.firma.mail)}${S.cfg.firma.tel?"<br>Tel. "+esc(S.cfg.firma.tel):""}<br>www.novis-anlagentechnik.de</div><div><b>Geschäftsführung</b><br>Jens Röll, Florian Pötzsch<br>Amtsgericht Hanau, ${esc(S.cfg.firma.hrb?"HRB "+S.cfg.firma.hrb:"HRB folgt")}</div><div><b>Bank / Steuer</b><br>${esc(S.cfg.firma.iban||"IBAN folgt")}<br>${esc(S.cfg.firma.ust?"USt-IdNr. "+S.cfg.firma.ust:"USt-IdNr. folgt")}</div></div></div>`}
 /* ---------- Wärmepumpe und Kälte: Seiten im Servicebericht, Flaschen und ihre Wiegeliste ---------- */
 const KKB=window.NFKAELTE;
@@ -1470,7 +1477,7 @@ async function drucken(art,id){
   const L=document.createElement("div");L.id=art==="rechnung"||art==="angebot"?"relayer":"a4layer";document.body.appendChild(L);
   let html="";
   if(art==="bericht"){const b=S.ber.find(x=>x.sb===id);if(!b)return fertig("Bericht "+id+" nicht gefunden");await vollLaden(b.sb);html=a4Doc(b)}
-  else if(art==="rechnung"){const r=S.rech.find(x=>x.re===id);if(!r)return fertig("Rechnung "+id+" nicht gefunden");if(r.sb)await vollLaden(r.sb);html=reDoc(r)+(r.sb?`<div class="annexp">${a4Doc(berFor(r))}</div>`:"")}
+  else if(art==="rechnung"){const r=S.rech.find(x=>x.re===id);if(!r)return fertig("Rechnung "+id+" nicht gefunden");const mitBer=r.sb&&r.art!=="storno";if(mitBer)await vollLaden(r.sb);html=reDoc(r)+(mitBer?`<div class="annexp">${a4Doc(berFor(r))}</div>`:"")}
   else if(art==="kunde"){if(!NF.get("kunden",id))return fertig("Kunde "+id+" nicht gefunden");html=kdDoc(id)}
   else if(art==="belegliste"){if(!/^\d{4}-\d{2}$/.test(id))return fertig("Monat ungültig");html=belegListeDoc(id)}
   else if(art==="mahnung"){const m=NF.get("mahnungen",id);if(!m)return fertig("Mahnung "+id+" nicht gefunden");html=mahnDoc(m)}
@@ -1536,14 +1543,98 @@ function berFor(r){return S.ber.find(b=>b.sb===r.sb)||{sb:r.sb,id:"",nv:r.nv,tec
 function reViewer(){
  let L=$("#relayer");if(!L){L=document.createElement("div");L.id="relayer";document.body.appendChild(L)}
  if(!S.rv){L.innerHTML="";return}const r=S.rech.find(x=>x.re===S.rv);if(!r){S.rv=null;L.innerHTML="";return}
- if(r.sb&&!S.voll[r.sb]){L.innerHTML=`<div class="a4v"><header><b>${r.re}</b><span class="hint">wird geladen …</span></header></div>`;vollLaden(r.sb).then(reViewer);return}
+ const mitBer=r.sb&&r.art!=="storno";
+ if(mitBer&&!S.voll[r.sb]){L.innerHTML=`<div class="a4v"><header><b>${r.re}</b><span class="hint">wird geladen …</span></header></div>`;vollLaden(r.sb).then(reViewer);return}
+ const fest=r.art!=="storno"&&["offen","bezahlt"].includes(r.status);
  L.innerHTML=`<div class="a4v" role="dialog" aria-label="Rechnung ${r.re}"><header><b>${r.re}</b><span class="hint">${esc(anl(r.nv).kunde)} · ${fmt(r.datum)} · A4 hoch</span>
-  <span style="margin-left:auto;display:flex;gap:8px;align-items:center">${r.versendet?`<span class="chip ok">gesendet ${fmt(iso(r.versendet))}</span>`:""}<button type="button" class="btn sec sm" data-remail="${r.re}">${r.versendet?"Erneut senden":"Per E-Mail senden"}</button>${r.status==="offen"?`<button type="button" class="btn sm" data-repaid="${r.re}">Als bezahlt markieren</button>`:'<span class="chip ok">bezahlt</span>'}<button type="button" class="btn sec sm" data-a4print="1">Drucken / PDF</button><button type="button" class="ico" data-rvclose="1" aria-label="Schließen">${I.x}</button></span></header>
-  <div class="a4s" id="res"><div class="a4p">${reDoc(r)}<div class="annex"><span>Anlage zur Rechnung ${r.re}</span><b>Servicebericht ${r.sb}</b></div><div class="annexp">${a4Doc(berFor(r))}</div></div></div>
+  <span style="margin-left:auto;display:flex;gap:8px;align-items:center">${r.versendet?`<span class="chip ok">gesendet ${fmt(iso(r.versendet))}</span>`:""}<button type="button" class="btn sec sm" data-remail="${r.re}">${r.versendet?"Erneut senden":"Per E-Mail senden"}</button>${r.art==="storno"?`<span class="chip">Storno zu ${esc(r.bezug)}</span>`:r.status==="storniert"?`<button type="button" class="btn ghost sm" data-rev="${esc((r.storno||{}).re||"")}">storniert durch ${esc((r.storno||{}).re||"")}</button>`:r.status==="offen"?`<button type="button" class="btn sm" data-repaid="${r.re}">Als bezahlt markieren</button>`:'<span class="chip ok">bezahlt</span>'}<button type="button" class="btn sec sm" data-a4print="1">Drucken / PDF</button><button type="button" class="ico" data-rvclose="1" aria-label="Schließen">${I.x}</button></span></header>
+  ${r.status==="storniert"?`<div class="alert" style="margin:6px auto;max-width:820px">Storniert am ${fmt(iso((r.storno||{}).zeit))} von ${esc((r.storno||{}).name||"")}: ${esc((r.storno||{}).grund||"")}. Das Original bleibt unverändert, die Stornorechnung ${esc((r.storno||{}).re||"")} hebt es auf.</div>`:""}
+  <div class="a4s" id="res"><div class="a4p">${reDoc(r)}${mitBer?`<div class="annex"><span>Anlage zur Rechnung ${r.re}</span><b>Servicebericht ${r.sb}</b></div><div class="annexp">${a4Doc(berFor(r))}</div>`:""}</div></div>
   <div class="remail" style="display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;padding:6px"><span class="hint">An ${esc(anl(r.nv).mail||"– keine E-Mail beim Kunden –")}</span><span class="hint">·</span><input id="reTest" type="email" placeholder="Test an eigene Adresse" value="${esc(UI.testMail||"")}" style="max-width:240px"><button type="button" class="btn ghost sm" data-retest="${r.re}">Test senden</button></div>
-  <p class="hint" style="text-align:center;padding:0 6px 6px">„Drucken / PDF“ ergibt ein PDF mit Rechnung und Servicebericht als Anlage. <span id="resp"></span>${(()=>{const M=mahnungenZu(r.re),n=naechsteStufe(r);return(M.length?" · "+M.map(m=>`<button type="button" class="linkbtn" data-go="mahn:${esc(m.id)}">${esc(m.name)} ${fmt(m.datum)}</button>`).join(", "):"")+(n&&!n.ende&&(n.faellig||(n.stufe===1&&reState(r)[0]==="cr"))?` · <button type="button" class="linkbtn" data-go="mahn:neu|${r.re}">${esc(n.name)} erstellen</button>`:"")})()}</p></div>`;
+  ${fest&&RECHTE.rechnungen?`<div style="display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;padding:6px"><input id="reStornoGrund" type="text" placeholder="Grund für einen Storno, z. B. falscher Preis" style="max-width:340px"><button type="button" class="btn ghost sm" data-restorno="${esc(r.re)}">Rechnung stornieren</button><span class="hint">erzeugt eine Stornorechnung; der Bericht steht danach wieder zur Abrechnung</span></div>`:""}
+  <p class="hint" style="text-align:center;padding:0 6px 6px">„Drucken / PDF“ ergibt ein PDF mit Rechnung${mitBer?" und Servicebericht als Anlage":""}. <span id="resp"></span>${(()=>{const M=mahnungenZu(r.re),n=naechsteStufe(r);return(M.length?" · "+M.map(m=>`<button type="button" class="linkbtn" data-go="mahn:${esc(m.id)}">${esc(m.name)} ${fmt(m.datum)}</button>`).join(", "):"")+(n&&!n.ende&&(n.faellig||(n.stufe===1&&reState(r)[0]==="cr"))?` · <button type="button" class="linkbtn" data-go="mahn:neu|${r.re}">${esc(n.name)} erstellen</button>`:"")})()}</p></div>`;
  fitRe();spLink("rechnung",r.re,"#resp");
 }
+/* ---------- Rechnungsentwürfe: frei änderbar, erst „Festschreiben“ vergibt die Nummer ---------- */
+const numDe=x=>{let t=String(x==null?"":x).trim().replace(/\s|€/g,"");if(t.includes(","))t=t.replace(/\./g,"").replace(",",".");const n=parseFloat(t);return isFinite(n)?n:0};
+/* neu zeichnen, ohne dass die Schublade nach oben springt */
+function neuZeichnen(){const b=$("#layer .body"),y=b?b.scrollTop:0;render();const n=$("#layer .body");if(n)n.scrollTop=y}
+const ENTW=()=>NF.liste("rechnungsentwuerfe").filter(e=>e&&e.id).sort((a,b)=>String(b.id).localeCompare(String(a.id)));
+const entwurfZu=sb=>NF.get("rechnungsentwuerfe","E-"+sb);
+function entwurfSumme(e){const L=e.L||[],netto=r2(L.reduce((s,l)=>s+(+l.menge||0)*(+l.ep||0),0)),ust=r2(netto*0.19);return{L,netto,ust,brutto:r2(netto+ust)}}
+function entwurfFehlt(e){const f=[],L=e.L||[];if(!e.nv)f.push("Anlage");if(!L.length)f.push("mindestens eine Position");
+ L.forEach((l,i)=>{const n="Position "+(i+1);if(!String(l.bez||"").trim())f.push(n+": Bezeichnung");if(!(+l.menge))f.push(n+": Menge");if(!isFinite(+l.ep))f.push(n+": Einzelpreis");else if(+l.ep===0&&l.ohnePreis)f.push(n+": Preis fehlt")});
+ if(L.length&&entwurfSumme(e).netto<=0)f.push("Rechnungsbetrag über 0 €");return f}
+const anlListe=id=>`<datalist id="${id}">${S.anl.filter(a=>!a.intern).slice(0,600).map(a=>`<option value="${esc(a.nv)}">${esc(a.kunde)}</option>`).join("")}</datalist>`;
+function dRent(id){
+ if(id==="neu")return{title:"Rechnung ohne Bericht",sub:"Entwurf für eine Anlage",body:`<p class="hint">Zum Beispiel für die Miete eines Notbrenners, wenn der Ausbau ohne eigenen Bericht lief. Der Entwurf hat noch keine Nummer.</p>
+  <label class="f">Anlage<input type="text" id="rentNv" list="rentNvL" placeholder="NV-…">${anlListe("rentNvL")}</label>`,foot:`<button type="button" class="btn" data-rentneu="1">Entwurf anlegen</button>`};
+ const e=NF.get("rechnungsentwuerfe",id);
+ if(!e)return{title:"Rechnungsentwurf",sub:"",body:'<p class="hint">Diesen Entwurf gibt es nicht mehr. Vielleicht wurde er schon festgeschrieben.</p>',foot:""};
+ const a=anl(e.nv),s=entwurfSumme(e),f=entwurfFehlt(e),P=S.cfg.preise,drin=new Set((e.L||[]).filter(l=>l.leih).map(l=>l.leih.e));
+ const leih=LEIH().flatMap(g=>NFLEIH.einsaetze(g).filter(x=>x.nv===e.nv&&!x.re&&!drin.has(x.id)).map(x=>({g,x})));
+ const zeile=(l,i)=>`<div class="rpos"${l.ohnePreis&&!(+l.ep)?' style="border-color:var(--accent);background:var(--accent-soft)"':""}>
+  <div class="rk"><b>${i+1}</b><input class="kin" data-rentl="${i}|bez" value="${esc(l.bez||"")}" aria-label="Bezeichnung Position ${i+1}" placeholder="Bezeichnung"><button type="button" class="kx" data-rentdel="${i}" aria-label="Position ${i+1} entfernen">${I.x}</button></div>
+  <div class="rg"><label>Art.-Nr.<input class="kin" data-rentl="${i}|nr" value="${esc(l.nr||"")}"></label><label>Menge<input class="knum" inputmode="decimal" data-rentl="${i}|menge" value="${de(+l.menge||0,2)}"></label>
+   <label>Einheit<input class="kin" data-rentl="${i}|einh" value="${esc(l.einh||"")}"></label><label>Einzelpreis<input class="knum kep" inputmode="decimal" data-rentl="${i}|ep" value="${de(+l.ep||0,2)}"></label>
+   <span class="rsumm">${eur((+l.menge||0)*(+l.ep||0))}</span></div>
+  ${l.ohnePreis&&!(+l.ep)?'<span class="hint">Preis fehlt</span>':""}</div>`;
+ return{title:"Rechnungsentwurf"+(e.sb?" zu "+e.sb:""),sub:(a.kunde||"")+" · "+e.nv,body:`
+  <div class="alert">Entwurf ohne Rechnungsnummer: Hier lässt sich alles ändern. Erst „Festschreiben“ vergibt die Nummer, legt die Rechnung ab und sperrt sie. Danach geht eine Korrektur nur noch über einen Storno.</div>
+  <div class="f2"><label class="f">Rechnungsdatum<input type="date" data-rent="datum" value="${esc(e.datum||TODAY)}"></label><label class="f">Leistungsdatum<input type="date" data-rent="leist" value="${esc(e.leist||"")}"></label></div>
+  <div class="rposl">${(e.L||[]).map(zeile).join("")||'<p class="hint">Noch keine Position.</p>'}</div>
+  <div class="row" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button type="button" class="btn sec sm" data-rentplus="1">+ Position</button>${S.mat.length?`<select id="rentArt" style="max-width:280px"><option value="">Artikel aus dem Stamm …</option>${S.mat.slice(0,400).map((m,i)=>`<option value="${i}">${esc(m.nr)} · ${esc(m.bez)}</option>`).join("")}</select><button type="button" class="btn sec sm" data-rentart="1">Übernehmen</button>`:""}</div>
+  ${leih.length?`<div class="box"><b>Notbrenner bei dieser Anlage</b>${leih.map(({g,x})=>`<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap"><span>${esc(g.bez||g.id)}: ${x.bis?`${x.tage} ${x.tage===1?"Tag":"Tage"} (${fmt(x.von)} – ${fmt(x.bis)})`:`eingebaut seit ${fmt(x.von)}, läuft noch (${NFLEIH.laufendTage(x.von,TODAY)} Tage)`}</span>${x.bis?`<button type="button" class="btn sec sm" data-rentleih="${esc(g.id)}|${esc(x.id)}">Als Positionen übernehmen</button>`:'<span class="hint">abrechenbar nach dem Ausbau</span>'}</div>`).join("")}
+   ${!(+P.leihBereit)||!(+P.leihTag)?'<span class="hint">Preise für Bereitstellung und Tagesmiete fehlen noch: Einstellungen › Preise und Material.</span>':""}${a.vertrag?`<span class="hint">Anlage mit Wartungsvertrag: Tagesmiete mit ${de(+(P.leihRabatt??50),0)} % Nachlass.</span>`:""}</div>`:""}
+  <label class="f">Zusatztext auf der Rechnung (freiwillig)<textarea data-rent="text" rows="2" placeholder="z. B. Notbrenner nach Brennerausfall bereitgestellt">${esc(e.text||"")}</textarea></label>
+  <dl class="kv"><dt>Summe netto</dt><dd>${eur(s.netto)}</dd><dt>zzgl. 19 % USt.</dt><dd>${eur(s.ust)}</dd><dt><b>Rechnungsbetrag</b></dt><dd><b>${eur(s.brutto)}</b></dd></dl>
+  ${f.length?`<div class="alert">Vor dem Festschreiben fehlt noch: <b>${esc(f.join(", "))}</b></div>`:""}
+  <div class="mahnvor"><div class="a4mini">${reDoc(Object.assign({},e,s,{re:"Entwurf",status:"entwurf"}))}</div></div>`,
+  foot:`<button type="button" class="btn" data-rentfest="${esc(e.id)}" ${f.length?"disabled":""}>Festschreiben</button><button type="button" class="btn ghost" data-rentweg="${esc(e.id)}">Entwurf verwerfen</button>`}}
+async function festschreiben(id,t){
+ if(t.dataset.sicher!=="1"){t.dataset.sicher="1";t.textContent="Wirklich festschreiben? Danach gesperrt";return}
+ t.disabled=true;
+ try{if(NF.ausstehend("rechnungsentwuerfe",id))await NF.senden();
+  const z=await NF.api("/api/rechnungen/festschreiben",{method:"POST",body:{entwurf:id}});
+  await NF.abholen();aufbauen();S.drawer=null;S.rv=z.rechnung.re;save();render();reViewer();
+  toast(z.rechnung.re+" festgeschrieben. PDF wird im Kundenordner abgelegt.")}
+ catch(x){toast(x.message);t.disabled=false;t.dataset.sicher="";t.textContent="Festschreiben"}}
+async function stornieren(re,t){const g=(($("#reStornoGrund")||{}).value||"").trim();
+ if(g.length<4){toast("Bitte den Grund für den Storno eintragen");$("#reStornoGrund")&&$("#reStornoGrund").focus();return}
+ if(t.dataset.sicher!=="1"){t.dataset.sicher="1";t.textContent="Wirklich stornieren?";return}
+ t.disabled=true;
+ try{const z=await NF.api("/api/rechnungen/"+encodeURIComponent(re)+"/storno",{method:"POST",body:{grund:g}});
+  await NF.abholen();aufbauen();S.rv=z.storno.re;save();render();reViewer();
+  toast(re+" storniert durch "+z.storno.re+". Der Bericht steht wieder zur Abrechnung.")}
+ catch(x){toast(x.message);t.disabled=false;t.dataset.sicher=""}}
+/* ---------- Notbrenner und Leihgeräte ---------- */
+const LEIH=()=>NF.liste("leihgeraete").filter(g=>g&&g.id).sort((a,b)=>String(a.id).localeCompare(String(b.id)));
+const ichWer=()=>({id:NF.ich.benutzer.id,name:NF.ich.benutzer.name});
+function leihOrt(g){const st=g.status||"lager";return st==="fahrzeug"?"Im Fahrzeug von "+tech(g.bei).name:st==="kunde"?"Bei "+(anl(g.nv).kunde||g.nv)+" ("+g.nv+")":NFLEIH.ORTE[st]}
+function leihBuero(){const L=LEIH();if(!L.length&&!RECHTE.planung)return"";
+ return`<div class="panel"><h3 style="display:flex;align-items:center;gap:8px">Notbrenner und Leihgeräte <span class="hint">${L.length} ${L.length===1?"Gerät":"Geräte"}</span>${RECHTE.planung?`<button type="button" class="btn sec sm" data-go="leih:neu" style="margin-left:auto">+ Notbrenner</button>`:""}</h3>
+ ${L.length?`<div class="list">${L.map(g=>{const E=NFLEIH.einsaetze(g),off=E.filter(x=>x.bis&&!x.re).length,st=g.status||"lager";
+  return`<button type="button" class="li" data-go="leih:${esc(g.id)}"><span class="dot ${NFLEIH.FARBE[st]}"></span><span><b>${esc(g.bez||g.id)}</b><small>${esc([g.hersteller,g.typ].filter(Boolean).join(" "))}${g.hersteller||g.typ?" · ":""}${esc(leihOrt(g))}${g.seit?" seit "+fmt(g.seit):""}${off?` · ${off} Einsatz nicht abgerechnet`:""}</small></span><span class="chip ${NFLEIH.FARBE[st]}">${esc(NFLEIH.ORTE[st])}</span></button>`}).join("")}</div>`
+  :'<p class="hint">Noch kein Gerät. Mit „+ Notbrenner“ anlegen. Danach sehen alle Monteure in der App, wo es gerade ist.</p>'}</div>`}
+function dLeih(id){const neu=id==="neu";
+ if(neu&&!S.leihNeu)S.leihNeu={bez:"",hersteller:"Weishaupt",typ:"",sn:"",leistung:"",brennstoff:"Öl",baujahr:"",pruefung:"",notiz:""};
+ const g=neu?S.leihNeu:NF.get("leihgeraete",id);
+ if(!g)return{title:"Leihgerät",sub:"",body:'<p class="hint">Dieses Gerät gibt es nicht mehr.</p>',foot:""};
+ const dis=RECHTE.planung?"":"disabled",F=(k,l,typ,ph)=>`<label class="f">${l}<input type="${typ||"text"}" data-lg="${k}" value="${esc(g[k]||"")}" ${dis} placeholder="${esc(ph||"")}"></label>`;
+ const stamm=`<div class="f2">${F("bez","Bezeichnung","text","z. B. Notbrenner 1")}${F("hersteller","Hersteller")}</div><div class="f2">${F("typ","Typ","text","z. B. WL10")}${F("sn","Seriennummer")}</div>
+  <div class="f2">${F("leistung","Leistungsbereich","text","z. B. 15–60 kW")}<label class="f">Brennstoff<select data-lg="brennstoff" ${dis}>${["Öl","Gas","Zweistoff"].map(x=>`<option ${g.brennstoff===x?"selected":""}>${x}</option>`).join("")}</select></label></div>
+  <div class="f2">${F("baujahr","Baujahr")}${F("pruefung","Nächste Prüfung","date")}</div><label class="f">Notiz<textarea data-lg="notiz" rows="2" ${dis}>${esc(g.notiz||"")}</textarea></label>`;
+ if(neu)return{title:"Neuer Notbrenner",sub:"Gerätekarte",body:stamm+'<p class="hint">Das Gerät startet im Lager. Alle Monteure sehen es danach in der App unter Ich › Fahrzeug.</p>',foot:`<button type="button" class="btn" data-lgneu="1">Anlegen</button>`};
+ const st=g.status||"lager",E=NFLEIH.einsaetze(g).slice().reverse(),B=NFLEIH.bewegungen(g).slice().reverse(),monteure=(TECHS||[]).filter(t=>t.aktiv!==false);
+ return{title:g.bez||g.id,sub:[g.hersteller,g.typ,g.sn?"SN "+g.sn:""].filter(Boolean).join(" · ")||g.id,body:`
+  <div class="box"><b><span class="chip ${NFLEIH.FARBE[st]}">${esc(NFLEIH.ORTE[st])}</span> ${esc(leihOrt(g))}</b><span class="hint">${g.seit?"seit "+fmt(g.seit):""}${st==="kunde"&&g.seit?(n=>" · "+n+(n===1?" Tag":" Tage"))(NFLEIH.laufendTage(g.seit,TODAY)):""}</span></div>
+  ${RECHTE.planung?`<div class="box"><b>Standort ändern</b><div class="f2"><label class="f">Neuer Standort<select id="lgOrt"><option value="lager">Im Lager</option>${monteure.map(t=>`<option value="fz|${esc(t.id)}">Im Fahrzeug von ${esc(t.name)}</option>`).join("")}<option value="kunde">Beim Kunden eingebaut</option><option value="wartung">In Wartung / defekt</option></select></label>
+   <label class="f">Anlage (nur beim Kunden)<input type="text" id="lgNv" list="lgNvL" placeholder="NV-…">${anlListe("lgNvL")}</label></div>
+   <div class="f2"><label class="f">Datum<input type="date" id="lgDatum" value="${esc(TODAY)}"></label><div style="display:flex;align-items:flex-end"><button type="button" class="btn sec" data-lgbuch="${esc(g.id)}">Standort buchen</button></div></div></div>`:""}
+  <div><b style="font-size:14px">Einsätze beim Kunden</b><div class="list">${E.map(x=>`<div class="li"><span class="dot ${x.re?"ok":x.bis?"wa":"or"}"></span><span><b>${esc(anl(x.nv).kunde||x.nv)}</b><small>${esc(x.nv)} · ${fmt(x.von)}${x.bis?" – "+fmt(x.bis)+" · "+x.tage+(x.tage===1?" Tag":" Tage"):" · läuft"}</small></span>${x.re?`<button type="button" class="btn ghost sm" data-rev="${esc(x.re)}">${esc(x.re)}</button>`:x.bis?'<span class="chip wa">nicht abgerechnet</span>':""}</div>`).join("")||'<p class="hint">Noch kein Einsatz.</p>'}</div></div>
+  ${stamm}
+  <div><b style="font-size:14px">Verlauf</b><div class="list">${B.slice(0,25).map(x=>`<div class="li"><span><b>${esc(NFLEIH.ORTE[x.aktion])}${x.aktion==="kunde"?" · "+esc(x.nv||""):x.aktion==="fahrzeug"?" · "+esc(tech(x.bei).name):""}</b><small>${esc(x.name||"")} · ${fmt(x.datum)}</small></span></div>`).join("")||'<p class="hint">Noch keine Bewegung.</p>'}</div></div>`,
+  foot:`<span class="hint">Abgeschlossene Einsätze ohne Rechnung erscheinen im Rechnungsentwurf der Anlage.</span>`}}
 /* ---------- Team ---------- */
 function vTeam(){
  top("Team");
@@ -1583,6 +1674,7 @@ function vFz(){
     ${f.tankkarte?`<dt>Tankkarte</dt><dd>${esc(f.tankkarte)}</dd>`:""}</dl>
    <button type="button" class="li" data-go="fzlager:${esc(f.id)}"><span class="dot ${fe.length?"wa":"ok"}"></span><span><b>Lager im Fahrzeug</b><small>${(f.lager&&f.lager.soll||[]).length?(fe.length?fe.length+" Artikel fehlen: "+fe.slice(0,3).map(p=>art[p.nr]||p.nr).join(", ")+(fe.length>3?" …":""):"vollständig"):"noch kein Sortiment hinterlegt"}</small></span><span class="hint">›</span></button>
   </div>`}).join("")}</div>`:`<div class="panel"><h3>Noch keine Fahrzeuge</h3><p class="hint">Fahrzeug anlegen, einem Monteur zuordnen und das Lager-Sortiment hinterlegen. Der Verbrauch berechnet sich aus den Tankquittungen der Monteur-App (Liter und km-Stand).</p></div>`}
+ ${leihBuero()}
  ${NF.liste("flaschen").length||TECHS.some(t=>t.kaelte)?flaschenBuero():""}
  </div>`}
 function dFz(id){const f=id==="neu"?{id:"neu",reifen:{}}:Object.assign({reifen:{}},NF.get("fahrzeuge",id)||{});const r=f.reifen||{};
@@ -1907,6 +1999,10 @@ function setPreise(){const P=S.cfg.preise,z=P.anf[1][1];
    ${NUM("preise.wochenende","Samstag / Sonntag","%")}${NUM("preise.matAuf","Materialaufschlag auf EK","%")}</div>
    <span class="hint">Anfahrt nach Zone (ab Biebergemünd)</span><div class="f3">${P.anf.map((z,i)=>`<label class="f">Zone ${i+1} ${i<P.anf.length-1?"bis "+z[0]+" km":"darüber"}<span class="unit2"><input type="number" data-cfg="preise.anf.${i}.1" value="${z[1]}"><em>€</em></span></label>`).join("")}</div>
    <p class="hint">Selbstkosten je Stunde stehen pro Monteur unter Mitarbeiter (aus eurer Stundensatz-Kalkulation: Frank 77,69 €).</p></div>
+  <div class="panel"><h3>Notbrenner und Leihgeräte</h3><div class="f2">
+   ${NUM("preise.leihBereit","Bereitstellung (einmalig)","€ netto",0.01)}${NUM("preise.leihTag","Miete je angefangenem Tag","€ netto",0.01)}
+   ${NUM("preise.leihTag2","Miete ab dem 8. Tag","€ netto",0.01)}${NUM("preise.leihRabatt","Nachlass bei Wartungsvertrag","% auf die Miete")}</div>
+   <p class="hint">0 heißt: noch kein Preis. Ohne Preis lässt sich die Rechnung nicht festschreiben. „Ab dem 8. Tag“ leer lassen, wenn es keinen Staffelpreis gibt. Ein- und Ausbau laufen wie gewohnt über die Arbeitszeit im Bericht.</p></div>
   <div class="panel"><h3>Wartungspauschale nach Formular K-01</h3><div class="f3">
    ${NUM("preise.neben","Nebenposten","h",0.05)}${NUM("preise.mess","Messgerätepauschale","€ je Gerät")}${NUM("preise.matWart","Wartungsmaterial","€ je Gerät")}
    ${NUM("preise.zuschlag","Rücklage, Ersatzteile, Wagnis","% gesamt")}</div>
@@ -1985,7 +2081,7 @@ function drawerFeder(){if(!BD)BD=NFB.seite({behaelter:$("#layer"),panel:()=>$("#
  weg:()=>{if(S.drawer&&$("#layer .drawer")&&BD.offen())return;S.drawer=null;S.af=null;S.kf=null;S.lagerForm=null;save();$("#layer").innerHTML=""}});return BD}
 function drawer(){setTimeout(()=>translate($("#layer")),0);
  const L=$("#layer");if(!S.drawer){const b=drawerFeder();if(b.offen()&&L.querySelector(".drawer"))b.zu();else L.innerHTML="";return}
- const [k,id]=S.drawer.split(/:(.*)/);const d=k==="anlform"?dAnlForm(id):k==="kunde"?dKunde(id):k==="aufk"?dAufk(id):k==="order"?dOrder(id):k==="verw"?dVerw(id):k==="aufg"?dAufg(id):k==="abs"?dAbs(id):k==="anl"?dAnl(id):k==="neu"?dNeu(id):k==="stat"?dStat():k==="rec"?dRec(id):k==="csv"?dCsv(id):k==="fz"?dFz(id):k==="fzlager"?dFzLager(id):k==="mahn"?dMahn(id):k==="fla"?dFla(id):k==="zyk"?dZyk(id):k==="flaleer"?dFlaLeer():dBer(id);
+ const [k,id]=S.drawer.split(/:(.*)/);const d=k==="anlform"?dAnlForm(id):k==="kunde"?dKunde(id):k==="aufk"?dAufk(id):k==="order"?dOrder(id):k==="verw"?dVerw(id):k==="aufg"?dAufg(id):k==="abs"?dAbs(id):k==="anl"?dAnl(id):k==="neu"?dNeu(id):k==="stat"?dStat():k==="rec"?dRec(id):k==="csv"?dCsv(id):k==="fz"?dFz(id):k==="fzlager"?dFzLager(id):k==="mahn"?dMahn(id):k==="rent"?dRent(id):k==="leih"?dLeih(id):k==="fla"?dFla(id):k==="zyk"?dZyk(id):k==="flaleer"?dFlaLeer():dBer(id);
  L.innerHTML=`<div class="scrim" data-close="1"></div><div class="drawer" role="dialog" aria-label="${esc(d.title)}"><header><div><h2>${esc(d.title)}</h2><p>${esc(d.sub)}</p></div><button type="button" class="ico" data-close="1" aria-label="Schließen" style="margin-left:auto">${I.x}</button></header><div class="body">${d.body}</div><footer>${d.foot}</footer></div>`;
  drawerFeder().auf();
 }
@@ -3027,6 +3123,26 @@ document.addEventListener("click",e=>{
  if(d.a4){openA4(d.a4);return}
  if(d.a4close){S.a4=null;save();viewer();return}
  if(d.rev){S.rv=d.rev;save();reViewer();return}
+ if(d.restorno){stornieren(d.restorno,t);return}
+ if(d.rentfest){festschreiben(d.rentfest,t);return}
+ if(d.rentweg){if(t.dataset.sicher!=="1"){t.dataset.sicher="1";t.textContent="Wirklich verwerfen?";return}NF.loesche("rechnungsentwuerfe",d.rentweg);S.drawer=null;save();render();toast("Entwurf verworfen. Der Bericht bleibt zur Abrechnung.");return}
+ if(d.rentneu){const nv=(($("#rentNv")||{}).value||"").trim();if(!S.anl.some(a=>a.nv===nv)){toast("Bitte eine Anlage aus der Liste wählen");return}
+  const id="E-"+Date.now().toString(36).toUpperCase();NF.setze("rechnungsentwuerfe",id,{id,sb:null,nv,datum:TODAY,leist:TODAY,L:[],text:""});S.drawer="rent:"+id;save();render();return}
+ if((d.rentplus||d.rentdel!=null||d.rentart||d.rentleih)&&S.drawer&&S.drawer.startsWith("rent:")){const eid=S.drawer.slice(5),e=NF.get("rechnungsentwuerfe",eid);if(!e)return;const L=(e.L||[]).map(x=>Object.assign({},x));
+  if(d.rentplus)L.push({nr:"",bez:"",menge:1,einh:"Stk.",ep:0});
+  else if(d.rentdel!=null)L.splice(+d.rentdel,1);
+  else if(d.rentart){const m=S.mat[+(($("#rentArt")||{}).value)];if(!m||!(($("#rentArt")||{}).value)){toast("Bitte zuerst einen Artikel wählen");return}const pr=matPreis(m.nr);L.push({nr:m.nr,bez:m.bez||m.nr,menge:1,einh:"Stk.",ep:pr.vk,ohnePreis:!pr.da||!pr.vk})}
+  else{const[gid,xid]=d.rentleih.split("|"),g=NF.get("leihgeraete",gid),x=g&&NFLEIH.einsaetze(g).find(y=>y.id===xid);if(!x||!x.bis)return;L.push(...NFLEIH.positionen(g,x,S.cfg.preise,!!anl(e.nv).vertrag))}
+  NF.setze("rechnungsentwuerfe",eid,{L});neuZeichnen();return}
+ if(d.lgneu){const g=S.leihNeu||{};if(!String(g.bez||g.typ||"").trim()){toast("Bitte mindestens Bezeichnung oder Typ eintragen");return}
+  let n=LEIH().length+1,id;do{id="NB-"+String(n++).padStart(2,"0")}while(NF.get("leihgeraete",id));
+  NF.setze("leihgeraete",id,Object.assign({},g,{id,abgerechnet:{}},NFLEIH.buchen({},NFLEIH.bewegung("lager",ichWer(),{},TODAY,TODAY))));
+  S.leihNeu=null;S.drawer="leih:"+id;save();render();toast((g.bez||id)+" angelegt, liegt im Lager");return}
+ if(d.lgbuch){const g=NF.get("leihgeraete",d.lgbuch);if(!g)return;const ort=($("#lgOrt")||{}).value||"lager",nv=(($("#lgNv")||{}).value||"").trim(),dat=($("#lgDatum")||{}).value||TODAY;
+  let bw;if(ort.startsWith("fz|"))bw=NFLEIH.bewegung("fahrzeug",ichWer(),{bei:ort.slice(3)},dat,TODAY);
+  else if(ort==="kunde"){if(!S.anl.some(a=>a.nv===nv)){toast("Bitte die Anlage wählen, in die der Brenner eingebaut ist");return}bw=NFLEIH.bewegung("kunde",ichWer(),{nv},dat,TODAY)}
+  else bw=NFLEIH.bewegung(ort,ichWer(),{},dat,TODAY);
+  NF.setze("leihgeraete",g.id,NFLEIH.buchen(g,bw));neuZeichnen();toast("Standort gebucht: "+NFLEIH.ORTE[bw.aktion]);return}
  if(d.rvclose){S.rv=null;save();reViewer();return}
  if(d.repaid){const r=S.rech.find(x=>x.re===d.repaid);r.status="bezahlt";r.bezahlt=TODAY;save();render();toast(r.re+" als bezahlt markiert");return}
  if(d.mneu){mahnungErstellen(d.mneu);return}
@@ -3209,6 +3325,11 @@ document.addEventListener("change",e=>{const t=e.target;
  if(t.id==="dbImp"&&t.files[0]){const rd=new FileReader();rd.onload=()=>csvImport(S.dbSel,String(rd.result));rd.readAsText(t.files[0],"utf-8");return}
  if(t.dataset.af&&S.af){S.af[t.dataset.af]=t.value;if(t.dataset.af==="kunde"){const k=t.value==="neu"?{}:NF.get("kunden",t.value)||{};Object.assign(S.af,{k_name1:k.name1||"",k_name2:k.name2||"",k_str:k.str||"",k_plz:k.plz||"",k_ort:k.ort||"",k_tel:k.tel||"",k_mail:k.mail||""})}if(t.tagName==="SELECT")setTimeout(drawer,0);return}
  if(t.dataset.afchk&&S.af){S.af[t.dataset.afchk]=t.checked;setTimeout(drawer,0);return}
+ if(t.dataset.rent&&S.drawer&&S.drawer.startsWith("rent:")){NF.setze("rechnungsentwuerfe",S.drawer.slice(5),{[t.dataset.rent]:t.value});setTimeout(neuZeichnen,0);return}
+ if(t.dataset.rentl&&S.drawer&&S.drawer.startsWith("rent:")){const eid=S.drawer.slice(5),e=NF.get("rechnungsentwuerfe",eid);if(!e)return;const[i,k]=t.dataset.rentl.split("|"),L=(e.L||[]).map(x=>Object.assign({},x));if(!L[i])return;
+  L[i][k]=["menge","ep"].includes(k)?numDe(t.value):t.value;if(k==="ep"&&L[i].ep)L[i].ohnePreis=false;NF.setze("rechnungsentwuerfe",eid,{L});setTimeout(neuZeichnen,0);return}
+ if(t.dataset.lg&&S.drawer&&S.drawer.startsWith("leih:")){const gid=S.drawer.slice(5);if(gid==="neu"){S.leihNeu=Object.assign(S.leihNeu||{},{[t.dataset.lg]:t.value});return}
+  NF.setze("leihgeraete",gid,{[t.dataset.lg]:t.value});setTimeout(neuZeichnen,0);return}
  if(t.dataset.cfg){const v=t.type==="checkbox"?t.checked:t.type==="number"?(parseFloat(t.value)||0):t.value;setCfg(t.dataset.cfg,v);save();setTimeout(render,0);return}
  if(t.dataset.pausch){const a=anl(t.dataset.pausch);a.pausch=parseFloat(t.value)||undefined;if(!a.pausch)delete a.pausch;save();setTimeout(render,0);return}
  if(t.dataset.mat){const[i,f]=t.dataset.mat.split("|");S.mat[+i][f]=f==="ek"?(parseFloat(t.value)||0):t.value;save();setTimeout(render,0);return}
@@ -3218,7 +3339,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&(S.drawer||S.sel||S
 (async()=>{
  $("#view").innerHTML='<div class="lade">N-Flow lädt …</div>';
  let ich=null;
- try{ich=await NF.start({sammlungen:["kunden","anlagen","auftraege","berichte","rechnungen","abwesenheiten","belege","zeiten","artikel","arbeitsmittel","einstellungen","fahrzeuge","mahnungen","angebote","bestellungen","eingangsrechnungen","lieferanten","bedarf","kostenstellen","flaschen","verwaltungen","aufgaben"],kurz:true,nummern:DRUCK?[]:["A","NV","K"]})}
+ try{ich=await NF.start({sammlungen:["kunden","anlagen","auftraege","berichte","rechnungen","abwesenheiten","belege","zeiten","artikel","arbeitsmittel","einstellungen","fahrzeuge","mahnungen","angebote","bestellungen","eingangsrechnungen","lieferanten","bedarf","kostenstellen","flaschen","verwaltungen","aufgaben","rechnungsentwuerfe","leihgeraete"],kurz:true,nummern:DRUCK?[]:["A","NV","K"]})}
  catch(e){if(DRUCK){window.NF_DRUCK={fertig:true,fehler:e.message};return}$("#view").innerHTML=`<div class="lade">${esc(e.message)}</div>`;return}
  if(!ich){if(DRUCK)window.NF_DRUCK={fertig:true,fehler:"Druckmodus nicht angemeldet"};return}
  if(DRUCK){RECHTE=ich.rechte||{};S.voll={};aufbauen();drucken(DRUCK,DRUCK_Q.get("id")||"");return}
@@ -3246,13 +3367,12 @@ function nrBereit(k,n){const l=(NF.lokal.lies("nummern",{})[k]||[]).length;if(l>
  NF.api("/api/nummern",{method:"POST",body:NF.nummernAnfrage(k,Math.max(8,n))}).then(r=>{const q=NF.lokal.lies("nummern",{});q[k]=(q[k]||[]).concat(r.nummern);NF.lokal.schreib("nummern",q)}).catch(e=>toast(e.message));return false}
 async function rechnungErzeugen(sb){const b=S.ber.find(x=>x.sb===sb);if(!b)return;const o=order(b.id)||{};
  if(o.abr==="Keine"){b.status="abgerechnet";save();render();toast(sb+": laut Auftrag nicht berechnen, als abgerechnet markiert");return}
+ const vorh=entwurfZu(sb);if(vorh){S.drawer="rent:"+vorh.id;save();render();return}
  if(!S.voll[sb])await vollLaden(sb);
  const x=rechnungsPositionen(b,S.voll[sb]&&S.voll[sb].daten,o);
- if(!x.L.length){toast("Keine Positionen gefunden");return}
- try{const r=await NF.anlegen("rechnungen",{sb,nv:b.nv,datum:TODAY,leist:b.datum,status:"offen",az:b.az,km:b.km,L:x.L,netto:x.netto,ust:x.ust,brutto:x.brutto});
-  b.status="abgerechnet";b.re=r.re;S.rech.push(Object.assign({},r));save();render();
-  toast(r.re+" erzeugt aus "+sb+(x.L.some(l=>l.ohnePreis)?" · Achtung: Material ohne Preis im Artikelstamm":""))}
- catch(e){toast("Rechnung nicht erzeugt: "+e.message)}}
+ const id="E-"+sb;NF.setze("rechnungsentwuerfe",id,{id,sb,nv:b.nv,datum:TODAY,leist:b.datum,az:b.az??null,km:b.km??null,L:x.L,text:""});
+ S.drawer="rent:"+id;save();render();
+ toast("Entwurf angelegt. Prüfen, anpassen, dann festschreiben."+(x.L.some(l=>l.ohnePreis)?" Achtung: Material ohne Preis im Artikelstamm.":""))}
 })();
 </script>
 </body>

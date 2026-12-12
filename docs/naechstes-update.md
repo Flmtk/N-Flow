@@ -34,6 +34,15 @@ Einspielen: `cd /docker/n-flow-test && sh ops/update.sh`. **Migration 013** (Spa
 
 
 
+
+## Update vom 12.12.2026 (2) — Eingangsrechnungen löschen, leere Einträge entfernen
+
+Einspielen: `cd /docker/n-flow && sh ops/update.sh`. Keine Migration.
+
+- Jede Eingangsrechnung, die noch nicht freigegeben ist, hat unten den Knopf **„Rechnung löschen“**. Ein Grund ist Pflicht, zweimal tippen. Freigegebene Rechnungen sind gebucht und werden nicht gelöscht; dort bleibt der Storno der Kontierung.
+- In der Liste der Eingangsrechnungen erscheint **„Leere Einträge entfernen (n)“**, solange es Einträge ohne Lieferant, Nummer, Betrag, Original, Kontierung und Zuweisung gibt. Leere Bestellungs-Entwürfe und leere Bedarfsmeldungen werden mit entfernt. Vorher nennt der Knopf die Anzahl und fragt nach.
+- Gelöscht wird nur als Vermerk mit Grund, Name und Zeit; der Datensatz bleibt in der Datenbank und lässt sich wiederherstellen. Alles steht im Protokoll.
+
 ## Update vom 12.12.2026 — Rechnungen korrigieren, Notbrenner, Fehler „Rechnung erfassen“
 
 Einspielen: `cd /docker/n-flow && sh ops/update.sh`. **Migration 014 läuft beim Start** (trägt fehlende Nummern bei Eingangsrechnungen, Bestellungen und Bedarfsmeldungen nach). App-Cache v28.

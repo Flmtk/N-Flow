@@ -2382,11 +2382,13 @@ function eBest(o){const dis=o.status!=="entwurf"?"disabled":"",l=o.lieferant||{}
   </div></div>`}
 
 /* ----- Eingangsrechnungen ----- */
-function eErListe(){const L=ERS(),f=S.einRFilter||"offen",heute=TODAY;
+const eLeer=r=>r.status==="neu"&&!String((r.lieferant||{}).name||"").trim()&&!String(r.reNr||"").trim()&&!eZahl(r.netto)&&!eZahl(r.brutto)&&!r.datei&&!(r.kontierung||[]).length&&!(r.zuweisung||{}).an;
+function eErListe(){const L=ERS(),f=S.einRFilter||"offen",heute=TODAY,leer=L.filter(eLeer).length;
  const filt=L.filter(r=>f==="alle"||(f==="offen"?["neu","zug","pruef"].includes(r.status):f==="frei"?r.status==="frei":["bezahlt","abgelehnt"].includes(r.status)));
  const skonto=L.filter(r=>["neu","zug","pruef","frei"].includes(r.status)&&r.skontoBis&&r.skontoBis>=heute&&r.skontoBis<=addD(heute,5));
  return`<div class="row" style="gap:10px;flex-wrap:wrap;align-items:center"><div class="seg" role="group">${[["offen","Zu prüfen"],["frei","Freigegeben"],["fertig","Erledigt"],["alle","Alle"]].map(([k,l])=>`<button type="button" data-erfilter="${k}" aria-pressed="${f===k}">${l}</button>`).join("")}</div>
-  ${skonto.length?`<span class="chip wa">Skonto läuft ab: ${skonto.length}</span>`:""}</div>
+  ${skonto.length?`<span class="chip wa">Skonto läuft ab: ${skonto.length}</span>`:""}
+  ${leer&&RECHTE.einkauf?`<button type="button" class="btn ghost sm" data-eleer="1" style="margin-left:auto">Leere Einträge entfernen (${leer})</button>`:""}</div>
  <div class="panel" style="padding:6px 8px">${filt.length?`<div style="overflow-x:auto"><table class="tb"><thead><tr><th>Eingang</th><th>Lieferant</th><th>Rechnung</th><th>Fällig</th><th style="text-align:right">Brutto</th><th>Zugewiesen</th><th>Status</th></tr></thead><tbody>
  ${filt.map(r=>{const fe=["frei","bezahlt","abgelehnt"].includes(r.status)?[]:eKontFehlt(r);return`<tr class="click" data-eropen="${esc(r.nr)}" tabindex="0"><td><b>${esc(r.nr)}</b></td><td>${esc((r.lieferant||{}).name||"–")}</td>
   <td>${esc(r.reNr||"–")}${r.bestellung?`<br><small>zu ${esc(r.bestellung)}</small>`:""}</td>
@@ -2422,6 +2424,7 @@ function eEr(r){const E=EST(),gesperrt=["frei","bezahlt"].includes(r.status),dis
   <div class="f2"><label class="f">Prüfen lassen von<select id="erAn">${monteure.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join("")}</select></label><label class="f">bis<input type="date" id="erBis" value="${esc(addD(TODAY,3))}"></label></div>
   <button type="button" class="btn sec" data-eaktion="er|zuweisen">${(r.zuweisung||{}).name?"Anders zuweisen":"Zuweisen"} und benachrichtigen</button>
   <textarea class="kta" id="erGrund" rows="2" placeholder="Grund für eine Ablehnung"></textarea><button type="button" class="btn sec" data-eaktion="er|ablehnen">Ablehnen</button>`;
+ if(!gesperrt&&RECHTE.einkauf)akt+=`<textarea class="kta" id="erLoeschGrund" rows="2" placeholder="Grund für das Löschen, z. B. doppelt erfasst"></textarea><button type="button" class="btn ghost" data-erloesch="${esc(r.nr)}">Rechnung löschen</button>`;
  const schritte=[["ok","Eingegangen",`${(r.erfasst||{}).name||""}${r.eingang?" · "+esc(r.eingang):""}`],
   [(r.zuweisung||{}).name?"ok":"","Zugewiesen",(r.zuweisung||{}).name||""],
   [(r.sachlich||{}).name?"ok":r.status==="zug"?"jetzt":"","Sachlich richtig",(r.sachlich||{}).name||""],
@@ -2554,6 +2557,19 @@ document.addEventListener("click",async e=>{if(S.view!=="ein")return;const t=e.t
  if(d.ekrest&&r){const Z=(r.kontierung||[]).map(x=>Object.assign({},x)),rest=Math.round((eZahl(r.netto)-eKontSum(r))*100)/100;
   if(Z.length){Z[Z.length-1].netto=Math.round((eZahl(Z[Z.length-1].netto)+rest)*100)/100;eSpeichereR({kontierung:Z});render()}return}
  if(d.erpdf&&r){window.open("/api/druck/kontierung/"+encodeURIComponent(r.nr),"_blank","noopener");return}
+ if(d.erloesch){const g=(($("#erLoeschGrund")||{}).value||"").trim();if(g.length<4){toast("Bitte kurz den Grund für das Löschen eintragen");return}
+  if(t.dataset.sicher!=="1"){t.dataset.sicher="1";t.textContent="Wirklich löschen?";return}t.disabled=true;
+  try{if(NF.ausstehend("eingangsrechnungen",d.erloesch))await NF.senden();await NF.api(`/api/eingangsrechnungen/${encodeURIComponent(d.erloesch)}/loeschen`,{method:"POST",body:{grund:g}});
+   if(NF.store.eingangsrechnungen)delete NF.store.eingangsrechnungen[d.erloesch];await NF.abholen();S.einEr=null;S.einTab="er";save();render();toast(d.erloesch+" gelöscht")}
+  catch(x){toast(x.message);t.disabled=false;t.dataset.sicher=""}return}
+ if(d.eleer){t.disabled=true;
+  try{if(t.dataset.sicher!=="1"){const z=await NF.api("/api/einkauf/leere",{method:"POST",body:{}});const n=z.eingangsrechnungen.length+z.bestellungen.length+z.bedarf.length;
+    if(!n){toast("Keine leeren Einträge gefunden");t.disabled=false;return}
+    t.dataset.sicher="1";t.disabled=false;t.textContent=`Wirklich ${z.eingangsrechnungen.length} Rechnungen${z.bestellungen.length?", "+z.bestellungen.length+" Bestellungen":""}${z.bedarf.length?", "+z.bedarf.length+" Bedarfsmeldungen":""} entfernen?`;return}
+   const z=await NF.api("/api/einkauf/leere",{method:"POST",body:{entfernen:true}});
+   for(const [s2,ids] of Object.entries({eingangsrechnungen:z.eingangsrechnungen,bestellungen:z.bestellungen,bedarf:z.bedarf}))for(const id of ids)if(NF.store[s2])delete NF.store[s2][id];
+   await NF.abholen();render();toast(`Entfernt: ${z.eingangsrechnungen.length} Rechnungen, ${z.bestellungen.length} Bestellungen, ${z.bedarf.length} Bedarfsmeldungen`)}
+  catch(x){toast(x.message);t.disabled=false;t.dataset.sicher=""}return}
  if(d.eaktion){const [art,was]=d.eaktion.split("|");t.disabled=true;if(was==="freigeben")t.textContent="Stempel wird erzeugt …";
   const body=was==="zuweisen"?{an:($("#erAn")||{}).value||"",bis:($("#erBis")||{}).value||""}
    :was==="bezahlt"?{am:($("#erZahl")||{}).value||TODAY,skonto:eZahl(($("#erSkonto")||{}).value)}

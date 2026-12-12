@@ -472,6 +472,7 @@ td .mvor{text-align:center;margin-top:1px}
 <link rel="stylesheet" href="/css/app-ios.css">
 <script src="/js/design.js"></script>
 <script src="/js/fahrzeug.js"></script>
+<script src="/js/leih.js"></script>
 <script src="/js/kaelte.js"></script>
 <script src="/js/bewegung.js"></script>
 <script src="/js/vorlagen.js"></script>
@@ -826,6 +827,7 @@ function vAnlage(){
   ${job&&job.id&&(NF.get("auftraege",job.id)||{}).hinw?`<div class="alert wa"><b>Hinweis an dich:</b> ${esc(NF.get("auftraege",job.id).hinw)}</div>`:""}
   <div class="panel"><h4>Vor Ort</h4><dl class="kv"><dt>Ansprechpartner</dt><dd>${esc(a.ansprech)}</dd><dt>Zugang</dt><dd>${esc(a.zugang)}</dd><dt>Telefon</dt><dd class="mono">${esc(a.kunde.tel)}</dd></dl></div>
   ${verwPanelApp(a.nv)}
+  ${leihPanelAnlage(a.nv)}
   ${a.details?detailPanels(a.details):""}
   ${unterwegsPanel(a,job)}
   <div class="panel"><h4>Historie</h4>${a.hist.length?`<div class="hist">${a.hist.map(h=>`<div><time>${h[0]}</time><span><b>${esc(h[1])}</b><br>${esc(h[2])}</span></div>`).join("")}</div>`:'<p class="hint">Noch keine Einsätze dokumentiert. Das ist der erste Besuch.</p>'}</div>
@@ -1233,7 +1235,7 @@ function ichEinst(){const th=NFDESIGN.theme();
  <div class="row" style="gap:8px">${RECHTE.planung?'<a class="btn sec" href="/buero/" style="text-decoration:none">Zum Büro</a>':""}<button type="button" class="btn ghost" id="abmelden">Abmelden</button></div>`}
 const meinFahrzeug=()=>NF.liste("fahrzeuge").find(f=>f.fahrer===TECH.id)||null;
 function ichFahrzeug(){const fz=meinFahrzeug();
- if(!fz)return`<div class="panel"><h4>Fahrzeug</h4><p class="hint" style="margin:0">Dir ist noch kein Fahrzeug zugeordnet. Das macht das Büro unter Fahrzeuge.</p></div>`+flaschenPanel()+kontaktePanel();
+ if(!fz)return`<div class="panel"><h4>Fahrzeug</h4><p class="hint" style="margin:0">Dir ist noch kein Fahrzeug zugeordnet. Das macht das Büro unter Fahrzeuge.</p></div>`+notbrennerPanel()+flaschenPanel()+kontaktePanel();
  const v=NFFZ.verbrauch(NF.liste("belege"),fz),F=NFFZ.faellig(fz,isoD()),l=fz.lager||{},fehl=NFFZ.fehlt(l),art=Object.fromEntries(NF.liste("artikel").map(a=>[a.nr,a.bez]));
  const zahl1=x=>x==null?"–":x.toLocaleString("de-DE",{minimumFractionDigits:1,maximumFractionDigits:1});
  return`<div class="panel"><h4>${esc(fz.kennzeichen||"")} · ${esc(fz.modell||"")}</h4>
@@ -1245,10 +1247,34 @@ function ichFahrzeug(){const fz=meinFahrzeug();
  <div class="panel"><h4>Lager im Fahrzeug ${fehl.length?`<span class="chip wa">${fehl.length} fehlt</span>`:'<span class="chip ok">vollständig</span>'}</h4>
   ${(l.soll||[]).length?`<table class="t lagert"><thead><tr><th>Artikel</th><th class="r">Bestand</th><th class="r">Soll</th><th></th></tr></thead><tbody>${(l.soll||[]).map(p=>{const b=NFFZ.bestand(l,p),f=b<=Number(p.min||0);return`<tr class="${f?"fehlt":""}"><td><b>${esc(art[p.nr]||p.nr)}</b><br><small class="mono">${esc(p.nr)}</small></td><td class="r mono">${b}</td><td class="r mono">${p.menge}</td><td class="r">${b<p.menge?`<button type="button" class="chip" data-auff="${esc(p.nr)}">Aufgefüllt</button>`:""}</td></tr>`}).join("")}</tbody></table>
    <p class="hint" style="margin:0">Material aus deinen Berichten wird automatisch abgezogen. Fällt etwas unter die Mindestmenge, bekommt der Einkauf eine Mail.</p>`:'<p class="hint" style="margin:0">Für dieses Fahrzeug ist noch kein Lager-Sortiment hinterlegt.</p>'}</div>
- ${flaschenPanel()}
+ ${notbrennerPanel()}${flaschenPanel()}
  ${kontaktePanel()}`}
 function kontaktePanel(){return ichAuto()}
 /* Hausverwaltung und Hausmeister der Liegenschaft, zentral im Büro gepflegt */
+/* ---------- Notbrenner und Leihgeräte: alle sehen, wo sie sind; gebucht wird mit einem Tipp ---------- */
+const LEIHG=()=>NF.liste("leihgeraete").filter(g=>g&&g.id).sort((a,b)=>String(a.id).localeCompare(String(b.id)));
+function leihWo(g){const st=g.status||"lager";if(st==="fahrzeug")return g.bei===TECH.id?"In deinem Fahrzeug":"Im Fahrzeug von "+(((NF.team||[]).find(t=>t.id===g.bei)||{}).name||"einem Kollegen");
+ if(st==="kunde"){const roh=NF.get("anlagen",g.nv)||{},k=NF.get("kunden",roh.knr)||{};return"Beim Kunden: "+([k.name1,roh.ort||k.ort].filter(Boolean).join(", ")||g.nv)+" ("+g.nv+")"}return NFLEIH.ORTE[st]}
+function leihZeile(g,mitAnl){const st=g.status||"lager",T0=iso(new Date()),meins=st==="fahrzeug"&&g.bei===TECH.id;
+ const knopf=(akt,l,extra)=>`<button type="button" class="btn sec sm" data-leih="${esc(g.id)}|${akt}${extra?"|"+esc(extra):""}">${l}</button>`;
+ let akt="";
+ if(st==="kunde")akt=knopf("fahrzeug","Ausgebaut, ins Auto")+knopf("lager","Ausgebaut, ins Lager");
+ else if(meins)akt=(mitAnl?knopf("kunde","Hier einbauen",mitAnl):"")+knopf("lager","Zurück ins Lager");
+ else if(st!=="wartung")akt=knopf("fahrzeug","Mitnehmen");
+ return`<div class="doc" style="display:block"><span class="dt"><b>${esc(g.bez||g.id)}</b><span>${esc([g.hersteller,g.typ,g.leistung].filter(Boolean).join(" · "))}</span></span>
+  <p style="margin:6px 0"><span class="chip ${NFLEIH.FARBE[st]}">${esc(NFLEIH.ORTE[st])}</span> ${esc(leihWo(g))}${g.seit?` · seit ${fmt(g.seit)}`:""}${st==="kunde"&&g.seit?(n=>` (${n} ${n===1?"Tag":"Tage"})`)(NFLEIH.laufendTage(g.seit,T0)):""}</p>
+  ${akt?`<div class="row" style="display:flex;gap:8px;flex-wrap:wrap">${akt}</div>`:st==="wartung"?'<p class="hint" style="margin:0">Das Büro gibt den Brenner nach der Wartung wieder frei.</p>':""}</div>`}
+function notbrennerPanel(){const L=LEIHG();if(!L.length)return"";
+ return`<div class="panel"><h4>Notbrenner</h4>${L.map(g=>leihZeile(g,null)).join("")}
+  <p class="hint" style="margin:8px 0 0">Einbauen geht in der Anlage des Kunden. Wo ein Brenner gerade ist, sehen alle im Team.</p></div>`}
+function leihPanelAnlage(nv){const L=LEIHG(),hier=L.filter(g=>g.status==="kunde"&&g.nv===nv),auto=L.filter(g=>g.status==="fahrzeug"&&g.bei===TECH.id);
+ if(!hier.length&&!auto.length)return"";
+ return`<div class="panel"><h4>Notbrenner</h4>${hier.map(g=>leihZeile(g,null)).join("")}${auto.map(g=>leihZeile(g,nv)).join("")}
+  ${hier.length?'<p class="hint" style="margin:8px 0 0">Die Miete zählt vom Einbau bis zum Ausbau, jeder angefangene Tag.</p>':""}</div>`}
+function leihBuchen(gid,akt,nv){const g=NF.get("leihgeraete",gid);if(!g)return;const T0=iso(new Date()),wer={id:NF.ich.benutzer.id,name:NF.ich.benutzer.name};
+ const bw=akt==="fahrzeug"?NFLEIH.bewegung("fahrzeug",wer,{bei:TECH.id},T0,T0):akt==="kunde"?NFLEIH.bewegung("kunde",wer,{nv},T0,T0):NFLEIH.bewegung("lager",wer,{},T0,T0);
+ NF.setze("leihgeraete",gid,NFLEIH.buchen(g,bw));
+ toast((g.bez||gid)+": "+(akt==="kunde"?"eingebaut bei "+nv:akt==="fahrzeug"?"in deinem Fahrzeug":"zurück im Lager"));render()}
 function verwPanelApp(nv){const roh=NF.get("anlagen",nv)||{},zeile=(titel,id)=>{const v=id&&NF.get("verwaltungen",id);if(!v)return"";const nr=v.mobil||v.tel;
  return`<dt>${titel}</dt><dd>${esc(v.name)}${v.ansprech?" · "+esc(v.ansprech):""}${nr?`<br><a href="tel:${esc(nr)}" class="mono">${esc(nr)}</a>`:""}${v.notiz?`<br><span class="hint">${esc(v.notiz)}</span>`:""}</dd>`};
  const h=zeile("Hausverwaltung",roh.verw)+zeile("Hausmeister",roh.hm);return h?`<div class="panel"><h4>Verwaltung</h4><dl class="kv">${h}</dl></div>`:""}
@@ -2269,6 +2295,7 @@ document.addEventListener("click",async e=>{
 
  if(d.open){toast("Anlage "+ANLAGEN[d.open].nv);go("anlage",{q:d.open,from:"suche"});return}
  if(d.ich){S.ichTab=d.ich;save();render();return}
+ if(d.leih){const[gid,akt,nv]=d.leih.split("|");leihBuchen(gid,akt,nv);return}
  if(d.zw){S.zWeek=Math.min(0,(S.zWeek||0)+ +d.zw);save();render();return}
  if(t.id==="nSave"){const dt=$("#nd").value,k=$("#nk").value,g=$("#ng").value,pz=parseInt($("#np").value)||0;
   if(!dt){toast("Bitte Tag wählen");return}if(dt>=isoD()){toast("Heute bitte oben stempeln");return}if(!k||!g||g<=k){toast("Ende muss nach Beginn liegen");return}
@@ -2387,7 +2414,7 @@ let belegDatei=null;
 (async()=>{
  main.innerHTML='<div class="lade">N-Flow lädt …</div>';
  let ich=null;
- try{ich=await NF.start({sammlungen:["kunden","anlagen","auftraege","berichte","abwesenheiten","belege","zeiten","artikel","kontakte","bestaetigungen","einstellungen","fahrzeuge","bestellungen","bedarf","kostenstellen","flaschen","verwaltungen","aufgaben"],kurz:true,nummern:["A","SB","NV","K"]})}
+ try{ich=await NF.start({sammlungen:["kunden","anlagen","auftraege","berichte","abwesenheiten","belege","zeiten","artikel","kontakte","bestaetigungen","einstellungen","fahrzeuge","bestellungen","bedarf","kostenstellen","flaschen","verwaltungen","aufgaben","leihgeraete"],kurz:true,nummern:["A","SB","NV","K"]})}
  catch(e){main.innerHTML=`<div class="lade">${esc(e.message)}</div>`;return}
  if(!ich)return;
  RECHTE=ich.rechte||{};uiLaden();if(!S.reports)S.reports={};

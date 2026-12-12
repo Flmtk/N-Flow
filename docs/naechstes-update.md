@@ -33,6 +33,32 @@ Einspielen: `cd /docker/n-flow-test && sh ops/update.sh`. **Migration 013** (Spa
 ---
 
 
+
+## Update vom 12.12.2026 — Rechnungen korrigieren, Notbrenner, Fehler „Rechnung erfassen“
+
+Einspielen: `cd /docker/n-flow && sh ops/update.sh`. **Migration 014 läuft beim Start** (trägt fehlende Nummern bei Eingangsrechnungen, Bestellungen und Bedarfsmeldungen nach). App-Cache v28.
+
+**Nach dem Einspielen**
+1. Büro mit Strg + F5 neu laden, N-Flow am Handy einmal ganz schließen und neu öffnen.
+2. Einstellungen › Preise und Material › „Notbrenner und Leihgeräte“: Bereitstellung und Tagesmiete eintragen. Ohne Preis lässt sich eine Rechnung mit Notbrenner nicht festschreiben. Nachlass bei Wartungsvertrag steht auf 50 %.
+3. Fahrzeuge › „+ Notbrenner“: den Weishaupt-Notbrenner anlegen. Er startet im Lager.
+
+**Fehler behoben: „Rechnung erfassen“ tat scheinbar nichts**
+- Neue Eingangsrechnungen, Bestellungen und Bedarfsmeldungen verloren beim Anlegen ihre Nummer. Sie waren gespeichert, aber unsichtbar. Jetzt bleibt die Nummer, und Migration 014 holt die unsichtbaren Einträge zurück.
+
+**Rechnungen: Entwurf, Festschreiben, Storno**
+- „Rechnungsentwurf anlegen“ am geprüften Bericht ersetzt „Rechnung erzeugen“. Der Entwurf hat noch keine Nummer; Positionen, Mengen, Preise, Texte, Datum sind frei änderbar, Positionen lassen sich hinzufügen (frei oder aus dem Artikelstamm) und löschen. Vorschau mit Wasserzeichen ENTWURF.
+- „+ Rechnung ohne Bericht“ in der Rechnungsliste, z. B. für die Notbrenner-Miete.
+- „Festschreiben“ (zweimal tippen) vergibt die RE-Nummer, legt das PDF ab und sperrt die Rechnung. Der Server prüft Positionen und Summen noch einmal und lehnt jede spätere Änderung an Positionen und Beträgen ab.
+- „Rechnung stornieren“ im Rechnungsfenster, mit Pflicht-Grund: Stornorechnung mit eigener Nummer und Minusbeträgen, Verweis auf das Original. Das Original bleibt unverändert und zeigt „storniert durch …“. Der Bericht steht wieder auf „geprüft“, eine korrigierte Rechnung entsteht über einen neuen Entwurf. Die Mail an den Kunden geht nur auf Knopfdruck und ist als Stornorechnung formuliert.
+- Alles im Protokoll.
+
+**Notbrenner und Leihgeräte**
+- Gerätekarte unter Fahrzeuge: Hersteller, Typ, Seriennummer, Leistungsbereich, Brennstoff, Baujahr, nächste Prüfung, Notiz.
+- Standort: im Lager, im Fahrzeug eines Monteurs, beim Kunden eingebaut, in Wartung. Das Büro bucht mit Datum (auch nachträglich).
+- App: Ich › Fahrzeug zeigt alle Notbrenner mit Standort. „Mitnehmen“, „Zurück ins Lager“; in der Anlage des Kunden „Hier einbauen“ bzw. „Ausgebaut, ins Auto / ins Lager“. Funktioniert auch offline.
+- Jeder Einbau bis zur nächsten Bewegung ist ein Einsatz; gezählt wird jeder angefangene Kalendertag. Abgeschlossene, nicht abgerechnete Einsätze erscheinen im Rechnungsentwurf der Anlage: „Als Positionen übernehmen“ ergibt Bereitstellung und Miete (ab dem 8. Tag optional ein zweiter Tagessatz, bei Wartungsvertrag mit Nachlass). Wird die Rechnung storniert, ist der Einsatz wieder offen.
+
 ## Update vom 10.12.2026 (2) — Geschäftsführung schreibt Berichte
 
 - Wer bei Administration › Mitarbeiter „Im Außendienst einplanbar“ hat, sieht im Büro links **„Meine Einsätze“** (öffnet die App mit den eigenen Aufträgen).

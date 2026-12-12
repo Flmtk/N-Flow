@@ -1,3 +1,5 @@
+import { RECHNUNG_FEST } from "../fakturierung.js";
+import { LEIH_MONTEUR, leihBuchungen } from "../leihgeraete.js";
 import { randomInt } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import { sql } from "../db.js";
@@ -61,6 +63,10 @@ export const SAMMLUNGEN: Record<string, Regel> = {
   verwaltungen: { lesen: "eigene", schreiben: "planung", loeschen: "admin", schluessel: "id" },
   // Aufgaben vom Büro an einen Mitarbeiter (z. B. Fahrzeug zum TÜV). Der Monteur sieht nur seine und hakt sie ab.
   aufgaben: { lesen: "eigene", schreiben: "eigene", loeschen: "planung", eigen: true, schluessel: "id" },
+  // Rechnungsentwürfe: frei änderbar, ohne Nummer. Erst /api/rechnungen/festschreiben macht daraus eine Rechnung.
+  rechnungsentwuerfe: { lesen: "rechnungen", schreiben: "rechnungen", loeschen: "rechnungen", schluessel: "id" },
+  // Leihgeräte (Notbrenner): alle sehen, wo sie sind. Monteure buchen nur Bewegungen, die Gerätekarte pflegt das Büro.
+  leihgeraete: { lesen: "eigene", schreiben: "eigene", loeschen: "admin", schluessel: "id" },
 };
 
 /** Einstellungen: „preise“ (Preise, Warnungen) nur mit Recht „preise“, „allgemein“ für alle lesbar. */
@@ -219,6 +225,27 @@ function pruefe(s: string, b: Benutzer, r: Rechte, alt: Daten | null, neu: Daten
     if (!b.kaelte) return "Das Wiegesystem ist für dich nicht freigeschaltet. Das macht die Administration unter Mitarbeiter.";
   }
   if (s === "flaschen") flaschenBuchungen(alt, neu);
+  if (s === "rechnungen") {
+    // Rechnungen entstehen nur über „Festschreiben“ und ändern sich danach nur im Zahlungsstand.
+    if (!alt) return "Rechnungen entstehen über einen Rechnungsentwurf und „Festschreiben“.";
+    for (const k of RECHNUNG_FEST) {
+      if (JSON.stringify(neu[k] ?? null) !== JSON.stringify(alt[k] ?? null)) {
+        return "Eine festgeschriebene Rechnung bleibt, wie sie ist. Bitte stornieren und neu erstellen.";
+      }
+    }
+    const st = String(alt.status ?? ""), nst = String(neu.status ?? "");
+    if (nst !== st && (["storniert", "storno"].includes(st) || !["offen", "bezahlt"].includes(nst))) {
+      return st === "storniert" || st === "storno" ? "Diese Rechnung ist storniert." : "Stornieren geht nur über „Stornieren“.";
+    }
+  }
+  if (s === "leihgeraete") {
+    neu.abgerechnet = alt?.abgerechnet ?? {};
+    if (!r.planung) {
+      if (!alt) return "Leihgeräte legt das Büro an.";
+      for (const k of Object.keys(neu)) if (!(LEIH_MONTEUR as readonly string[]).includes(k)) neu[k] = alt[k];
+    }
+    leihBuchungen(alt, neu);
+  }
   if (s === "anlagen" && !r.planung && alt) {
     // Vertragsdaten und Pool-Zuordnung bestimmt das Büro
     for (const k of ["betreuer", "pausch", "vertrag", "zyk", "hinweise", "verw", "hm"]) neu[k] = alt[k];

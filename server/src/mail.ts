@@ -164,7 +164,15 @@ export async function mailRouten(app: FastifyInstance): Promise<void> {
       if (pdf.length > 2.8 * 1024 * 1024) pdf = await pdfErzeugen("rechnung", re, { ohneFotos: true });
       const faellig = new Date(String(r.datum) + "T12:00"); faellig.setDate(faellig.getDate() + 14);
       const firmaD = await firmaLaden();
-      const html = mailHtml({
+      const storno = r.art === "storno";
+      const html = storno ? mailHtml({
+        titel: `Stornorechnung ${re}`, anrede: anredeFuer(kd),
+        absaetze: [`hiermit stornieren wir unsere Rechnung ${esc(r.bezug ?? "")} vollständig. Die Stornorechnung finden Sie im Anhang.`],
+        fakten: [["Stornorechnung", esc(re)], ["Zur Rechnung", esc(r.bezug ?? "")], ["Datum", fmt(r.datum)], ["Betrag", euro(r.brutto)]],
+        nachher: [r.warBezahlt ? "Den bereits gezahlten Betrag erstatten wir Ihnen auf Ihr Konto." : "Bitte überweisen Sie die stornierte Rechnung nicht. Falls nötig, erhalten Sie eine neue Rechnung.",
+          "Bei Fragen antworten Sie einfach auf diese E-Mail."],
+        absender: VON_RECHNUNG(), firma: firmaD,
+      }) : mailHtml({
         titel: `Ihre Rechnung ${re}`, anrede: anredeFuer(kd),
         absaetze: [`vielen Dank für Ihren Auftrag. Anbei erhalten Sie unsere Rechnung für die Arbeiten an Ihrer Heizungsanlage. Der Servicebericht ${esc(r.sb ?? "")} mit Messblatt ist als Anlage beigefügt.`],
         fakten: [["Rechnungsnummer", esc(re)], ["Rechnungsdatum", fmt(r.datum)], ["Leistungsdatum", fmt(r.leist)], ["Betrag", euro(r.brutto)], ["Zahlbar bis", faellig.toLocaleDateString("de-DE")],
@@ -172,7 +180,7 @@ export async function mailRouten(app: FastifyInstance): Promise<void> {
         nachher: ["Bitte geben Sie bei der Überweisung die Rechnungsnummer an. Bei Fragen zur Rechnung antworten Sie einfach auf diese E-Mail."],
         absender: VON_RECHNUNG(), firma: firmaD,
       });
-      await mailSenden({ von: VON_RECHNUNG(), an, betreff: `${test ? "[Test] " : ""}Rechnung ${re} – NOVIS Anlagentechnik`, html, anhaenge: [{ name: `${re}.pdf`, typ: "application/pdf", inhalt: pdf }] });
+      await mailSenden({ von: VON_RECHNUNG(), an, betreff: `${test ? "[Test] " : ""}${storno ? "Stornorechnung" : "Rechnung"} ${re} – NOVIS Anlagentechnik`, html, anhaenge: [{ name: `${re}.pdf`, typ: "application/pdf", inhalt: pdf }] });
       if (!test) {
         await sql`update daten set daten = daten || ${sql.json({ versendet: new Date().toISOString(), versendetAn: an })},
           version = version + 1, geaendert_am = clock_timestamp(), geaendert_von = ${anfrage.benutzer!.name}

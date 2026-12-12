@@ -2236,7 +2236,11 @@ const KSTAktiv=()=>{const L=KSTL().filter(k=>k.aktiv!==false);return L.length?L:
 const KSTText=nr=>{const k=KSTL().find(x=>String(x.nr)===String(nr));return k?k.nr+" "+k.bez:String(nr||"")};
 const BESTS=()=>NF.liste("bestellungen").filter(o=>o&&o.nr).sort((a,b)=>String(b.nr).localeCompare(String(a.nr)));
 const ERS=()=>NF.liste("eingangsrechnungen").filter(r=>r&&r.nr).sort((a,b)=>String(b.nr).localeCompare(String(a.nr)));
-const LIEF=()=>NF.liste("lieferanten").filter(l=>l&&l.id).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+const LIEFALLE=()=>NF.liste("lieferanten").filter(l=>l&&l.id).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+/* zur Auswahl nur aktive Lieferanten; ein benutzter Lieferant wird beim Entfernen nur abgeschaltet */
+const LIEF=()=>LIEFALLE().filter(l=>l.aktiv!==false);
+const liefBenutzt=x=>BESTS().some(b=>(b.lieferant||{}).id===x.id||String((b.lieferant||{}).name||"").toLowerCase()===String(x.name||"").toLowerCase()&&x.name)
+ ||ERS().some(r=>(r.lieferant||{}).id===x.id||String((r.lieferant||{}).name||"").toLowerCase()===String(x.name||"").toLowerCase()&&x.name);
 const eZahl=x=>{const n=parseFloat(String(x==null?0:x).replace(/\s/g,"").replace(",","."));return isFinite(n)?n:0};
 const eSum=o=>(o.positionen||[]).reduce((s,p)=>s+eZahl(p.menge)*eZahl(p.ep),0);
 const eBrutto=r=>r.brutto!=null?eZahl(r.brutto):eZahl(r.netto)+eZahl(r.mwst);
@@ -2489,10 +2493,10 @@ function eSet(){const E=EST();
     <button type="button" class="btn sec sm" data-ekstneu="1">+ Kostenstelle</button></div></div>
   <div class="panel" style="grid-column:1/-1"><h3>Lieferanten</h3>
    <div style="overflow-x:auto"><table class="tb"><thead><tr><th>Name</th><th>Kundennummer</th><th>E-Mail</th><th>Sachkonto</th><th></th></tr></thead><tbody>
-   ${LIEF().map(x=>`<tr><td><input type="text" class="kin" data-eli="${esc(x.id)}|name" value="${esc(x.name||"")}"></td><td><input type="text" class="knum kein" data-eli="${esc(x.id)}|kundennr" value="${esc(x.kundennr||"")}" aria-label="Kundennummer"></td>
+   ${LIEFALLE().map(x=>`<tr${x.aktiv===false?' style="opacity:.55"':""}><td><input type="text" class="kin" data-eli="${esc(x.id)}|name" value="${esc(x.name||"")}" placeholder="Name des Lieferanten" aria-label="Name"></td><td><input type="text" class="knum kein" data-eli="${esc(x.id)}|kundennr" value="${esc(x.kundennr||"")}" aria-label="Kundennummer"></td>
     <td><input type="email" class="kin" data-eli="${esc(x.id)}|mail" value="${esc(x.mail||"")}" autocapitalize="none"></td><td><input type="text" class="knum kein" data-eli="${esc(x.id)}|konto" value="${esc(x.konto||"")}" aria-label="Sachkonto"></td>
-    <td><button type="button" class="kx" data-elidel="${esc(x.id)}" aria-label="Lieferant entfernen">${I.x}</button></td></tr>`).join("")||'<tr><td colspan="5" class="hint">Noch keine Lieferanten.</td></tr>'}</tbody></table></div>
-   <div><button type="button" class="btn sec sm" data-elineu="1">+ Lieferant</button></div></div>
+    <td style="white-space:nowrap">${x.aktiv===false?`<button type="button" class="btn ghost sm" data-eliakt="${esc(x.id)}">Wieder aktivieren</button>`:`<button type="button" class="btn ghost sm" data-elidel="${esc(x.id)}">Entfernen</button>`}</td></tr>`).join("")||'<tr><td colspan="5" class="hint">Noch keine Lieferanten.</td></tr>'}</tbody></table></div>
+   <div><button type="button" class="btn sec sm" data-elineu="1">+ Lieferant</button> <span class="hint">Ein Lieferant, der schon in Bestellungen oder Rechnungen steht, wird beim Entfernen nur abgeschaltet und taucht nicht mehr in der Auswahl auf.</span></div></div>
  </div>`}
 
 /* ----- Speichern und Aktionen ----- */
@@ -2589,8 +2593,14 @@ document.addEventListener("click",async e=>{if(S.view!=="ein")return;const t=e.t
   if(t.dataset.sicher!=="1"){t.dataset.sicher="1";t.title="Wirklich löschen?";toast("Noch einmal tippen zum Löschen");return}
   NF.loesche("kostenstellen",nr);render();toast("Kostenstelle gelöscht");return}
  if(d.ekndel){const k=[...E.konten];k.splice(+d.ekndel,1);ESTSpeichere({konten:k});render();return}
- if(d.elineu){await NF.anlegen("lieferanten",{id:neueId(),name:"Neuer Lieferant",kundennr:"",mail:"",konto:""});render();return}
- if(d.elidel){NF.loesche("lieferanten",d.elidel);render();return}
+ if(d.elineu){const id=neueId();NF.setze("lieferanten",id,{id,name:"",kundennr:"",mail:"",konto:"",aktiv:true});render();
+  setTimeout(()=>{const f=document.querySelector(`[data-eli="${id}|name"]`);if(f){f.focus();f.scrollIntoView({block:"center"})}},50);return}
+ if(d.elidel){const x=NF.get("lieferanten",d.elidel);if(!x)return;
+  if(t.dataset.sicher!=="1"){t.dataset.sicher="1";t.textContent=liefBenutzt(x)?"Abschalten?":"Wirklich löschen?";return}
+  if(liefBenutzt(x)){NF.setze("lieferanten",x.id,{aktiv:false});toast((x.name||"Lieferant")+" abgeschaltet. Er steht schon in Bestellungen oder Rechnungen und bleibt dort erhalten.")}
+  else{NF.loesche("lieferanten",x.id);toast((x.name||"Lieferant")+" gelöscht")}
+  render();return}
+ if(d.eliakt){NF.setze("lieferanten",d.eliakt,{aktiv:true});render();return}
 });
 /* Eingaben: direkt in den Datenspeicher, ohne Zwischenspeicher */
 document.addEventListener("change",e=>{const t=e.target,d=t.dataset||{};

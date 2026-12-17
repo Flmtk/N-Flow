@@ -60,6 +60,14 @@ async function einPdf(art: DruckArt, id: string, optionen: { ohneFotos?: boolean
   try {
     const basis = `http://127.0.0.1:${config.port}`;
     await seite.setCookie({ name: DRUCK_COOKIE, value: druckSchluessel, url: basis, httpOnly: true });
+    // Der Druck-Browser darf nur N-Flow selbst laden. Er liest mit vollen Rechten; so kann selbst
+    // ein eingeschleuster Inhalt keine Daten an fremde Server schicken.
+    await seite.setRequestInterception(true);
+    seite.on("request", (r) => {
+      const u = r.url();
+      if (u.startsWith(basis + "/") || u.startsWith("data:") || u.startsWith("blob:")) void r.continue();
+      else void r.abort("blockedbyclient");
+    });
     const q = new URLSearchParams({ druck: art, id, ...(optionen.ohneFotos ? { ohneFotos: "1" } : {}) });
     await seite.goto(`${basis}/buero/?${q}`, { waitUntil: "domcontentloaded", timeout: 60_000 });
     await seite.waitForFunction("window.NF_DRUCK && window.NF_DRUCK.fertig", { timeout: 60_000 });

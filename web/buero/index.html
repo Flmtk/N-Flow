@@ -7,8 +7,7 @@
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#151514">
 <title>N-Flow Büro</title>
 <link rel="icon" href="/icons/icon-192.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Caveat:wght@500&display=swap">
+<link rel="stylesheet" href="/css/schriften.css">
 <style>
 /* Layout: Seitenleiste links, Arbeitsfläche rechts; Plantafel = Raster Monteur × Wochentag mit Einplanen-Spalte */
 :root{
@@ -486,7 +485,7 @@ table.atb td:nth-child(2){text-align:left}table.atb td:nth-child(n+3){white-spac
 .rhimg.klein{width:46%}.afolge{font-size:10px;color:#7a808a;margin:10px 0 6px;letter-spacing:.04em}.aseite{position:absolute;right:64px;bottom:20px;font-size:9px;color:#7a808a}
 input[type=email]{width:100%;background:var(--surface2);border:1px solid transparent;border-radius:10px;padding:9px 11px;font-size:15px;color:var(--fg)}.kta:disabled{resize:none}
 </style>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&family=Barlow+Condensed:wght@400&display=swap">
+
 <link rel="stylesheet" href="/css/design.css">
 <link rel="stylesheet" href="/css/buero-neu.css">
 <script src="/js/design.js"></script>
@@ -876,7 +875,7 @@ function cardHtml(o,inPool){const a=anl(o.nv),done=o.status==="erledigt",achtung
   <span class="r1"><b>${inPool?o.art:o.time}</b><span class="r1r">${o.prio==="hoch"?'<span class="chip cr">dringend</span>':done?'<span class="chip ok">erledigt</span>':`<span class="hint">${de(o.dauer)} h</span>`}${o.nv!=="INTERN"?`<span class="ihint ${offeneHinweise(o.nv).length?"an":""}" data-ihint="${o.id}" title="${offeneHinweise(o.nv).length?"Interner Hinweis vorhanden":"Internen Hinweis schreiben"}">i</span>`:""}</span></span>
   <span>${esc(a.kunde)}</span>${o.leistung?`<span class="lt">${esc(o.leistung)}</span>`:""}<span class="meta">${o.nv==="INTERN"?"intern":o.nv} · ${esc(a.ort)}${inPool?" · "+de(o.dauer)+" h":" · "+o.art}</span>${inPool?poolHint(o,a):""}${achtung?'<span class="achtungl">Aufmerksamkeit erforderlich</span>':""}</button>`}
 function poolHint(o,a){if(o.art==="Störung"||o.prio==="hoch"){const r=recommend(o)[0];return r&&r.d?`<span class="rec">★ Empfehlung: ${r.t.kurz} · ${r.d===TODAY?"heute":fmtS(r.d)} ${r.time} · ${r.dist} km</span>`:""}
- const b=a.betreuer&&tech(a.betreuer);return b?`<span class="rec soft">Betreuer: ${b.name}</span>`:""}
+ const b=a.betreuer&&tech(a.betreuer);return b?`<span class="rec soft">Betreuer: ${esc(b.name)}</span>`:""}
 function pvBanner(){const P=S.preview,o=order(P.id),a=anl(o.nv),t=tech(P.tech);
  return`<div style="padding:0 16px 10px"><div class="pvb"><span><b>Vorschau: ${o.id} · ${esc(a.kunde)}</b><br>${esc(t.name)} · ${D(P.date).toLocaleDateString("de-DE",{weekday:"long",day:"2-digit",month:"2-digit"})} · ${P.time}–${tt(hm(P.time)+o.dauer*60)} Uhr${P.dist?` · ca. ${P.dist} km Anfahrt`:""}</span>
   <span class="pvbtn"><button type="button" class="btn sm" data-recgo="${o.id}|${P.tech}|${P.date}|${P.time}">Übernehmen</button><button type="button" class="btn sec sm" data-pvother="${o.id}">Andere Empfehlung</button><button type="button" class="btn ghost sm" data-pvx="1">Verwerfen</button></span></div>${dayView(P)}</div>`}
@@ -1648,7 +1647,7 @@ function vTeam(){
      <div style="display:flex;gap:8px"><button type="button" class="btn ok sm" data-absok="${a.id}">${a.art==="Block"?"Bestätigen":"Genehmigen"}</button><button type="button" class="btn ghost sm" data-absno="${a.id}">Ablehnen</button></div></div>`).join("")||'<p class="empty">Keine offenen Anträge.</p>'}
     <div class="list">${S.abs.filter(a=>a.status!=="offen").map(a=>`<div class="li"><span class="dot ${a.status==="genehmigt"?"ok":"cr"}"></span><span><b>${a.art} · ${esc(tech(a.tech).name)}</b><small>${fmt(a.von)}${a.bis!==a.von?" – "+fmt(a.bis):""}${a.zeit?" · "+a.zeit:""}</small></span><span class="chip ${a.status==="genehmigt"?"ok":"cr"}">${a.status}</span></div>`).join("")}</div></div>
    <div class="panel"><h3>Belege</h3>
-    ${S.bel.map(b=>`<div class="li"><span class="dot ${b.status==="offen"?"or":"ok"}"></span><span><b>${b.kat} · ${de(b.betrag,2)} €</b><small>${esc(tech(b.tech).name)} · ${fmt(b.datum)} · ${esc(b.info)}${b.foto?` · <a href="/api/dateien/${esc(b.foto)}" target="_blank" rel="noopener">Quittung</a>`:""}</small></span>${b.status==="offen"?`<button type="button" class="btn sm" data-belok="${b.id}">An Buchhaltung</button>`:'<span class="chip ok">übergeben</span>'}</div>`).join("")}
+    ${S.bel.map(b=>`<div class="li"><span class="dot ${b.status==="offen"?"or":"ok"}"></span><span><b>${esc(b.kat)} · ${de(b.betrag,2)} €</b><small>${esc(tech(b.tech).name)} · ${fmt(b.datum)} · ${esc(b.info)}${b.foto?` · <a href="/api/dateien/${esc(b.foto)}" target="_blank" rel="noopener">Quittung</a>`:""}</small></span>${b.status==="offen"?`<button type="button" class="btn sm" data-belok="${b.id}">An Buchhaltung</button>`:'<span class="chip ok">übergeben</span>'}</div>`).join("")}
     <p class="hint">Die Fotos der Quittungen werden automatisch in SharePoint › Belege › Jahr › Monat abgelegt, dazu je Monat eine Belegliste als PDF und Excel-Tabelle (CSV).</p>
     ${RECHTE.rechnungen?`<div style="display:flex;gap:8px;flex-wrap:wrap">${[...new Set(S.bel.map(b=>String(b.datum||"").slice(0,7)).filter(Boolean))].sort().reverse().slice(0,4).map(m=>`<a class="btn sec sm" style="text-decoration:none" href="/api/druck/belegliste/${m}" target="_blank" rel="noopener">Belegliste ${new Date(m+"-15T12:00").toLocaleDateString("de-DE",{month:"short",year:"numeric"})}</a>`).join("")}</div>`:""}</div>
   </div>

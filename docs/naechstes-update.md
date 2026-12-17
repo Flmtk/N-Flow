@@ -1,3 +1,14 @@
+## Update vom 17.12.2026 (3) — Sicherheit
+
+- Bericht: `docs/sicherheitspruefung-2026-12.md`.
+- Mitarbeiter: Geschäftsführung vergeben und ändern nur mit Recht „Administration“.
+- Monteure ändern keine bestehenden Kunden mehr (neue Kunden in der App gehen weiter). Interne Kalkulation für Monteure nicht mehr lesbar.
+- Zwei Stellen gegen eingeschleusten Code abgesichert, Content-Security-Policy, HSTS, PDF-Browser ohne Internet.
+- Testversand nur an Adressen der eigenen Domain. PIN der Servicekarte zusätzlich je Aufkleber begrenzt.
+- Schriften liegen in N-Flow selbst, keine Verbindung mehr zu Google.
+- Bibliotheken aktualisiert (fastify, @fastify/static, puppeteer-core u. a.), `npm audit` ohne Befund.
+- Keine Migration. App-Cache v30. Das Server-Image wird neu gebaut (neue Bibliotheken), das dauert beim Update etwas länger.
+
 ## Update vom 17.12.2026 — Lieferantenangebote, Zuweisungs-Mail, Wunschlieferant
 
 - **Einkauf › Angebote:** neben „+ Rechnung erfassen“ gibt es „+ Angebot erfassen“ (Nummer AG-Jahr-laufend). Lieferant, Angebotsnummer, gültig bis, Lieferzeit, Fracht, Vorhaben, PDF und Positionen.

@@ -23,6 +23,7 @@ function zuOft(schluessel: string, max: number, fensterMin: number): boolean {
   const liste = (versuche.get(schluessel) ?? []).filter((t) => jetzt - t < fensterMin * 60_000);
   liste.push(jetzt);
   versuche.set(schluessel, liste);
+  if (versuche.size > 20_000) for (const [k, v] of versuche) if (!v.length || jetzt - v[v.length - 1] > 24 * 3600_000) versuche.delete(k);
   return liste.length > max;
 }
 
@@ -52,7 +53,7 @@ function naechsteWartung(a: Daten, letzte: string | null): string | null {
 function seite(titel: string, inhalt: string): string {
   return `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><meta name="theme-color" content="#e9660f"><title>${esc(titel)} · NOVIS Service</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="/css/schriften.css">
 <style>
 :root{--bg:#f6f5f3;--fl:#fff;--tx:#1d1b19;--tx2:#6b6560;--rand:#e4e0db;--ak:#e9660f;--ak2:#fdf0e6;--cr:#b3261e;--cr2:#fbe9e8;--ok:#2f7d4f;--ok2:#e7f3ec}
 @media (prefers-color-scheme:dark){:root{--bg:#141312;--fl:#1d1c1a;--tx:#f1eeea;--tx2:#a39d96;--rand:#34312e;--ak:#f07a2b;--ak2:#3a2618;--cr:#f08a83;--cr2:#3a1e1c;--ok:#6cc391;--ok2:#1b2e23}}
@@ -139,6 +140,8 @@ export async function oeffentlicheRouten(app: FastifyInstance): Promise<void> {
 
   app.post<{ Params: { kennung: string }; Body: { pin?: string } }>("/a/:kennung/historie", async (anfrage, antwort) => {
     if (zuOft("pin:" + anfrage.ip, 10, 15)) return antwort.code(429).send({ fehler: "Zu viele Versuche. Bitte später erneut." });
+    // Zusätzlich je Aufkleber, damit auch viele wechselnde Adressen die PIN nicht durchprobieren können
+    if (zuOft("pinqr:" + anfrage.params.kennung, 20, 24 * 60)) return antwort.code(429).send({ fehler: "Zu viele Versuche. Bitte rufen Sie uns an." });
     const a = await anlageZu(anfrage.params.kennung);
     if (!a || !a.pin || String(anfrage.body?.pin ?? "") !== String(a.pin)) return antwort.code(403).send({ fehler: "PIN nicht korrekt." });
     const nv = String(a.nv);

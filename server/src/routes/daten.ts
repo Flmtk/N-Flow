@@ -254,6 +254,12 @@ function pruefe(s: string, b: Benutzer, r: Rechte, alt: Daten | null, neu: Daten
     }
     leihBuchungen(alt, neu);
   }
+  if (s === "kunden" && !r.planung && alt) {
+    // Adresse und E-Mail steuern Rechnungen und Mahnungen. Bestehende Kunden ändert nur das Büro.
+    for (const k of Object.keys({ ...alt, ...neu })) {
+      if (JSON.stringify(alt[k] ?? null) !== JSON.stringify(neu[k] ?? null)) return "Kundendaten ändert das Büro. Bitte dort melden.";
+    }
+  }
   if (s === "anlagen" && !r.planung && alt) {
     // Vertragsdaten und Pool-Zuordnung bestimmt das Büro
     for (const k of ["betreuer", "pausch", "vertrag", "zyk", "hinweise", "verw", "hm"]) neu[k] = alt[k];
@@ -310,8 +316,8 @@ export async function datenRouten(app: FastifyInstance): Promise<void> {
         ${seit ? sql`and geaendert_am > ${seit}::timestamptz` : sql`and not geloescht`}
         ${nurEigene ? sql`and daten->>'tech' = ${b.id}` : sql``}
       order by id`;
-    // Preise nur für Berechtigte
-    if (s === "einstellungen" && !r.preise) return zeilen.filter((z) => z.id !== "preise");
+    // Einzelne Datensätze mit eigenem Leserecht (Einstellungen „preise“, „kalkulation“) nur für Berechtigte
+    if (s === "einstellungen") return zeilen.filter((z) => r[regelFuer(s, z.id)!.lesen]);
     return zeilen;
   }
 

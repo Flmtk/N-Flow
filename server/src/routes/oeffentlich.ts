@@ -170,6 +170,19 @@ export async function oeffentlicheRouten(app: FastifyInstance): Promise<void> {
       <p class="l">Kennung ${esc(kennung)}. Bitte nicht entfernen, die Flasche wird über diesen Anhänger nachverfolgt.</p></div>${anmelden}`));
   });
 
+  /**
+   * Die App hat einen QR-Code gescannt, der nicht auf N-Flow zeigt (möglicherweise überklebter Aufkleber).
+   * Ins Protokoll und als Mitteilung ans Büro. Die fremde Adresse wird nur als Text gespeichert, nie aufgerufen.
+   */
+  app.post<{ Body: { inhalt?: string; auftrag?: string; ort?: string } }>("/api/aufkleber/fremd", { preHandler: brauche("eigene") }, async (anfrage) => {
+    const b = anfrage.benutzer!;
+    const inhalt = String(anfrage.body?.inhalt ?? "").replace(/[\u0000-\u001f]/g, " ").slice(0, 300);
+    const wo = [anfrage.body?.auftrag, anfrage.body?.ort].filter(Boolean).map((x) => String(x).slice(0, 80)).join(" · ");
+    await protokolliere(b.name, "Fremder QR-Aufkleber gescannt", `${wo ? wo + ": " : ""}${inhalt}`);
+    void planerIds().then((ids) => senden(ids, "aufkleber", "Fremder QR-Aufkleber", `${b.name} hat ${wo ? "bei " + wo + " " : ""}einen Aufkleber gescannt, der nicht zu NOVIS gehört. Bitte prüfen.`, "/buero/"));
+    return { ok: true };
+  });
+
   /** QR-Code für den Flaschenanhänger (Adresse /f/…) */
   app.get<{ Params: { kennung: string } }>("/api/qr/f/:kennung", { preHandler: brauche("eigene") }, async (anfrage, antwort) => {
     const k = anfrage.params.kennung.replace(/\.svg$/, "");

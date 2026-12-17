@@ -3,7 +3,7 @@
  * Erst Netz, dann Zwischenspeicher: Updates kommen beim nächsten Öffnen mit Netz automatisch an.
  * Daten (/api/…) laufen nicht hierüber, die speichert die App selbst (Postausgang).
  */
-const CACHE = "nflow-app-v30";
+const CACHE = "nflow-app-v31";
 const DATEIEN = ["/app/", "/js/nf.js", "/js/design.js", "/js/fahrzeug.js", "/js/leih.js", "/js/kaelte.js", "/js/bewegung.js", "/js/vorlagen.js", "/css/design.css", "/css/app-ios.css", "/css/schriften.css", "/fonts/barlow-condensed-latin-400-normal.woff2", "/fonts/caveat-latin-500-normal.woff2", "/fonts/figtree-latin-400-normal.woff2", "/fonts/figtree-latin-500-normal.woff2", "/fonts/figtree-latin-600-normal.woff2", "/fonts/figtree-latin-700-normal.woff2", "/fonts/figtree-latin-800-normal.woff2", "/fonts/source-serif-4-latin-500-normal.woff2", "/fonts/source-serif-4-latin-600-normal.woff2", "/img/novis-logo-mail.png", "/vendor/jsQR.js", "/app/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 self.addEventListener("install", (e) => {

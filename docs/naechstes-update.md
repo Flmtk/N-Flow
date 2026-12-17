@@ -9,6 +9,7 @@
 - Fehler behoben: Ein abgewiesener direkter Rechnungs-Anlegeversuch zog trotzdem eine Rechnungsnummer (Lücke im Nummernkreis).
 - **Änderungshistorie:** Jede Änderung an Kunden, Anlagen, Aufträgen, Berichten, Rechnungen usw. hält die vorherige Fassung fest, direkt in der Datenbank (auch für Änderungen aus der App und aus Hintergrundläufen). Unveränderbar. Im Büro über „Verlauf“ bei Kunde, Anlage und Auftrag: wer hat wann was von was auf was geändert. Zwischenstände einer Bearbeitung durch dieselbe Person innerhalb von 10 Minuten werden zusammengefasst; Rechnungen, Mahnungen, Eingangsrechnungen, Einstellungen, Leihgeräte und Lieferantenangebote immer einzeln.
 - **Lückenvermerk:** Lücken im Rechnungsnummernkreis zeigt Administration › Betrieb. Die Geschäftsführung trägt einen Grund ein, der danach nicht mehr änderbar ist. Der Prüflauf zeigt erklärte Lücken als in Ordnung, unerklärte als Fehler.
+- **Fremde QR-Aufkleber:** Der Scanner der App nimmt nur Aufkleber von N-Flow an (diese Adresse oder *.novis-anlagentechnik.de). Bei einem fremden Code warnt er, öffnet nichts, schreibt es ins Protokoll und schickt eine Mitteilung ans Büro (neue Mitteilungsart „Fremder QR-Aufkleber“). App-Cache v31.
 - Migrationen 015 und 016. Das Server-Image bekommt `pg_restore` dazu.
 
 ## Update vom 17.12.2026 (3) — Sicherheit

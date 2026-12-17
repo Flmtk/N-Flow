@@ -783,7 +783,7 @@ function vDash(){
  const h=new Date().getHours(),gr=h<11?"Guten Morgen":h<17?"Guten Tag":"Guten Abend",mitGeld=!ISID();
  const heute=S.orders.filter(o=>o.date===TODAY),pool=S.orders.filter(o=>o.status==="offen"),stoer=pool.filter(o=>o.art==="Störung");
  const wf=S.anl.filter(a=>a.vertrag&&due(a)<=addD(TODAY,30)&&!openFor(a.nv,"Wartung")),ber=S.ber.filter(b=>b.status==="neu"),ant=S.abs.filter(a=>a.status==="offen");
- const att=[...S.orders.filter(o=>o.status==="geplant"&&o.tech&&o.date&&o.date>=TODAY&&krankAm(o.tech,o.date)).map(o=>({c:"cr",t:`Aufmerksamkeit: ${tech(o.tech).name} abwesend`,s:`${o.id} · ${fmtS(o.date)} ${o.time||""} · ${anl(o.nv).kunde}`,go:`order:${o.id}`})),...stoer.map(o=>({c:"cr",t:`Störung ungeplant: ${anl(o.nv).kunde}`,s:o.grund,go:`order:${o.id}`})),
+ const att=[...agAlerts(),...S.orders.filter(o=>o.status==="geplant"&&o.tech&&o.date&&o.date>=TODAY&&krankAm(o.tech,o.date)).map(o=>({c:"cr",t:`Aufmerksamkeit: ${tech(o.tech).name} abwesend`,s:`${o.id} · ${fmtS(o.date)} ${o.time||""} · ${anl(o.nv).kunde}`,go:`order:${o.id}`})),...stoer.map(o=>({c:"cr",t:`Störung ungeplant: ${anl(o.nv).kunde}`,s:o.grund,go:`order:${o.id}`})),
   ...pool.filter(o=>o.art==="Folgeauftrag").map(o=>({c:"wa",t:`Folgeauftrag aus Wartung: ${anl(o.nv).kunde}`,s:o.grund,go:`order:${o.id}`})),
   ...S.anl.filter(a=>a.vertrag&&due(a)<TODAY&&!openFor(a.nv,"Wartung")).map(a=>({c:"wa",t:`Wartung überfällig: ${a.kunde}`,s:`${a.nv} · fällig seit ${fmt(due(a))}`,go:"view:wart"})),
   ...ant.map(a=>({c:"bl",t:`${a.art} beantragt: ${tech(a.tech).name}`,s:`${fmt(a.von)}${a.bis!==a.von?" – "+fmt(a.bis):""}${a.zeit?" · "+a.zeit:""}${a.grund?" · "+a.grund:""}`,go:"view:team"})),
@@ -2081,7 +2081,7 @@ function drawerFeder(){if(!BD)BD=NFB.seite({behaelter:$("#layer"),panel:()=>$("#
  weg:()=>{if(S.drawer&&$("#layer .drawer")&&BD.offen())return;S.drawer=null;S.af=null;S.kf=null;S.lagerForm=null;save();$("#layer").innerHTML=""}});return BD}
 function drawer(){setTimeout(()=>translate($("#layer")),0);
  const L=$("#layer");if(!S.drawer){const b=drawerFeder();if(b.offen()&&L.querySelector(".drawer"))b.zu();else L.innerHTML="";return}
- const [k,id]=S.drawer.split(/:(.*)/);const d=k==="anlform"?dAnlForm(id):k==="kunde"?dKunde(id):k==="aufk"?dAufk(id):k==="order"?dOrder(id):k==="verw"?dVerw(id):k==="aufg"?dAufg(id):k==="abs"?dAbs(id):k==="anl"?dAnl(id):k==="neu"?dNeu(id):k==="stat"?dStat():k==="rec"?dRec(id):k==="csv"?dCsv(id):k==="fz"?dFz(id):k==="fzlager"?dFzLager(id):k==="mahn"?dMahn(id):k==="rent"?dRent(id):k==="leih"?dLeih(id):k==="fla"?dFla(id):k==="zyk"?dZyk(id):k==="flaleer"?dFlaLeer():dBer(id);
+ const [k,id]=S.drawer.split(/:(.*)/);const d=k==="anlform"?dAnlForm(id):k==="kunde"?dKunde(id):k==="aufk"?dAufk(id):k==="order"?dOrder(id):k==="verw"?dVerw(id):k==="aufg"?dAufg(id):k==="abs"?dAbs(id):k==="anl"?dAnl(id):k==="neu"?dNeu(id):k==="stat"?dStat():k==="rec"?dRec(id):k==="csv"?dCsv(id):k==="fz"?dFz(id):k==="fzlager"?dFzLager(id):k==="mahn"?dMahn(id):k==="rent"?dRent(id):k==="agwahl"?dAgWahl():k==="leih"?dLeih(id):k==="fla"?dFla(id):k==="zyk"?dZyk(id):k==="flaleer"?dFlaLeer():dBer(id);
  L.innerHTML=`<div class="scrim" data-close="1"></div><div class="drawer" role="dialog" aria-label="${esc(d.title)}"><header><div><h2>${esc(d.title)}</h2><p>${esc(d.sub)}</p></div><button type="button" class="ico" data-close="1" aria-label="Schließen" style="margin-left:auto">${I.x}</button></header><div class="body">${d.body}</div><footer>${d.foot}</footer></div>`;
  drawerFeder().auf();
 }
@@ -2247,7 +2247,7 @@ const eBrutto=r=>r.brutto!=null?eZahl(r.brutto):eZahl(r.netto)+eZahl(r.mwst);
 const eKontSum=r=>Math.round((r.kontierung||[]).reduce((s,z)=>s+eZahl(z.netto),0)*100)/100;
 /** Offene Lieferungen und Rechnungen, die jemand anfassen muss (Zahl in der Seitenleiste) */
 function eOffenN(){if(!RECHTE.einkauf)return 0;
- return ERS().filter(r=>["neu","zug","pruef"].includes(r.status)).length+BESTS().filter(o=>o.status==="teil").length+BEDS().filter(m=>m.status==="gemeldet").length}
+ return agWarnungen().length+ERS().filter(r=>["neu","zug","pruef"].includes(r.status)).length+BESTS().filter(o=>o.status==="teil").length+BEDS().filter(m=>m.status==="gemeldet").length}
 const BEDS=()=>NF.liste("bedarf").filter(m=>m&&m.nr).sort((a,b)=>String(b.nr).localeCompare(String(a.nr)));
 /** Wareneingang: was ist von welcher Position angekommen */
 function eGeliefert(o){const we=o.wareneingang||{},da=we.positionen||{},offen=[];
@@ -2273,20 +2273,132 @@ const eC=s=>{const [k,t]=eChip(s);return`<span class="chip ${k}">${t}</span>`};
 
 function vEin(){
  if(!RECHTE.einkauf){top("Einkauf");$("#view").innerHTML=`<div class="pad"><div class="panel"><p>Dafür fehlt das Recht „Bestellungen und Eingangsrechnungen“.</p></div></div>`;return}
- const T=S.einTab||"er",o=S.einBest&&NF.get("bestellungen",S.einBest),r=S.einEr&&NF.get("eingangsrechnungen",S.einEr),m=S.einBed&&NF.get("bedarf",S.einBed);
+ const T=S.einTab||"er",o=S.einBest&&NF.get("bestellungen",S.einBest),r=S.einEr&&NF.get("eingangsrechnungen",S.einEr),m=S.einBed&&NF.get("bedarf",S.einBed),g=S.einAg&&NF.get("lieferangebote",S.einAg);
+ if(T==="ag1"&&!g){S.einTab="ag";return vEin()}
  if(T==="best1"&&!o){S.einTab="best";return vEin()}
  if(T==="er1"&&!r){S.einTab="er";return vEin()}
  if(T==="bed1"&&!m){S.einTab="bed";return vEin()}
- const offenEr=ERS().filter(x=>["neu","zug","pruef"].includes(x.status)).length,offenB=BESTS().filter(x=>["gesendet","bestaetigt","teil"].includes(x.status)).length,
+ const offenAg=AGS().filter(x=>agStand(x)==="offen").length,offenEr=ERS().filter(x=>["neu","zug","pruef"].includes(x.status)).length,offenB=BESTS().filter(x=>["gesendet","bestaetigt","teil"].includes(x.status)).length,
   offenBm=BEDS().filter(x=>x.status==="gemeldet").length;
- top(T==="best1"?o.nr+" · "+((o.lieferant||{}).name||""):T==="er1"?r.nr+" · "+((r.lieferant||{}).name||""):T==="bed1"?m.nr+" · "+esc(m.tech?tech(m.tech).name:"Lager"):T==="set"?"Einkauf · Einstellungen":"Einkauf",
-  T==="er"?`<button type="button" class="btn" data-erneu="1">+ Rechnung erfassen</button>`:T==="best"?`<button type="button" class="btn" data-bneu="1">+ Neue Bestellung</button>`:T==="er1"?eC(r.status):T==="best1"?eC(o.status):T==="bed1"?eC(m.status):"");
- const tabs=[["er","Eingangsrechnungen"+(offenEr?` (${offenEr})`:"")],["best","Bestellungen"+(offenB?` (${offenB})`:"")],["bed","Bedarf"+(offenBm?` (${offenBm})`:"")],
+ top(T==="best1"?o.nr+" · "+((o.lieferant||{}).name||""):T==="er1"?r.nr+" · "+((r.lieferant||{}).name||""):T==="bed1"?m.nr+" · "+esc(m.tech?tech(m.tech).name:"Lager"):T==="ag1"?g.nr+" · "+((g.lieferant||{}).name||""):T==="agv"?"Angebote vergleichen":T==="set"?"Einkauf · Einstellungen":"Einkauf",
+  T==="er"||T==="ag"?`<button type="button" class="btn${T==="ag"?" sec":""}" data-erneu="1">+ Rechnung erfassen</button><button type="button" class="btn${T==="er"?" sec":""}" data-agneu="1">+ Angebot erfassen</button>`:T==="ag1"?agChip(g):T==="best"?`<button type="button" class="btn" data-bneu="1">+ Neue Bestellung</button>`:T==="er1"?eC(r.status):T==="best1"?eC(o.status):T==="bed1"?eC(m.status):"");
+ const tabs=[["er","Eingangsrechnungen"+(offenEr?` (${offenEr})`:"")],["best","Bestellungen"+(offenB?` (${offenB})`:"")],["bed","Bedarf"+(offenBm?` (${offenBm})`:"")],["ag","Angebote"+(offenAg?` (${offenAg})`:"")],
+  ...(g&&T==="ag1"?[["ag1",g.nr]]:[]),...(T==="agv"?[["agv","Vergleich"]]:[]),
   ...(o&&T==="best1"?[["best1",o.nr]]:[]),...(r&&T==="er1"?[["er1",r.nr]]:[]),...(m&&T==="bed1"?[["bed1",m.nr]]:[]),["set","Einstellungen"]];
  const bar=`<div class="stabs" role="tablist">${tabs.map(([k,l])=>`<button type="button" role="tab" data-etab="${k}" aria-selected="${T===k}">${esc(l)}</button>`).join("")}</div>`;
- $("#view").innerHTML=`<div class="pad einv">${bar}${T==="best"?eBestListe():T==="best1"?eBest(o):T==="er"?eErListe():T==="er1"?eEr(r):T==="bed"?eBedListe():T==="bed1"?eBed(m):eSet()}</div>`;
+ $("#view").innerHTML=`<div class="pad einv">${bar}${T==="best"?eBestListe():T==="best1"?eBest(o):T==="er"?eErListe():T==="er1"?eEr(r):T==="bed"?eBedListe():T==="bed1"?eBed(m):T==="ag"?eAgListe():T==="ag1"?eAg(g):T==="agv"?eAgVgl():eSet()}</div>`;
 }
 
+/* ----- Lieferantenangebote (AG-JJJJ-NNNN): erfassen, vergleichen, in die Kalkulation übernehmen ----- */
+const AGS=()=>NF.liste("lieferangebote").filter(g=>g&&g.nr).sort((a,b)=>String(b.nr).localeCompare(String(a.nr)));
+const agAbgelaufen=g=>!!g.gueltig&&g.gueltig<TODAY&&g.status!=="abgelehnt";
+const agStand=g=>agAbgelaufen(g)?"abgelaufen":g.status||"offen";
+const AGC={offen:["bl","Offen"],angenommen:["ok","Angenommen"],abgelehnt:["cr","Abgelehnt"],abgelaufen:["wa","Abgelaufen"]};
+const agChip=g=>{const[c,l]=AGC[agStand(g)];return`<span class="chip ${c}">${l}</span>`};
+const agSumme=g=>Math.round(((g.positionen||[]).reduce((s,p)=>s+eZahl(p.menge)*eZahl(p.ep),0)+eZahl(g.fracht))*100)/100;
+const agRest=g=>g.gueltig?Math.round((D(g.gueltig)-D(TODAY))/864e5):null;
+/** Kundenangebote, die Preise aus einem Lieferantenangebot enthalten */
+const agVerwendet=nr=>(RECHTE.kalkulation?ANGS():[]).filter(a=>(a.positionen||[]).some(p=>(p.quelle||{}).ag===nr));
+/** Warnungen: Lieferantenangebot läuft in ≤ 7 Tagen ab (oder ist abgelaufen), Kundenangebot noch offen */
+function agWarnungen(){if(!RECHTE.kalkulation)return[];const out=[];
+ for(const a of ANGS()){if(!["entwurf","pruef","frei","vers"].includes(a.status))continue;
+  const nrs=[...new Set((a.positionen||[]).map(p=>(p.quelle||{}).ag).filter(Boolean))];
+  for(const nr of nrs){const g=NF.get("lieferangebote",nr);if(!g||!g.gueltig||g.status==="abgelehnt")continue;const r=agRest(g);if(r>7)continue;out.push({a,g,rest:r})}}
+ return out}
+const agAlerts=()=>agWarnungen().map(({a,g,rest})=>({c:rest<0?"cr":"wa",t:rest<0?`Lieferantenangebot abgelaufen: ${g.nr}`:`Lieferantenangebot läuft ab: ${g.nr}`,
+ s:`${a.nr} enthält Preise aus ${g.nr} (${(g.lieferant||{}).name||""}), gültig bis ${fmt(g.gueltig)}`,go:`ang:${a.nr}`}));
+function eAgListe(){const L=AGS(),f=S.einAFilter||"offen",sel=S.agWahl||[];
+ const filt=L.filter(g=>f==="alle"||(f==="offen"?agStand(g)==="offen":f==="an"?agStand(g)==="angenommen":["abgelaufen","abgelehnt"].includes(agStand(g))));
+ return`<div class="row" style="gap:10px;flex-wrap:wrap;align-items:center"><div class="seg" role="group">${[["offen","Offen"],["an","Angenommen"],["alt","Abgelaufen / abgelehnt"],["alle","Alle"]].map(([k,l])=>`<button type="button" data-eafilter="${k}" aria-pressed="${f===k}">${l}</button>`).join("")}</div>
+  <button type="button" class="btn sec sm" data-agvgl="1" ${sel.length>=2?"":"disabled"} style="margin-left:auto">Vergleichen${sel.length?` (${sel.length})`:""}</button></div>
+ <p class="hint" style="margin:0">Angebote von Lieferanten mit Einkaufspreisen. Zum Vergleichen zwei oder mehr anhaken. Angenommene Angebote stehen in der Kalkulation unter „Angebot (extern) hinzufügen“ bereit.</p>
+ <div class="panel" style="padding:6px 8px">${filt.length?`<div style="overflow-x:auto"><table class="tb"><thead><tr><th></th><th>Nummer</th><th>Lieferant</th><th>Vorhaben</th><th>Datum</th><th>Gültig bis</th><th style="text-align:right">Netto</th><th>Status</th></tr></thead><tbody>
+ ${filt.map(g=>{const r=agRest(g);return`<tr class="click" data-eaopen="${esc(g.nr)}" tabindex="0"><td><input type="checkbox" data-agsel="${esc(g.nr)}" ${sel.includes(g.nr)?"checked":""} aria-label="Zum Vergleich"></td>
+  <td><b>${esc(g.nr)}</b>${g.angebotsnr?`<br><small>${esc(g.angebotsnr)}</small>`:""}</td><td>${esc((g.lieferant||{}).name||"–")}</td><td>${esc(g.vorhaben||"–")}</td><td>${g.datum?fmt(g.datum):"–"}</td>
+  <td style="white-space:nowrap">${g.gueltig?`<span class="${r!=null&&r<0?"cr":r!=null&&r<=7?"wa":""}">${fmt(g.gueltig)}</span>`:"–"}</td><td style="text-align:right;white-space:nowrap">${eur(agSumme(g))}</td><td>${agChip(g)}</td></tr>`}).join("")}</tbody></table></div>`
+  :`<p style="padding:14px">Keine Angebote in dieser Ansicht.</p>`}</div>`}
+function eAg(g){const st=agStand(g),dis=g.status==="offen"?"":"disabled",l=g.lieferant||{},verw=agVerwendet(g.nr);
+ const pos=(g.positionen||[]).map((p,i)=>`<tr><td>${i+1}</td>
+  <td><input type="text" class="kin" data-ap="${i}|bez" value="${esc(p.bez||"")}" placeholder="Bezeichnung" ${dis}></td>
+  <td><input type="text" class="knum kein" data-ap="${i}|nr" value="${esc(p.nr||"")}" placeholder="Art.-Nr." ${dis} aria-label="Artikelnummer"></td>
+  <td style="text-align:right;white-space:nowrap"><input class="knum" inputmode="decimal" data-ap="${i}|menge" value="${de(eZahl(p.menge),eZahl(p.menge)%1?2:0)}" ${dis} aria-label="Menge"> <input class="knum kein" data-ap="${i}|einheit" value="${esc(p.einheit||"Stk.")}" ${dis} aria-label="Einheit"></td>
+  <td style="text-align:right"><input class="knum kep" inputmode="decimal" data-ap="${i}|ep" value="${de(eZahl(p.ep),2)}" ${dis} aria-label="Einkaufspreis netto"></td>
+  <td style="text-align:right;white-space:nowrap"><b>${eur(eZahl(p.menge)*eZahl(p.ep))}</b></td>
+  <td>${dis?"":`<button type="button" class="kx" data-apdel="${i}" aria-label="Position entfernen">${I.x}</button>`}</td></tr>`).join("");
+ let akt="";
+ if(g.status==="offen")akt=`<button type="button" class="btn" data-agstat="angenommen" ${(g.positionen||[]).length&&String(l.name||"").trim()?"":"disabled"}>Annehmen</button>
+  <textarea class="kta" id="agGrund" rows="2" placeholder="Grund für eine Ablehnung (freiwillig)"></textarea><button type="button" class="btn sec" data-agstat="abgelehnt">Ablehnen</button>
+  ${verw.length?"":`<button type="button" class="btn ghost" data-agloesch="1">Angebot löschen</button>`}`;
+ else akt=`${g.status==="angenommen"?`<button type="button" class="btn" data-agbest="1">Bestellung daraus anlegen</button>`:""}<button type="button" class="btn sec" data-agstat="offen">Wieder öffnen</button>`;
+ return`<div class="kalk"><div class="kl">
+  ${st==="abgelaufen"?`<div class="kwarte">Abgelaufen am ${fmt(g.gueltig)}. Für neue Kundenangebote beim Lieferanten nachfragen und ein neues Angebot erfassen.</div>`:""}
+  <div class="panel"><h3>Lieferant und Angebot</h3>
+   <div class="f2"><label class="f">Lieferant<input type="text" list="eLief" data-al="name" value="${esc(l.name||"")}" ${dis}><datalist id="eLief">${LIEF().map(x=>`<option value="${esc(x.name)}"></option>`).join("")}</datalist></label>
+    <label class="f">Angebotsnummer des Lieferanten<input type="text" data-af="angebotsnr" value="${esc(g.angebotsnr||"")}" ${dis}></label></div>
+   <div class="f2"><label class="f">Angebotsdatum<input type="date" data-af="datum" value="${esc(g.datum||"")}" ${dis}></label>
+    <label class="f">Gültig bis<input type="date" data-af="gueltig" value="${esc(g.gueltig||"")}" ${g.status==="abgelehnt"?"disabled":""}></label></div>
+   <div class="f2"><label class="f">Lieferzeit<input type="text" data-af="lieferzeit" value="${esc(g.lieferzeit||"")}" placeholder="z. B. 3 Arbeitstage" ${dis}></label>
+    <label class="f">Fracht / Versand netto<input class="knum" inputmode="decimal" data-af="fracht" value="${eZahl(g.fracht)?de(eZahl(g.fracht),2):""}" placeholder="0,00" ${dis}></label></div>
+   <label class="f">Vorhaben<input type="text" data-af="vorhaben" value="${esc(g.vorhaben||"")}" placeholder="z. B. Kesseltausch Hanau, Freiheitsplatz" ${dis}></label>
+   <div class="row" style="gap:8px;flex-wrap:wrap">${g.datei?`<a class="btn sec sm" href="/api/dateien/${esc(g.datei)}" target="_blank" rel="noopener">Angebot ansehen</a>`:""}<label class="btn sec sm" for="agDatei" style="margin:0">${g.datei?"PDF ersetzen":"PDF hinterlegen"}</label><input id="agDatei" type="file" accept="image/*,application/pdf" hidden data-agdatei="${esc(g.nr)}"></div></div>
+  <div class="panel"><h3>Positionen <span class="hint">Einkaufspreise netto, nach Rabatt</span></h3>
+   <div style="overflow-x:auto"><table class="tb"><thead><tr><th>Pos.</th><th>Bezeichnung</th><th>Art.-Nr.</th><th style="text-align:right">Menge</th><th style="text-align:right">EK</th><th style="text-align:right">Gesamt</th><th></th></tr></thead><tbody>${pos||'<tr><td colspan="7" class="hint">Noch keine Position.</td></tr>'}</tbody></table></div>
+   ${dis?"":`<div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn sec sm" data-applus="1">+ Position</button>${S.mat&&S.mat.length?`<select id="agArt" class="f" style="max-width:260px"><option value="">Artikel aus dem Stamm …</option>${S.mat.slice(0,300).map(m=>`<option value="${esc(m._id)}">${esc(m.nr)} · ${esc(m.bez)}</option>`).join("")}</select><button type="button" class="btn sec sm" data-applus="stamm">Übernehmen</button>`:""}</div>`}
+   <dl class="kv"><dt>Positionen</dt><dd>${eur(agSumme(g)-eZahl(g.fracht))}</dd>${eZahl(g.fracht)?`<dt>Fracht</dt><dd>${eur(eZahl(g.fracht))}</dd>`:""}<dt><b>Summe netto</b></dt><dd><b>${eur(agSumme(g))}</b></dd></dl></div>
+  </div><div class="kr">
+  <div class="panel"><h3>Stand ${agChip(g)}</h3>${akt}
+   ${g.angenommen?`<p class="hint" style="margin:0">Angenommen von ${esc(g.angenommen.name||"")} am ${fmt(iso(g.angenommen.zeit))}</p>`:""}
+   ${g.abgelehnt?`<p class="hint" style="margin:0">Abgelehnt von ${esc(g.abgelehnt.name||"")}${g.abgelehnt.grund?": "+esc(g.abgelehnt.grund):""}</p>`:""}
+   ${g.bestellung?`<p class="hint" style="margin:0">Bestellung: <button type="button" class="btn ghost sm" data-ebopen="${esc(g.bestellung)}">${esc(g.bestellung)}</button></p>`:""}</div>
+  <div class="panel"><h3>Verwendet in</h3>${verw.length?verw.map(a=>`<button type="button" class="btn ghost sm" data-go="ang:${esc(a.nr)}">${esc(a.nr)} · ${esc(a.betreff||"")}</button>`).join(""):'<p class="hint" style="margin:0">Noch in keinem Kundenangebot.</p>'}</div>
+  <div class="panel"><h3>Verlauf</h3>${(g.verlauf||[]).slice().reverse().map(v=>`<p class="hint" style="margin:0">${fmt(iso(v.zeit))} · ${esc(v.name||"")}: ${esc(v.text||"")}</p>`).join("")||'<p class="hint" style="margin:0">Erfasst von '+esc((g.erfasst||{}).name||"")+'</p>'}</div>
+ </div></div>`}
+/** Vergleich: Positionen nach Artikelnummer (sonst Bezeichnung) zusammengeführt, günstigster Preis je Zeile markiert */
+function eAgVgl(){const G=(S.agWahl||[]).map(n=>NF.get("lieferangebote",n)).filter(Boolean);
+ if(G.length<2)return`<div class="panel"><p>Bitte in der Liste mindestens zwei Angebote anhaken.</p><button type="button" class="btn sec" data-etab="ag">Zur Liste</button></div>`;
+ const key=p=>String(p.nr||"").trim().toLowerCase()||String(p.bez||"").trim().toLowerCase();
+ const zeilen=[];for(const g of G)for(const p of g.positionen||[]){const k=key(p);if(!k)continue;let z=zeilen.find(x=>x.k===k);if(!z){z={k,bez:p.bez||p.nr,nr:p.nr||"",menge:eZahl(p.menge),ep:{}};zeilen.push(z)}z.ep[g.nr]=eZahl(p.ep)}
+ const sum=G.map(g=>agSumme(g)),min=Math.min(...sum);
+ return`<div class="panel"><h3>Vergleich <span class="hint">${G.length} Angebote · günstigster Preis je Position grün</span></h3>
+ <div style="overflow-x:auto"><table class="tb"><thead><tr><th>Position</th><th style="text-align:right">Menge</th>${G.map(g=>`<th style="text-align:right">${esc((g.lieferant||{}).name||g.nr)}<br><small>${esc(g.nr)}</small></th>`).join("")}</tr></thead><tbody>
+ ${zeilen.map(z=>{const w=Object.values(z.ep),m=w.length?Math.min(...w):0;return`<tr><td>${esc(z.bez)}${z.nr?`<br><small>${esc(z.nr)}</small>`:""}</td><td style="text-align:right">${de(z.menge,z.menge%1?2:0)}</td>
+  ${G.map(g=>{const v=z.ep[g.nr];return`<td style="text-align:right;white-space:nowrap">${v==null?'<span class="hint">fehlt</span>':`<span class="${w.length>1&&v===m?"chip ok":""}">${eur(v)}</span>`}</td>`}).join("")}</tr>`}).join("")}
+ <tr><td>Fracht</td><td></td>${G.map(g=>`<td style="text-align:right">${eur(eZahl(g.fracht))}</td>`).join("")}</tr>
+ <tr><td><b>Summe netto</b></td><td></td>${G.map((g,i)=>`<td style="text-align:right"><b class="${sum[i]===min?"chip ok":""}">${eur(sum[i])}</b>${G.some(x=>(x.positionen||[]).length!==(g.positionen||[]).length)?'<br><small class="hint">Positionen prüfen</small>':""}</td>`).join("")}</tr>
+ <tr><td>Lieferzeit</td><td></td>${G.map(g=>`<td style="text-align:right">${esc(g.lieferzeit||"–")}</td>`).join("")}</tr>
+ <tr><td>Gültig bis</td><td></td>${G.map(g=>`<td style="text-align:right">${g.gueltig?fmt(g.gueltig):"–"}</td>`).join("")}</tr>
+ <tr><td>Stand</td><td></td>${G.map(g=>`<td style="text-align:right">${agChip(g)}</td>`).join("")}</tr>
+ <tr><td></td><td></td>${G.map(g=>`<td style="text-align:right">${g.status==="offen"&&!agAbgelaufen(g)?`<button type="button" class="btn sm" data-agvglan="${esc(g.nr)}">Annehmen</button>`:""}</td>`).join("")}</tr></tbody></table></div>
+ <label class="sk" style="margin-top:8px"><input type="checkbox" id="agAndereAb" checked> Die anderen Angebote dabei ablehnen</label>
+ <p class="hint" style="margin:0">Fehlt eine Position bei einem Lieferanten, ist seine Summe nicht vergleichbar. Dann lohnt ein Blick ins Angebot.</p></div>`}
+function agVerlauf(g,text){return[...(g.verlauf||[]),{zeit:new Date().toISOString(),name:NF.ich.benutzer.name,text}]}
+function agSetzeStatus(nr,st,grund){const g=NF.get("lieferangebote",nr);if(!g)return;const wer={von:NF.ich.benutzer.id,name:NF.ich.benutzer.name,zeit:new Date().toISOString()};
+ const t={status:st,verlauf:agVerlauf(g,st==="angenommen"?"Angenommen":st==="abgelehnt"?"Abgelehnt"+(grund?": "+grund:""):"Wieder geöffnet")};
+ if(st==="angenommen")t.angenommen=wer;if(st==="abgelehnt")t.abgelehnt=Object.assign(wer,{grund:grund||""});if(st==="offen"){t.angenommen=null;t.abgelehnt=null}
+ NF.setze("lieferangebote",nr,t)}
+/* Kalkulation: Lieferantenangebot als Material übernehmen */
+function dAgWahl(){const a=S.kalkId&&NF.get("angebote",S.kalkId);if(!a)return{title:"Angebot (extern)",sub:"",body:'<p class="hint">Kein Kundenangebot geöffnet.</p>',foot:""};
+ const q=String(S.agSuche||"").toLowerCase(),auf=+((S.cfg.preise||{}).matAuf)||0;
+ const L=AGS().filter(g=>["offen","angenommen"].includes(g.status)&&!agAbgelaufen(g)).filter(g=>!q||[g.nr,g.angebotsnr,(g.lieferant||{}).name,g.vorhaben].join(" ").toLowerCase().includes(q))
+  .sort((x,y)=>(x.status==="angenommen"?0:1)-(y.status==="angenommen"?0:1));
+ const w=S.agPos||{};
+ return{title:"Angebot (extern) hinzufügen",sub:"Positionen aus einem Lieferantenangebot übernehmen",body:`
+  <input type="search" id="agSuche" value="${esc(S.agSuche||"")}" placeholder="Lieferant, Nummer oder Vorhaben" aria-label="Suchen">
+  <p class="hint" style="margin:0">Der Verkaufspreis ist Einkaufspreis plus ${de(auf,0)} % Materialaufschlag und lässt sich danach je Position ändern. Der Kunde sieht nur seinen Preis, nie Lieferant oder Einkaufspreis.</p>
+  ${L.map(g=>{const r=agRest(g),off=g.status!=="angenommen";return`<div class="box"${off?' style="opacity:.62"':""}>
+   <b>${esc((g.lieferant||{}).name||"–")} · ${esc(g.nr)} ${agChip(g)}</b>
+   <span class="hint">${esc(g.vorhaben||"")}${g.gueltig?` · gültig bis ${fmt(g.gueltig)}${r<=7?" (bald)":""}`:""}${off?" · noch nicht angenommen":""}</span>
+   ${(g.positionen||[]).map((p,i)=>`<label class="sk" style="justify-content:space-between;gap:8px"><span><input type="checkbox" data-agpos="${esc(g.nr)}|${i}" ${(w[g.nr]||[]).includes(i)?"checked":""}> ${esc(p.bez||p.nr||"Position "+(i+1))} <small class="hint">${de(eZahl(p.menge),eZahl(p.menge)%1?2:0)} ${esc(p.einheit||"")}</small></span><small>EK ${eur(eZahl(p.ep))} → VK ${eur(Math.round(eZahl(p.ep)*(1+auf/100)*100)/100)}</small></label>`).join("")}
+   ${eZahl(g.fracht)?`<label class="sk"><input type="checkbox" data-agpos="${esc(g.nr)}|fracht" ${(w[g.nr]||[]).includes("fracht")?"checked":""}> Fracht / Versand <small class="hint">EK ${eur(eZahl(g.fracht))}</small></label>`:""}
+   <button type="button" class="btn ghost sm" data-agalle="${esc(g.nr)}">Alle Positionen wählen</button></div>`}).join("")||'<p class="hint">Kein passendes Lieferantenangebot. Erfassen unter Einkauf › Angebote.</p>'}`,
+  foot:`<button type="button" class="btn" data-aguebern="1" ${Object.values(w).some(x=>x.length)?"":"disabled"}>Übernehmen</button>`}}
+function agUebernehmen(){const a=S.kalkId&&NF.get("angebote",S.kalkId);if(!a)return 0;const auf=+((S.cfg.preise||{}).matAuf)||0,w=S.agPos||{},pos=[...(a.positionen||[])];let n=0;
+ for(const[nr,liste]of Object.entries(w)){const g=NF.get("lieferangebote",nr);if(!g)continue;
+  for(const i of liste){const p=i==="fracht"?{bez:"Fracht / Versand",menge:1,einheit:"Pausch.",ep:eZahl(g.fracht)}:(g.positionen||[])[i];if(!p)continue;
+   const ek=eZahl(p.ep),vk=Math.round(ek*(1+auf/100)*100)/100;
+   pos.push({typ:"material",bez:p.bez||p.nr||"Material",text:"",menge:eZahl(p.menge)||1,einheit:p.einheit||"Stk.",ep:vk,std:0,matEK:ek,matVK:vk,zuschlaege:[],
+    quelle:{ag:g.nr,pos:i,nr:p.nr||"",lieferant:(g.lieferant||{}).name||"",gueltig:g.gueltig||""}});n++}}
+ kSpeichere({positionen:pos});S.agPos={};return n}
 /* ----- Bedarfsmeldungen ----- */
 function eBedListe(){const L=BEDS(),f=S.einMFilter||"offen";
  const filt=L.filter(m=>f==="alle"||(f==="offen"?["offen","gemeldet"].includes(m.status):m.status==="bestellt"||m.status==="abgelehnt"));
@@ -2513,7 +2625,29 @@ async function eAktion(art,was,body){const s=art==="best"?"bestellungen":"eingan
    bezahlt:"Als bezahlt markiert",ablehnen:"Abgelehnt",storno:"Kontierung storniert"}[was]||"Erledigt");render()}
  catch(e){toast(e.message)}}
 
-document.addEventListener("click",async e=>{if(S.view!=="ein")return;const t=e.target.closest("button,[data-ebopen],[data-eropen]");if(!t)return;const d=t.dataset;
+document.addEventListener("click",async e=>{if(S.view!=="ein")return;if(e.target.matches&&e.target.matches("[data-agsel]"))return;const t=e.target.closest("button,[data-ebopen],[data-eropen],[data-eaopen]");if(!t)return;const d=t.dataset;
+ const ag=S.einAg&&NF.get("lieferangebote",S.einAg),agS=x=>NF.setze("lieferangebote",S.einAg,x);
+ if(d.agneu){t.disabled=true;try{const g=await NF.anlegen("lieferangebote",{lieferant:{},positionen:[],datum:TODAY,gueltig:addD(TODAY,30),vorhaben:"",fracht:0});
+  S.einAg=g.nr;S.einTab="ag1";save();render();$("#view").scrollTop=0}catch(x){toast(x.message);t.disabled=false}return}
+ if(d.eaopen){S.einAg=d.eaopen;S.einTab="ag1";save();render();$("#view").scrollTop=0;return}
+ if(d.eafilter){S.einAFilter=d.eafilter;save();render();return}
+ if(d.agvgl){S.einTab="agv";save();render();return}
+ if(d.agvglan){const sel=(S.agWahl||[]).filter(n=>n!==d.agvglan),ab=($("#agAndereAb")||{}).checked;agSetzeStatus(d.agvglan,"angenommen");
+  if(ab)for(const n of sel){const x=NF.get("lieferangebote",n);if(x&&x.status==="offen")agSetzeStatus(n,"abgelehnt","Im Vergleich unterlegen: "+d.agvglan+" angenommen")}
+  S.agWahl=[];S.einAg=d.agvglan;S.einTab="ag1";save();render();toast(d.agvglan+" angenommen"+(ab&&sel.length?", die anderen abgelehnt":""));return}
+ if(d.applus&&ag){if(d.applus==="stamm"){const id=($("#agArt")||{}).value,m=S.mat.find(x=>String(x._id)===id);if(!m){toast("Bitte einen Artikel wählen");return}
+   agS({positionen:[...(ag.positionen||[]),{bez:m.bez||"",nr:m.nr||"",menge:1,einheit:m.einh||"Stk.",ep:eZahl(m.ek||m.ep)}]})}
+  else agS({positionen:[...(ag.positionen||[]),{bez:"",nr:"",menge:1,einheit:"Stk.",ep:0}]});render();return}
+ if(d.apdel!=null&&d.apdel!==""&&ag){const P=[...(ag.positionen||[])];P.splice(+d.apdel,1);agS({positionen:P});render();return}
+ if(d.agstat&&ag){const grund=(($("#agGrund")||{}).value||"").trim();if(d.agstat==="angenommen"&&agAbgelaufen(ag)){toast("Das Angebot ist abgelaufen. Bitte zuerst „Gültig bis“ prüfen.");return}
+  agSetzeStatus(ag.nr,d.agstat,grund);render();toast({angenommen:"Angenommen. Steht jetzt in der Kalkulation bereit.",abgelehnt:"Abgelehnt",offen:"Wieder geöffnet"}[d.agstat]);return}
+ if(d.agloesch&&ag){if(t.dataset.sicher!=="1"){t.dataset.sicher="1";t.textContent="Wirklich löschen?";return}NF.loesche("lieferangebote",ag.nr);S.einAg=null;S.einTab="ag";save();render();toast(ag.nr+" gelöscht");return}
+ if(d.agbest&&ag){t.disabled=true;try{const L=LIEF().find(x=>String(x.name).toLowerCase()===String((ag.lieferant||{}).name||"").toLowerCase())||{};
+   const o=await NF.anlegen("bestellungen",{lieferant:{name:(ag.lieferant||{}).name||"",mail:L.mail||"",kundennr:L.kundennr||""},
+    positionen:(ag.positionen||[]).map(p=>({bez:p.bez||"",nr:p.nr||"",menge:eZahl(p.menge),einheit:p.einheit||"Stk.",ep:eZahl(p.ep)})),
+    zweck:{art:"kosten",ref:"Allgemein"},lieferort:"",tech:null,termin:addD(TODAY,3),bemerkung:"Laut Angebot "+(ag.angebotsnr||ag.nr)});
+   agS({bestellung:o.nr,verlauf:agVerlauf(ag,"Bestellung "+o.nr+" angelegt")});S.einBest=o.nr;S.einTab="best1";save();render();toast("Bestellentwurf "+o.nr+" angelegt. Zuordnung prüfen, dann bestellen.")}
+  catch(x){toast(x.message);t.disabled=false}return}
  if(d.etab){S.einTab=d.etab;save();render();return}
  if(d.ebfilter){S.einBFilter=d.ebfilter;save();render();return}
  if(d.erfilter){S.einRFilter=d.erfilter;save();render();return}
@@ -2607,7 +2741,11 @@ document.addEventListener("change",e=>{const t=e.target,d=t.dataset||{};
  if(d.simschalter){simSetzen({an:t.checked});return}
  if(d.simflag){simSetzen({[d.simflag]:t.checked});return}});
 document.addEventListener("change",e=>{if(S.view!=="ein")return;const t=e.target,d=t.dataset||{};
- const o=S.einBest&&NF.get("bestellungen",S.einBest),r=S.einEr&&NF.get("eingangsrechnungen",S.einEr);
+ const o=S.einBest&&NF.get("bestellungen",S.einBest),r=S.einEr&&NF.get("eingangsrechnungen",S.einEr),ag=S.einAg&&NF.get("lieferangebote",S.einAg);
+ if(d.agsel){const w=new Set(S.agWahl||[]);t.checked?w.add(d.agsel):w.delete(d.agsel);S.agWahl=[...w];save();setTimeout(render,0);return}
+ if(d.ap&&ag){const[i,k]=d.ap.split("|"),P=(ag.positionen||[]).map(x=>Object.assign({},x));if(!P[i])return;P[i][k]=["menge","ep"].includes(k)?eZahl(t.value):t.value;NF.setze("lieferangebote",ag.nr,{positionen:P});setTimeout(render,0);return}
+ if(d.af&&ag){NF.setze("lieferangebote",ag.nr,{[d.af]:d.af==="fracht"?eZahl(t.value):t.value});setTimeout(render,0);return}
+ if(d.al&&ag){const L=LIEF().find(x=>String(x.name).toLowerCase()===String(t.value).trim().toLowerCase());NF.setze("lieferangebote",ag.nr,{lieferant:{name:t.value,id:L?L.id:null}});setTimeout(render,0);return}
  if(d.bp&&o){const [i,k]=d.bp.split("|"),P=(o.positionen||[]).map(x=>Object.assign({},x));
   if(!P[i])return;P[i][k]=["menge","ep"].includes(k)?eZahl(t.value):t.value;eSpeichereB({positionen:P});render();return}
  if(d.bl&&o){eSpeichereB({lieferant:Object.assign({},o.lieferant,{[d.bl]:t.value})});if(d.bl==="name")eLieferantUebernehmen(t.value,"best");render();return}
@@ -2636,11 +2774,20 @@ function eLieferantUebernehmen(name,wo){const x=LIEF().find(l=>String(l.name).to
   if(x.konto&&!(r.kontierung||[]).length)eSpeichereR({kontierung:[{zu:"kosten",ref:"Allgemein",netto:eZahl(r.netto),satz:19,konto:x.konto,wb:false}]})}}
 /* Dateien: Bestellbestätigung, Rechnungsoriginal */
 document.addEventListener("change",async e=>{const t=e.target,d=t.dataset||{};
- if(!d.bbest&&!d.erdatei)return;const f=t.files&&t.files[0];if(!f)return;t.value="";
+ if(!d.bbest&&!d.erdatei&&!d.agdatei)return;const f=t.files&&t.files[0];if(!f)return;t.value="";
  try{const b=await NF.bildVerkleinern(f),id=await NF.datei(b,f.name);
+  if(d.agdatei){NF.setze("lieferangebote",d.agdatei,{datei:id});render();toast("Angebot hinterlegt");return}
   if(d.bbest){await eAktion("best","bestaetigung",{datei:id,termin:(NF.get("bestellungen",d.bbest)||{}).termin||""})}
   else{eSpeichereR({datei:id,eingang:"upload"});render();toast("Original hinterlegt, Ablage beim Steuerberater folgt automatisch")}}
  catch(x){toast("Datei konnte nicht gelesen werden")}});
+
+/* Auswahlfenster „Angebot (extern) hinzufügen“ */
+document.addEventListener("change",e=>{const t=e.target,d=t.dataset||{};if(!d.agpos||!S.drawer||!S.drawer.startsWith("agwahl"))return;
+ const[nr,i]=d.agpos.split("|"),w=Object.assign({},S.agPos||{}),L=new Set(w[nr]||[]),v=i==="fracht"?"fracht":+i;t.checked?L.add(v):L.delete(v);w[nr]=[...L];S.agPos=w;neuZeichnen()});
+document.addEventListener("input",e=>{const t=e.target;if(t.id!=="agSuche")return;S.agSuche=t.value;clearTimeout(S._agT);S._agT=setTimeout(()=>{neuZeichnen();const n=$("#agSuche");if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},250)});
+document.addEventListener("click",e=>{const t=e.target.closest("[data-agalle],[data-aguebern]");if(!t||!S.drawer||!S.drawer.startsWith("agwahl"))return;const d=t.dataset;
+ if(d.agalle){const g=NF.get("lieferangebote",d.agalle);if(!g)return;S.agPos=Object.assign({},S.agPos||{},{[g.nr]:[...(g.positionen||[]).map((_,i)=>i),...(eZahl(g.fracht)?["fracht"]:[])]});neuZeichnen();return}
+ if(d.aguebern){const n=agUebernehmen();S.drawer=null;save();render();toast(n+(n===1?" Position":" Positionen")+" übernommen. Verkaufspreise prüfen.");return}});
 
 /* ---------- Kalkulation und Angebote (Geschäftsführung) ----------
  * Daten: Sammlung „angebote“ (Nummer ANG-JJJJ-NNNN vom Server), Einstellungen in einstellungen/kalkulation.
@@ -2778,7 +2925,7 @@ function kListe(){const P=KP(),f=S.kfilter||"alle",L=ANGS();
 function kAngebot(a){const P=KP(),dis=a.status!=="entwurf"?"disabled":"",k=a.kunde||{},r=kRechnen(a,P);
  const kd=NF.liste("kunden").filter(x=>x&&x.nr).sort((x,y)=>String(x.name1).localeCompare(String(y.name1)));
  const pos=a.positionen||[],nb=a.neben||[];
- const posZeile=(p,i)=>`<tr class="kpos"><td>${i+1}</td><td>${p.typ==="frei"?`<input type="text" class="kin" data-kp="${i}|bez" value="${esc(p.bez||"")}" placeholder="Bezeichnung" ${dis}>`:`<b>${esc(p.bez)}</b>`}</td>
+ const posZeile=(p,i)=>`<tr class="kpos"><td>${i+1}</td><td>${p.typ==="frei"||p.typ==="material"?`<input type="text" class="kin" data-kp="${i}|bez" value="${esc(p.bez||"")}" placeholder="Bezeichnung" ${dis}>`:`<b>${esc(p.bez)}</b>`}</td>
    <td style="text-align:right;white-space:nowrap"><input class="knum" inputmode="decimal" data-kp="${i}|menge" value="${de(p.menge||0,p.menge%1?2:0)}" ${dis} aria-label="Menge"> ${p.typ==="frei"?`<input class="knum kein" data-kp="${i}|einheit" value="${esc(p.einheit||"")}" ${dis} aria-label="Einheit">`:`<span class="kein0">${esc(p.einheit||"")}</span>`}</td>
    <td style="text-align:right"><input class="knum kep" inputmode="decimal" data-kp="${i}|ep" value="${de(p.ep||0,2)}" ${dis} aria-label="Einzelpreis"></td>
    <td style="text-align:right;white-space:nowrap"><b id="kz-${i}">${eur((+p.menge||0)*(+p.ep||0))}</b></td>
@@ -2786,6 +2933,8 @@ function kAngebot(a){const P=KP(),dis=a.status!=="entwurf"?"disabled":"",k=a.kun
   <tr class="ktext"><td></td><td colspan="5"><textarea class="kta" rows="${Math.min(6,Math.max(1,String(p.text||"").split("\n").length))}" data-kp="${i}|text" placeholder="Freitext zur Position" ${dis}>${esc(p.text||"")}</textarea>${p.typ==="k01"&&p.k01?`<small class="kk01">K-01 · ${de(p.k01.h,2)} h · Zone ${p.k01.zone} · ${eur(p.k01.p)}${Math.abs((+p.ep||0)-p.k01.p)>0.005?` · <b>Preis angepasst</b>`:""}</small>`:""}
    ${p.typ==="leistung"?`<small class="kk01">${esc(SPTEXT(p.sparte))} · ${esc(ARTTEXT(p.art))} · ${de((+p.std||0)*kZuschlagFaktor(p),2)} Std. intern${+p.matEK>0?` · Material ${eur(+p.matEK)} EK / ${eur(+p.matVK||0)} VK`:""}</small>
     ${dis?((p.zuschlaege||[]).length?`<small class="kk01">Zuschläge: ${esc((p.zuschlaege||[]).map(z=>(ZUSCHLAG.find(x=>x[0]===z)||["","?"])[1]).join(", "))}</small>`:""):`<div class="row" style="gap:10px;flex-wrap:wrap;margin-top:4px">${ZUSCHLAG.map(([id,bez,pz])=>`<label class="sk" style="font-size:12.5px"><input type="checkbox" data-kzus="${i}|${id}" ${(p.zuschlaege||[]).includes(id)?"checked":""}>${esc(bez)} +${pz} %</label>`).join("")}</div>`}`:""}
+   ${p.typ==="material"&&p.quelle?(()=>{const g=NF.get("lieferangebote",p.quelle.ag),bis=(g&&g.gueltig)||p.quelle.gueltig,r=bis?Math.round((D(bis)-D(TODAY))/864e5):null;
+     return`<small class="kk01" style="${r!=null&&r<0?"color:var(--crit)":r!=null&&r<=7?"color:var(--warn)":""}">Material aus <button type="button" class="btn ghost sm" data-go="agopen:${esc(p.quelle.ag)}" style="padding:0 4px">${esc(p.quelle.ag)}</button> · ${esc(p.quelle.lieferant||"")} · EK ${eur(+p.matEK||0)}${bis?` · ${r<0?"abgelaufen am":"gültig bis"} ${fmt(bis)}`:""}</small>`})():""}
    ${p.typ==="frei"?`<label class="kstd">Zeit intern <input class="knum" inputmode="decimal" data-kp="${i}|std" value="${de(p.std||0,1)}" ${dis}> Std. je Einheit</label>`:""}</td></tr>`;
  const nbZeile=(n,i)=>`<tr class="kpos"><td>${pos.length+i+1}</td><td><b>${esc(n.bez)}</b> <span class="kst">*</span></td>
    <td style="text-align:right;white-space:nowrap"><input class="knum" inputmode="decimal" data-kn="${i}|menge" value="${de(n.menge||0,0)}" ${dis} aria-label="${esc(n.bez)} Menge"> <span class="kein0">${esc(n.einheit)}</span></td>
@@ -2811,6 +2960,7 @@ function kAngebot(a){const P=KP(),dis=a.status!=="entwurf"?"disabled":"",k=a.kun
   ...(a.ergebnis?[[a.ergebnis.angenommen?"ok":"cr",a.ergebnis.angenommen?"Angenommen":"Abgelehnt",a.ergebnis.name||""]]:[]),
   ...(a.vertraege&&a.vertraege.length?[["ok","Wartungsvertrag angelegt",a.vertraege.map(v=>v.vertrag+" · "+v.nv).join(", ")]]:[])];
  return`<div class="kalk"><div class="kl">
+  ${(()=>{const w=agWarnungen().filter(x=>x.a.nr===a.nr);return w.length?`<div class="kwarte">${w.map(x=>x.rest<0?`Lieferantenangebot ${esc(x.g.nr)} (${esc((x.g.lieferant||{}).name||"")}) ist am ${fmt(x.g.gueltig)} abgelaufen. Preise beim Lieferanten bestätigen lassen.`:`Lieferantenangebot ${esc(x.g.nr)} (${esc((x.g.lieferant||{}).name||"")}) gilt nur noch bis ${fmt(x.g.gueltig)}.`).join("<br>")}</div>`:""})()}
   ${a.anmerkung&&a.status==="entwurf"?`<div class="kwarte">Zurückgegeben von ${esc(a.anmerkung.name||"")}: ${esc(a.anmerkung.text||"")}</div>`:""}
   <div class="panel"><h3>Kunde</h3>
    <div class="seg" role="group" aria-label="Kundenart"><button type="button" data-kart="0" aria-pressed="${!a.interessent}" ${dis}>Kundenstamm</button><button type="button" data-kart="1" aria-pressed="${!!a.interessent}" ${dis}>Interessent</button></div>
@@ -2823,7 +2973,7 @@ function kAngebot(a){const P=KP(),dis=a.status!=="entwurf"?"disabled":"",k=a.kun
    <tbody>${pos.map(posZeile).join("")}${nb.map(nbZeile).join("")}</tbody></table></div>
    ${dis?"":`<div class="seg" role="group" style="flex-wrap:wrap;margin-bottom:6px">${[["","Alle"],...SPARTEN].map(([k,l])=>`<button type="button" data-ksparte="${k}" aria-pressed="${(S.kSparte||"")===k}">${esc(l)}</button>`).join("")}</div>
    <div class="row" style="gap:8px;flex-wrap:wrap">${P.katalog.filter(c=>!S.kSparte||c.sparte===S.kSparte).map(c=>{const m=kMaterial(c.material);
-    return `<button type="button" class="btn sec sm" data-kplus="${esc(c.id)}" title="${esc(ARTTEXT(c.art)+" · "+de(c.std,2)+" Std."+(m.zeilen.length?" · Material "+eur(m.vk):""))}">+ ${esc(c.bez)}</button>`}).join("")||'<span class="hint">Für diese Sparte ist noch nichts im Katalog.</span>'}<button type="button" class="btn sec sm" data-kplus="__frei">+ Freie Position</button></div>`}
+    return `<button type="button" class="btn sec sm" data-kplus="${esc(c.id)}" title="${esc(ARTTEXT(c.art)+" · "+de(c.std,2)+" Std."+(m.zeilen.length?" · Material "+eur(m.vk):""))}">+ ${esc(c.bez)}</button>`}).join("")||'<span class="hint">Für diese Sparte ist noch nichts im Katalog.</span>'}<button type="button" class="btn sec sm" data-kplus="__frei">+ Freie Position</button>${RECHTE.einkauf?`<button type="button" class="btn sec sm" data-go="agwahl:1">+ Angebot (extern) hinzufügen</button>`:""}</div>`}
    <p style="margin:0;font-size:12.5px;color:var(--muted)"><span class="kst">*</span> geschätzter Wert, wird nach tatsächlichem Aufwand abgerechnet.</p></div>
 
   <div class="panel"><h3>Rahmenbedingungen</h3>
@@ -3225,7 +3375,7 @@ document.addEventListener("click",e=>{
  if(d.view){const neu=d.view!==S.view,v=$("#view"),geh=()=>{S.view=d.view;S.drawer=null;S.sel=null;save();render();v.scrollTop=0;v.classList.remove("weich")};
   if(neu&&!NFB.reduziert()){v.classList.add("weich");dockZiel(d.view);setTimeout(geh,160)}else geh();return}
  if(d.go&&String(d.go).startsWith("verw:")&&S.drawer&&!S.drawer.startsWith("verw:")){S.verwZurueck=S.drawer;S.vf=null}
- if(d.go){const[k,id]=d.go.split(/:(.+)/);if(k==="ang"){S.view="kalk";S.kalkTab="angebot";S.kalkId=id;S.drawer=null;save();render();return}if(k==="ber"){S.a4=id;save();render();return}if(k==="re"){S.rv=id;save();render();return}if(k==="set"){S.view="set";S.setTab=id;S.drawer=null}else if(k==="view"){S.view=id;S.drawer=null}else S.drawer=k+":"+id;save();render();return}
+ if(d.go){const[k,id]=d.go.split(/:(.+)/);if(k==="ang"){S.view="kalk";S.kalkTab="angebot";S.kalkId=id;S.drawer=null;save();render();return}if(k==="agopen"){S.view="ein";S.einTab="ag1";S.einAg=id;S.drawer=null;save();render();return}if(k==="agwahl"){S.agPos={};S.agSuche="";}if(k==="ber"){S.a4=id;save();render();return}if(k==="re"){S.rv=id;save();render();return}if(k==="set"){S.view="set";S.setTab=id;S.drawer=null}else if(k==="view"){S.view=id;S.drawer=null}else S.drawer=k+":"+id;save();render();return}
  if(d.anl){S.drawer="anl:"+d.anl;save();drawer();return}
  if(d.ber&&!t.matches("button")){S.drawer="ber:"+d.ber;save();drawer();return}
  if(d.filter){S.filter=d.filter;save();render();return}
@@ -3365,7 +3515,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&(S.drawer||S.sel||S
 (async()=>{
  $("#view").innerHTML='<div class="lade">N-Flow lädt …</div>';
  let ich=null;
- try{ich=await NF.start({sammlungen:["kunden","anlagen","auftraege","berichte","rechnungen","abwesenheiten","belege","zeiten","artikel","arbeitsmittel","einstellungen","fahrzeuge","mahnungen","angebote","bestellungen","eingangsrechnungen","lieferanten","bedarf","kostenstellen","flaschen","verwaltungen","aufgaben","rechnungsentwuerfe","leihgeraete"],kurz:true,nummern:DRUCK?[]:["A","NV","K"]})}
+ try{ich=await NF.start({sammlungen:["kunden","anlagen","auftraege","berichte","rechnungen","abwesenheiten","belege","zeiten","artikel","arbeitsmittel","einstellungen","fahrzeuge","mahnungen","angebote","bestellungen","eingangsrechnungen","lieferanten","bedarf","kostenstellen","flaschen","verwaltungen","aufgaben","rechnungsentwuerfe","leihgeraete","lieferangebote"],kurz:true,nummern:DRUCK?[]:["A","NV","K"]})}
  catch(e){if(DRUCK){window.NF_DRUCK={fertig:true,fehler:e.message};return}$("#view").innerHTML=`<div class="lade">${esc(e.message)}</div>`;return}
  if(!ich){if(DRUCK)window.NF_DRUCK={fertig:true,fehler:"Druckmodus nicht angemeldet"};return}
  if(DRUCK){RECHTE=ich.rechte||{};S.voll={};aufbauen();drucken(DRUCK,DRUCK_Q.get("id")||"");return}
@@ -3374,6 +3524,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&(S.drawer||S.sel||S
  const ausLink=()=>{const h=location.hash,weg=()=>history.replaceState(null,"",location.pathname+location.search);
   let m=/^#angebot=(.+)$/.exec(h);if(m&&RECHTE.kalkulation){S.view="kalk";S.kalkTab="angebot";S.kalkId=decodeURIComponent(m[1]);S.drawer=null;weg();return}
   m=/^#best=(.+)$/.exec(h);if(m&&RECHTE.einkauf){S.view="ein";S.einTab="best1";S.einBest=decodeURIComponent(m[1]);S.drawer=null;weg();return}
+  m=/^#ag=(.+)$/.exec(h);if(m&&RECHTE.einkauf){S.view="ein";S.einTab="ag1";S.einAg=decodeURIComponent(m[1]);S.drawer=null;weg();return}
   m=/^#er=(.+)$/.exec(h);if(m&&RECHTE.einkauf){S.view="ein";S.einTab="er1";S.einEr=decodeURIComponent(m[1]);S.drawer=null;weg();return}
   m=/^#zyk=(tag|woche|monat)$/.exec(h);if(m&&RECHTE.admin){S.view="set";S.zykV=null;S.drawer="zyk:"+m[1];weg();return}
   m=/^#fz=(.+)$/.exec(h);if(m){S.view="fz";S.lagerForm=null;S.drawer="fzlager:"+decodeURIComponent(m[1]);weg();return}

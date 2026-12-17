@@ -444,6 +444,8 @@ export async function datenRouten(app: FastifyInstance): Promise<void> {
     if (!regel?.kreis) return antwort.code(400).send({ fehler: "Für diese Sammlung gibt es keinen Nummernkreis." });
     const r = await rechteVon(anfrage.benutzer!);
     if (!r[regel.schreiben]) return antwort.code(403).send({ fehler: "Dafür fehlt die Berechtigung." });
+    // Rechnungen bekommen ihre Nummer nur beim Festschreiben. Hier keine Nummer ziehen, sonst entstünde eine Lücke.
+    if (anfrage.params.s === "rechnungen") return antwort.code(403).send({ fehler: "Rechnungen entstehen über einen Rechnungsentwurf und „Festschreiben“." });
     const [id] = await nummernZiehen(regel.kreis, 1);
     const e = await speichern(anfrage.benutzer!, anfrage.params.s, id, anfrage.body?.daten, true);
     return "zeile" in e ? e.zeile : antwort.code(e.code).send({ fehler: e.fehler });

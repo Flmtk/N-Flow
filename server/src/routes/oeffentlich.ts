@@ -18,6 +18,8 @@ type Daten = Record<string, unknown>;
 const KENNUNG = /^[A-Za-z0-9]{6,16}$/;
 
 const versuche = new Map<string, number[]>();
+/** Gezählte Sperren für den Prüfbericht (seit dem letzten Bericht) */
+export const sperren = { pin: 0, meldung: 0, pinFalsch: 0 };
 function zuOft(schluessel: string, max: number, fensterMin: number): boolean {
   const jetzt = Date.now();
   const liste = (versuche.get(schluessel) ?? []).filter((t) => jetzt - t < fensterMin * 60_000);
@@ -119,7 +121,7 @@ export async function oeffentlicheRouten(app: FastifyInstance): Promise<void> {
   app.post<{ Params: { kennung: string }; Body: { name?: string; telefon?: string; text?: string } }>(
     "/a/:kennung/meldung",
     async (anfrage, antwort) => {
-      if (zuOft("meldung:" + anfrage.ip, 5, 60)) return antwort.code(429).send({ fehler: "Zu viele Meldungen. Bitte rufen Sie uns an." });
+      if (zuOft("meldung:" + anfrage.ip, 5, 60) && ++sperren.meldung) return antwort.code(429).send({ fehler: "Zu viele Meldungen. Bitte rufen Sie uns an." });
       const a = await anlageZu(anfrage.params.kennung);
       if (!a) return antwort.code(404).send({ fehler: "Anlage nicht gefunden." });
       const name = String(anfrage.body?.name ?? "").slice(0, 100).trim();
@@ -139,11 +141,11 @@ export async function oeffentlicheRouten(app: FastifyInstance): Promise<void> {
   );
 
   app.post<{ Params: { kennung: string }; Body: { pin?: string } }>("/a/:kennung/historie", async (anfrage, antwort) => {
-    if (zuOft("pin:" + anfrage.ip, 10, 15)) return antwort.code(429).send({ fehler: "Zu viele Versuche. Bitte später erneut." });
+    if (zuOft("pin:" + anfrage.ip, 10, 15) && ++sperren.pin) return antwort.code(429).send({ fehler: "Zu viele Versuche. Bitte später erneut." });
     // Zusätzlich je Aufkleber, damit auch viele wechselnde Adressen die PIN nicht durchprobieren können
-    if (zuOft("pinqr:" + anfrage.params.kennung, 20, 24 * 60)) return antwort.code(429).send({ fehler: "Zu viele Versuche. Bitte rufen Sie uns an." });
+    if (zuOft("pinqr:" + anfrage.params.kennung, 20, 24 * 60) && ++sperren.pin) return antwort.code(429).send({ fehler: "Zu viele Versuche. Bitte rufen Sie uns an." });
     const a = await anlageZu(anfrage.params.kennung);
-    if (!a || !a.pin || String(anfrage.body?.pin ?? "") !== String(a.pin)) return antwort.code(403).send({ fehler: "PIN nicht korrekt." });
+    if ((!a || !a.pin || String(anfrage.body?.pin ?? "") !== String(a.pin)) && ++sperren.pinFalsch) return antwort.code(403).send({ fehler: "PIN nicht korrekt." });
     const nv = String(a.nv);
     const ber: { d: Daten }[] = await sql<{ d: Daten }[]>`
       select daten - 'daten' as d from daten where sammlung = 'berichte' and not geloescht and daten->>'nv' = ${nv}

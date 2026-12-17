@@ -82,6 +82,36 @@ async function einPdf(art: DruckArt, id: string, optionen: { ohneFotos?: boolean
   }
 }
 
+/**
+ * PDF aus fertigem HTML (Betriebsberichte). Schriften lädt die Seite von N-Flow selbst
+ * (/css/schriften.css); alles andere ist gesperrt.
+ */
+export function pdfAusHtml(html: string): Promise<Buffer> {
+  const lauf = kette.then(async () => {
+    const b = await starten();
+    const seite = await b.newPage();
+    try {
+      const basis = `http://127.0.0.1:${config.port}`;
+      await seite.setRequestInterception(true);
+      seite.on("request", (r) => {
+        const u = r.url();
+        if (u.startsWith(basis + "/css/") || u.startsWith(basis + "/fonts/") || u === basis + "/druck/leer.html" || u.startsWith("data:") || u === "about:blank") void r.continue();
+        else void r.abort("blockedbyclient");
+      });
+      // Erst eine Seite von N-Flow öffnen: Schriften laden nur aus derselben Herkunft
+      await seite.goto(basis + "/druck/leer.html", { waitUntil: "load", timeout: 30_000 });
+      await seite.setContent(html.replace("<head>", `<head><base href="${basis}/">`), { waitUntil: "load", timeout: 60_000 });
+      await seite.evaluate("document.fonts.ready");
+      return Buffer.from(await seite.pdf({ format: "A4", printBackground: true, preferCSSPageSize: true, timeout: 60_000 }));
+    } finally {
+      await seite.close().catch(() => {});
+      ruheplanen();
+    }
+  });
+  kette = lauf.catch(() => {});
+  return lauf;
+}
+
 export async function druckBeenden(): Promise<void> {
   const b = browser;
   browser = null;

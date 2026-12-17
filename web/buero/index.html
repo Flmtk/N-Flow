@@ -2099,11 +2099,11 @@ function dbRows(tb){return NF.eintraege(tb).map(e=>Object.assign({_id:e.id},e.da
 function vAdm(){
  if(!ISADM()){S.view="dash";vDash();return}
  if(Date.now()-(S.admZeit||0)>20000){S.admZeit=Date.now();adminLaden()}
- const tabs=[["user","Mitarbeiter und Rechte"],["db","Datenbank"],["bk","Sicherung"],["sys","System und Updates"],["sp","SharePoint"],["log","Protokoll"],["sim","Simulation und Prüfung"]];
+ const tabs=[["user","Mitarbeiter und Rechte"],["db","Datenbank"],["bk","Sicherung"],["betr","Betrieb"],["sys","System und Updates"],["sp","SharePoint"],["log","Protokoll"],["sim","Simulation und Prüfung"]];
  if(!tabs.some(x=>x[0]===S.admTab))S.admTab="user";const T=S.admTab;
- top("Administration",T==="user"?`<button type="button" class="btn" data-empnew="1">+ Neuer Mitarbeiter</button>`:T==="bk"?`<button type="button" class="btn" id="bkNow">Jetzt sichern</button>`:T==="log"?`<button type="button" class="btn sec" id="logNeu">Aktualisieren</button>`:T==="sp"?`<button type="button" class="btn sec" id="spNeu">Aktualisieren</button>`:T==="sim"?`<button type="button" class="btn sec" data-simneu="1">Aktualisieren</button>`:"");
+ top("Administration",T==="user"?`<button type="button" class="btn" data-empnew="1">+ Neuer Mitarbeiter</button>`:T==="bk"?`<button type="button" class="btn" id="bkNow">Jetzt sichern</button>`:T==="betr"?`<button type="button" class="btn sec" id="betrNeu">Aktualisieren</button>`:T==="log"?`<button type="button" class="btn sec" id="logNeu">Aktualisieren</button>`:T==="sp"?`<button type="button" class="btn sec" id="spNeu">Aktualisieren</button>`:T==="sim"?`<button type="button" class="btn sec" data-simneu="1">Aktualisieren</button>`:"");
  const bar=`<div class="stabs" role="tablist">${tabs.map(([k,l])=>`<button type="button" role="tab" data-atab="${k}" aria-selected="${T===k}">${l}</button>`).join("")}</div>`;
- $("#view").innerHTML=`<div class="pad">${bar}${({user:admUser,db:admDb,bk:admBk,sys:admSys,sp:admSp,log:admLog,sim:admSim})[T]()}</div>`;
+ $("#view").innerHTML=`<div class="pad">${bar}${({user:admUser,db:admDb,bk:admBk,betr:admBetr,sys:admSys,sp:admSp,log:admLog,sim:admSim})[T]()}</div>`;
 }
 function admUser(){const E=S.emp,R=["Monteur","Innendienst","Geschäftsführung"];if(!S.rights)rechteAusMatrix();
  return`<div class="panel"><h3>Mitarbeiter und Zugänge <span class="hint">${TECHS.filter(t=>t.aktiv!==false).length} aktiv</span></h3><div class="tbwrap"><table class="tb"><thead><tr><th></th><th>Name</th><th>Rolle</th><th>Qualifikationen</th><th>Zugang</th><th>Microsoft 365</th><th>Letzte Anmeldung</th><th>Status</th></tr></thead><tbody>
@@ -2204,6 +2204,23 @@ function admSp(){const X=S.sp;if(!X)return'<p class="hint">Wird geladen …</p>'
 async function spLink(art,ref,el){try{const x=await NF.api(`/api/ablage/link?art=${art}&ref=${encodeURIComponent(ref)}`);const n=$(el);if(!n)return;
  n.innerHTML=x.url?`<a href="${esc(x.url)}" target="_blank" rel="noopener">In SharePoint öffnen</a>`:x.status==="offen"?"Wird gerade in SharePoint abgelegt …":"Noch nicht in SharePoint abgelegt."}catch(e){}}
 function pushText(z){return`Ab ${z} Uhr wird N-Flow aktualisiert, die App ist dann etwa eine Minute nicht erreichbar. Bitte offene Berichte vorher senden. Entwürfe bleiben auf dem Handy erhalten.`}
+/* Betrieb: Kopie außer Haus, Prüflauf, Wiederherstellungstest, Wochenbericht (betrieb.ts) */
+function admBetr(){const X=S.betr;if(!X){if(!S._betrLaedt){S._betrLaedt=true;NF.api("/api/betrieb").then(x=>{S.betr=x;S._betrLaedt=false;if(S.view==="adm"&&S.admTab==="betr")render()}).catch(e=>{S._betrLaedt=false;toast(e.message)})}return'<p class="hint">Wird geladen …</p>'}
+ const E=X.einstellungen,ST={ok:["ok","In Ordnung"],warnung:["wa","Hinweis"],fehler:["crit","Fehler"]},ART={kopie:"Kopie außer Haus",pruefung:"Prüflauf",wiederherstellung:"Wiederherstellungstest",woche:"Wochenbericht"};
+ const chipS=st=>`<span class="chip ${ST[st]?ST[st][0]:""}">${esc(ST[st]?ST[st][1]:st)}</span>`;
+ const lp=X.laeufe.find(l=>l.art==="pruefung"),P=lp?(lp.ergebnis.pruefungen||[]):[];
+ return`<div class="grid2"><div class="panel"><h3>Einstellungen</h3><dl class="kv">
+  <dt>Schlüssel</dt><dd>${E.schluessel?`<span class="chip ok">gesetzt</span> Kennung ${esc(E.schluessel)}`:'<span class="chip crit">fehlt</span> SICHERUNG_SCHLUESSEL in der .env'}</dd>
+  <dt>Kopie nach</dt><dd>${E.ziel?esc(E.ziel):'<span class="chip crit">kein Ziel</span>'}</dd>
+  <dt>Morgenmail an</dt><dd>${E.empfaenger.length?E.empfaenger.map(esc).join(", "):"niemand"}</dd>
+  <dt>Uhrzeiten</dt><dd>Kopie ${esc(E.uhrzeiten.kopie)} · Wiederherstellung ${esc(E.uhrzeiten.test)} · Bericht ${esc(E.uhrzeiten.bericht)}</dd></dl>
+  ${E.aus?'<p class="hint">Abgeschaltet (BETRIEB_AUS=1).</p>':""}
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" data-betrlauf="pruefung">Jetzt prüfen</button><button type="button" class="btn sec sm" data-betrlauf="kopie">Kopie jetzt</button><button type="button" class="btn ghost sm" data-betrlauf="wiederherstellung">Wiederherstellung testen</button><button type="button" class="btn ghost sm" data-betrlauf="woche">Wochenbericht</button></div>
+  <p class="hint">„Jetzt prüfen“ schickt die Morgenmail mit. Die Kopie ist verschlüsselt und ohne den Schlüssel nicht lesbar. Den Schlüssel bitte im Passwortmanager und ausgedruckt im Tresor aufbewahren.</p></div>
+  <div class="panel"><h3>Letzter Prüflauf ${lp?`<span class="hint">${fmt(lp.datum)}</span>`:""}</h3>${P.length?`<div class="list">${P.map(p=>`<div class="li"><span class="dot ${p.stufe==="ok"?"ok":p.stufe==="warnung"?"wa":"cr"}"></span><span><b>${esc(p.name)}</b><small>${esc(p.text)}</small></span></div>`).join("")}</div>`:'<p class="empty">Noch kein Prüflauf.</p>'}</div></div>
+ <div class="panel"><h3>Verlauf</h3><div class="tbwrap"><table class="tb"><thead><tr><th>Tag</th><th>Lauf</th><th>Ergebnis</th><th>Details</th><th></th></tr></thead><tbody>
+  ${X.laeufe.map(l=>`<tr><td class="hint" style="white-space:nowrap">${fmt(l.datum)}</td><td>${esc(ART[l.art]||l.art)}</td><td>${chipS(l.stufe)}</td><td>${esc(String(l.ergebnis.text||(l.art==="pruefung"?(l.ergebnis.pruefungen||[]).filter(p=>p.stufe!=="ok").map(p=>p.name).join(", ")||"alle bestanden":"")))}</td><td>${l.url?`<a href="${esc(l.url)}" target="_blank" rel="noopener">öffnen</a>`:""}</td></tr>`).join("")||'<tr><td colspan="5" class="hint">Noch keine Läufe.</td></tr>'}
+ </tbody></table></div></div>`}
 function admLog(){if(!S.log)return'<p class="hint">Wird geladen …</p>';return`<div class="panel"><h3>Protokoll <span class="hint">wer hat wann was geändert · letzte ${S.log.length} Einträge</span></h3><div class="tbwrap"><table class="tb"><thead><tr><th>Zeit</th><th>Wer</th><th>Aktion</th><th>Details</th></tr></thead><tbody>
  ${S.log.map(l=>`<tr><td class="hint" style="white-space:nowrap">${fmt(l[0].slice(0,10))} ${l[0].slice(11)}</td><td>${esc(l[1])}</td><td><b>${esc(l[2])}</b></td><td>${esc(l[3])}</td></tr>`).join("")}</tbody></table></div>
  <p class="hint">Das Protokoll lässt sich nicht bearbeiten oder löschen. Es hilft bei Rückfragen und ist Teil eurer Datenschutz-Dokumentation.</p></div>`}
@@ -3362,6 +3379,9 @@ document.addEventListener("click",e=>{
  if(d.a4print){window.print();return}
  if(t.id==="demoGo"){t.disabled=true;NF.api("/api/admin/demodaten",{method:"POST"}).then(async r=>{await teamNeu();await NF.abholen();aufbauen();render();toast(`Beispieldaten eingespielt: ${r.anlagen} Anlagen, ${r.auftraege} Aufträge`)}).catch(e=>{t.disabled=false;toast(e.message)});return}
  if(t.id==="logNeu"){S.admZeit=0;adminLaden();return}
+ if(t.id==="betrNeu"){S.betr=null;render();return}
+ if(d.betrlauf){const art=d.betrlauf;t.disabled=true;toast(art==="wiederherstellung"?"Wiederherstellung läuft, das kann einige Minuten dauern …":"Läuft …");
+  NF.api("/api/betrieb/lauf",{method:"POST",body:{art}}).then(x=>{toast(({ok:"In Ordnung",warnung:"Mit Hinweisen",fehler:"Fehler"})[x.stufe]||"Fertig");S.betr=null;render()}).catch(e=>{t.disabled=false;toast(e.message)});return}
  if(t.id==="spNeu"){S.sp=null;render();NF.api("/api/ablage").then(x=>{S.sp=x;render()}).catch(e=>toast(e.message));return}
  if(t.id==="spNach"){t.disabled=true;NF.api("/api/ablage/nachholen",{method:"POST"}).then(x=>{toast(x.anzahl+" Dokumente werden abgelegt");return NF.api("/api/ablage")}).then(x=>{S.sp=x;render()}).catch(e=>{t.disabled=false;toast(e.message)});return}
  if(t.id==="spWdh"){NF.api("/api/ablage/wiederholen",{method:"POST"}).then(x=>{toast(x.anzahl+" werden erneut versucht");return NF.api("/api/ablage")}).then(x=>{S.sp=x;render()}).catch(e=>toast(e.message));return}

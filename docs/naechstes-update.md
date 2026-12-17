@@ -1,3 +1,14 @@
+## Update vom 17.12.2026 (4) — Betrieb: Kopie außer Haus, Prüflauf, Morgenmail
+
+- Anleitung: `docs/betrieb.md`. **Vor dem Update** `SICHERUNG_SCHLUESSEL` und `MS_CLIENT_SECRET_ABLAUF` in die .env eintragen.
+- Jede Nacht verschlüsselte Kopie der Sicherung nach SharePoint (`Betrieb/Sicherungen`), sonntags Wiederherstellungstest aus dieser Kopie.
+- Jeden Morgen 06:30 Prüflauf mit 15 Prüfungen, PDF nach `Betrieb/Prüfberichte`, kurze Mail an die Geschäftsführung. Sonntags Wochenbericht.
+- Administration › Betrieb: Einstellungen, letzter Prüflauf, Verlauf, Läufe von Hand.
+- Notfallwerkzeug `ops/sicherung-entschluesseln.mjs` (nur Node.js nötig).
+- Testablage: Die Testumgebung legt in SharePoint immer unter „Testdaten“ ab.
+- Fehler behoben: Ein abgewiesener direkter Rechnungs-Anlegeversuch zog trotzdem eine Rechnungsnummer (Lücke im Nummernkreis).
+- Migration 015 (zwei neue Tabellen). Das Server-Image bekommt `pg_restore` dazu.
+
 ## Update vom 17.12.2026 (3) — Sicherheit
 
 - Bericht: `docs/sicherheitspruefung-2026-12.md`.

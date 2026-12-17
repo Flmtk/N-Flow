@@ -134,6 +134,62 @@ export async function hochladen(eltern: string | null, pfad: string[], inhalt: B
   return (await letzte!.json()) as Element;
 }
 
+/** Große Datei von der Festplatte in Stücken hochladen, ohne sie ganz in den Speicher zu laden (Sicherungen). */
+export async function hochladenDatei(eltern: string | null, pfad: string[], datei: string): Promise<Element> {
+  const z = await zielLaden();
+  const basis = eltern ? `/drives/${z.laufwerk}/items/${eltern}:/${pfadKodieren(pfad)}` : `/drives/${z.laufwerk}/root:/${pfadKodieren(pfad)}`;
+  const { open } = await import("node:fs/promises");
+  const f = await open(datei, "r");
+  try {
+    const groesse = (await f.stat()).size;
+    const s = (await (await graph(`${basis}:/createUploadSession`, { method: "POST", body: JSON.stringify({ item: { "@microsoft.graph.conflictBehavior": "replace" } }) })).json()) as { uploadUrl: string };
+    const stueck = 320 * 1024 * 32; // 10 MiB
+    const puffer = Buffer.alloc(stueck);
+    let letzte: Response | null = null;
+    for (let von = 0; von < groesse || (groesse === 0 && !letzte); von += stueck) {
+      const { bytesRead } = await f.read(puffer, 0, Math.min(stueck, groesse - von), von);
+      for (let versuch = 1; ; versuch++) {
+        letzte = await fetch(s.uploadUrl, { method: "PUT", body: new Uint8Array(puffer.subarray(0, bytesRead)), headers: { "content-range": `bytes ${von}-${von + bytesRead - 1}/${groesse}` } });
+        if (letzte.ok || letzte.status === 202) break;
+        if (versuch >= 3) throw new Error(`Hochladen abgebrochen (${letzte.status})`);
+        await new Promise((r) => setTimeout(r, 5000 * versuch));
+      }
+      if (groesse === 0) break;
+    }
+    return (await letzte!.json()) as Element;
+  } finally {
+    await f.close();
+  }
+}
+
+/** Dateien eines Unterordners (leer, wenn es ihn noch nicht gibt) */
+export async function dateienListe(eltern: string, pfad: string[]): Promise<{ id: string; name: string; size: number; webUrl: string }[]> {
+  const z = await zielLaden();
+  try {
+    const r = (await (await graph(`/drives/${z.laufwerk}/items/${eltern}:/${pfadKodieren(pfad)}:/children?$top=999&$select=id,name,size,webUrl,file`)).json()) as { value: { id: string; name: string; size: number; webUrl: string; file?: unknown }[] };
+    return r.value.filter((x) => x.file);
+  } catch (e) {
+    if (e instanceof GraphFehler && e.status === 404) return [];
+    throw e;
+  }
+}
+
+/** Datei aus SharePoint auf die Festplatte laden (Wiederherstellungstest) */
+export async function herunterladen(elementId: string, ziel: string): Promise<void> {
+  const z = await zielLaden();
+  const r = await graph(`/drives/${z.laufwerk}/items/${elementId}/content`);
+  const { createWriteStream } = await import("node:fs");
+  const { pipeline } = await import("node:stream/promises");
+  const { Readable } = await import("node:stream");
+  await pipeline(Readable.fromWeb(r.body as never), createWriteStream(ziel));
+}
+
+/** Datei löschen. Sie landet im Papierkorb der Website und ist dort noch 93 Tage wiederherstellbar. */
+export async function elementLoeschen(elementId: string): Promise<void> {
+  const z = await zielLaden();
+  await graph(`/drives/${z.laufwerk}/items/${elementId}`, { method: "DELETE" });
+}
+
 /** Für Administration → SharePoint */
 export async function spStatus() {
   if (!microsoftAktiv) return { eingerichtet: false, ok: false, meldung: "Microsoft ist nicht eingerichtet." };

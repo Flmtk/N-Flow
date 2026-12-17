@@ -1275,6 +1275,9 @@ function leihBuchen(gid,akt,nv){const g=NF.get("leihgeraete",gid);if(!g)return;c
  const bw=akt==="fahrzeug"?NFLEIH.bewegung("fahrzeug",wer,{bei:TECH.id},T0,T0):akt==="kunde"?NFLEIH.bewegung("kunde",wer,{nv},T0,T0):NFLEIH.bewegung("lager",wer,{},T0,T0);
  NF.setze("leihgeraete",gid,NFLEIH.buchen(g,bw));
  toast((g.bez||gid)+": "+(akt==="kunde"?"eingebaut bei "+nv:akt==="fahrzeug"?"in deinem Fahrzeug":"zurück im Lager"));render()}
+/* Lieferanten für die Bedarfsmeldung: nur Namen der aktiven Lieferanten, keine Preise */
+const LIEFA=()=>NF.liste("lieferanten").filter(l=>l&&l.name&&l.aktiv!==false).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+const liefAuswahl=()=>`<datalist id="bedLief">${LIEFA().map(l=>`<option value="${esc(l.name)}"></option>`).join("")}</datalist>`;
 function verwPanelApp(nv){const roh=NF.get("anlagen",nv)||{},zeile=(titel,id)=>{const v=id&&NF.get("verwaltungen",id);if(!v)return"";const nr=v.mobil||v.tel;
  return`<dt>${titel}</dt><dd>${esc(v.name)}${v.ansprech?" · "+esc(v.ansprech):""}${nr?`<br><a href="tel:${esc(nr)}" class="mono">${esc(nr)}</a>`:""}${v.notiz?`<br><span class="hint">${esc(v.notiz)}</span>`:""}</dd>`};
  const h=zeile("Hausverwaltung",roh.verw)+zeile("Hausmeister",roh.hm);return h?`<div class="panel"><h4>Verwaltung</h4><dl class="kv">${h}</dl></div>`:""}
@@ -1755,11 +1758,11 @@ function vBedarf(){const L=MEINBEDARF(),st=S.bed;
    <button type="button" class="btn sec" data-bedplus="1">+ Position von Hand</button></div>
   <div class="panel"><h4>Abholen oder liefern lassen?</h4>
    <label class="check"><input type="checkbox" data-bedchk="abholung" ${st.abholung?"checked":""}>Ich hole es selbst beim Großhändler ab</label>
-   ${st.abholung?`<label class="f"><span>Welcher Großhändler?</span><input type="text" data-bedf="lieferant" value="${esc(st.lieferant||"")}" placeholder="z. B. Richter+Frenzel Hanau"></label>
+   ${liefAuswahl(st)}${st.abholung?`<label class="f"><span>Welcher Großhändler?</span><input type="text" list="bedLief" data-bedf="lieferant" value="${esc(st.lieferant||"")}" placeholder="aus der Liste wählen"></label>
     <label class="f req"><span>Was kostet das etwa? (brutto)</span><span class="unit"><input type="text" inputmode="decimal" class="num" data-bedf="schaetzung" value="${esc(st.schaetzung||"")}" placeholder="0,00"><em>€</em></span></label>
     ${EKG.bedarf!=null?(zuEng?`<div class="alert">Dein Rahmen zum Selbstabholen liegt bei ${ekEur(EKG.bedarf)}. Nimm den Haken weg, dann bestellt das Büro und lässt liefern.</div>`
      :`<p class="hint" style="margin:0">Dein Rahmen: bis ${ekEur(EKG.bedarf)} je Abholung. Das Büro legt eine Kommission an; die Ware liegt dann unter deinem Namen an der Theke.</p>`):""}`
-    :`<label class="f"><span>Wunschlieferant (wenn du einen hast)</span><input type="text" data-bedf="lieferant" value="${esc(st.lieferant||"")}" placeholder="freilassen, dann entscheidet das Büro"></label>
+    :`<label class="f"><span>Wunschlieferant (Vorschlag, das Büro entscheidet)</span><select data-bedf="lieferant"><option value="">egal, Büro entscheidet</option>${LIEFA().map(l=>`<option ${st.lieferant===l.name?"selected":""}>${esc(l.name)}</option>`).join("")}${st.lieferant&&!LIEFA().some(l=>l.name===st.lieferant)?`<option selected>${esc(st.lieferant)}</option>`:""}</select></label>
     <label class="f"><span>Wann brauchst du es?</span><input type="date" data-bedf="termin" value="${esc(st.termin||"")}"></label>`}</div>
   <div class="panel"><h4>Bemerkung</h4><label class="f"><textarea data-bedf="bemerkung" placeholder="z. B. Dichtung ist beim letzten Einsatz gerissen, bitte zwei zum Nachlegen">${esc(st.bemerkung||"")}</textarea></label></div>
  </div>`;
@@ -2414,7 +2417,7 @@ let belegDatei=null;
 (async()=>{
  main.innerHTML='<div class="lade">N-Flow lädt …</div>';
  let ich=null;
- try{ich=await NF.start({sammlungen:["kunden","anlagen","auftraege","berichte","abwesenheiten","belege","zeiten","artikel","kontakte","bestaetigungen","einstellungen","fahrzeuge","bestellungen","bedarf","kostenstellen","flaschen","verwaltungen","aufgaben","leihgeraete"],kurz:true,nummern:["A","SB","NV","K"]})}
+ try{ich=await NF.start({sammlungen:["kunden","anlagen","auftraege","berichte","abwesenheiten","belege","zeiten","artikel","kontakte","bestaetigungen","einstellungen","fahrzeuge","bestellungen","bedarf","kostenstellen","flaschen","verwaltungen","aufgaben","leihgeraete","lieferanten"],kurz:true,nummern:["A","SB","NV","K"]})}
  catch(e){main.innerHTML=`<div class="lade">${esc(e.message)}</div>`;return}
  if(!ich)return;
  RECHTE=ich.rechte||{};uiLaden();if(!S.reports)S.reports={};

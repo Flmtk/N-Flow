@@ -400,7 +400,7 @@ export async function einkaufRouten(app: FastifyInstance) {
    */
   async function zuweisungSetzen(b: Benutzer, nr: string, r: Daten, body: Daten, weiter: boolean): Promise<Daten> {
     const an = String(body.an ?? "").trim();
-    const [m] = await sql<{ id: string; name: string }[]>`select id, name from mitarbeiter where id::text = ${an} and aktiv and not gesperrt`;
+    const [m] = await sql<{ id: string; name: string; email: string | null }[]>`select id, name, email from mitarbeiter where id::text = ${an} and aktiv and not gesperrt`;
     if (!m) throw nein("Diese Person gibt es nicht oder sie ist nicht aktiv.", 400);
     if (m.id === b.id && weiter) throw nein("An dich selbst weiterleiten geht nicht. Wähle jemand anderen.", 400);
     const vorher = (r.zuweisung ?? {}) as Daten;
@@ -420,7 +420,8 @@ export async function einkaufRouten(app: FastifyInstance) {
     void pushSenden([m.id], "pruefung", `Rechnung prüfen: ${String(l.name ?? "")}`,
       `${eur(brutto)} · ${nr}${bis ? ` · bis ${datum(bis)}` : ""}${weiter ? ` · von ${b.name}` : ""}`, `/app/#rechnung=${encodeURIComponent(nr)}`);
     void mailSenden({
-      von: VON_INFO(), an: String(body.mail ?? "").trim() || VON_RECHNUNG(),
+      // an die Person, die prüfen soll; nur ohne hinterlegte Adresse an rechnung@
+      von: VON_INFO(), an: String(m.email ?? "").trim() || VON_RECHNUNG(),
       betreff: `Eingangsrechnung ${nr} bitte prüfen – ${String(l.name ?? "")}`,
       html: mailHtml({
         titel: `Eingangsrechnung ${nr} bitte prüfen`, anrede: `Hallo ${esc(m.name.split(" ")[0])},`,

@@ -1,3 +1,14 @@
+## Update vom 17.12.2026 — Lieferantenangebote, Zuweisungs-Mail, Wunschlieferant
+
+- **Einkauf › Angebote:** neben „+ Rechnung erfassen“ gibt es „+ Angebot erfassen“ (Nummer AG-Jahr-laufend). Lieferant, Angebotsnummer, gültig bis, Lieferzeit, Fracht, Vorhaben, PDF und Positionen.
+- **Vergleich:** mehrere Angebote ankreuzen › „Vergleichen“. Günstigster Preis je Position und günstigste Summe sind grün. „Annehmen“ kann die anderen gleich ablehnen.
+- **Bestellung daraus anlegen** übernimmt die Positionen als Bestellentwurf.
+- **Kalkulation:** „+ Angebot (extern) hinzufügen“ öffnet die Auswahl. Angenommene Angebote stehen oben, offene sind blass. Übernommen wird VK = EK + Materialaufschlag; die Position merkt sich Lieferant, AG-Nummer und Gültigkeit.
+- **Warnungen (nur intern):** im Kundenangebot, in der Übersicht unter „Braucht Aufmerksamkeit“, als Zähler im Einkauf und als Push an den Ersteller 7 Tage vorher und am Ablauftag. Abschaltbar unter Ich › Einstellungen.
+- **Zuweisung:** Wird eine Eingangsrechnung jemandem zum Prüfen zugewiesen, geht die Mail an dessen Postfach statt an info@.
+- **App › Bedarf:** Der Monteur kann einen Wunschlieferanten aus der Liste wählen. Das ist ein Vorschlag, das Büro entscheidet.
+- Keine Datenbank-Migration. App-Cache v29.
+
 ## Update vom 10.12.2026 — Plantafel, Aufgaben, Krankmeldung, Auftragsnummern je Bereich
 
 Einspielen: `cd /docker/n-flow-test && sh ops/update.sh`. **Migration 013** (Spalte `vorgesetzter` bei den Mitarbeitern, läuft beim Start automatisch). App-Cache v26. Enthält auch das Update „Auftrag mit Reitern, Hausverwaltung und Hausmeister“.

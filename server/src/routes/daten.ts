@@ -20,7 +20,7 @@ import { BEDARF_GESCHUETZT, BESTELLUNG_GESCHUETZT, ER_GESCHUETZT } from "../eink
  */
 
 type Daten = Record<string, unknown>;
-export type Kreis = "A" | "SB" | "RE" | "NV" | "K" | "ANG" | "W" | "B" | "ER" | "BM";
+export type Kreis = "A" | "SB" | "RE" | "NV" | "K" | "ANG" | "W" | "B" | "ER" | "BM" | "AG";
 
 interface Regel {
   lesen: Recht;
@@ -53,6 +53,8 @@ export const SAMMLUNGEN: Record<string, Regel> = {
   lieferanten: { lesen: "eigene", schreiben: "einkauf", loeschen: "einkauf", schluessel: "id" },
   bestellungen: { lesen: "eigene", schreiben: "eigene", loeschen: "einkauf", eigen: true, kreis: "B", schluessel: "nr" },
   eingangsrechnungen: { lesen: "einkauf", schreiben: "einkauf", loeschen: "admin", kreis: "ER", schluessel: "nr" },
+  // Angebote von Lieferanten (AG-JJJJ-NNNN): Einkaufspreise, nur für den Einkauf sichtbar, nie für Monteure
+  lieferangebote: { lesen: "einkauf", schreiben: "einkauf", loeschen: "einkauf", kreis: "AG", schluessel: "nr" },
   // Bedarfsmeldung: der Monteur meldet, was er braucht. Das Büro macht daraus eine Bestellung.
   bedarf: { lesen: "eigene", schreiben: "eigene", loeschen: "einkauf", eigen: true, kreis: "BM", schluessel: "nr" },
   kostenstellen: { lesen: "eigene", schreiben: "einkauf", loeschen: "admin", schluessel: "nr" },
@@ -92,8 +94,9 @@ const FORMAT: Record<Kreis, (n: number, jahr: number) => string> = {
   B: (n, j) => `B-${j}-${String(n).padStart(4, "0")}`,
   ER: (n, j) => `ER-${j}-${String(n).padStart(4, "0")}`,
   BM: (n, j) => `BM-${j}-${String(n).padStart(4, "0")}`,
+  AG: (n, j) => `AG-${j}-${String(n).padStart(4, "0")}`,
 };
-const MIT_JAHR: Record<Kreis, boolean> = { A: true, SB: true, RE: true, NV: false, K: false, ANG: true, W: true, B: true, ER: true, BM: true };
+const MIT_JAHR: Record<Kreis, boolean> = { A: true, SB: true, RE: true, NV: false, K: false, ANG: true, W: true, B: true, ER: true, BM: true, AG: true };
 
 /** Kennzahlen der Auftragsnummern je Bereich (Energie der Anlage). In den Einstellungen änderbar. */
 export const KENNZAHL_STANDARD: Record<string, string> = { Gas: "17", "Wärmepumpe": "18", "Öl": "16", "Kälte": "19", Sonstige: "15", INTERN: "10" };
@@ -210,6 +213,11 @@ function pruefe(s: string, b: Benutzer, r: Rechte, alt: Daten | null, neu: Daten
       for (const k of ER_GESCHUETZT) delete neu[k];
       Object.assign(neu, { status: "neu", erfasst: { von: b.id, name: b.name, zeit: new Date().toISOString() }, verlauf: [] });
     }
+  }
+  if (s === "lieferangebote") {
+    if (alt) { neu.erfasst = alt.erfasst; neu.hinweise = alt.hinweise ?? {}; }
+    else Object.assign(neu, { status: "offen", erfasst: { von: b.id, name: b.name, zeit: new Date().toISOString() }, hinweise: {}, verlauf: [] });
+    if (!["offen", "angenommen", "abgelehnt"].includes(String(neu.status ?? "offen"))) return "Unbekannter Stand des Angebots.";
   }
   if (s === "bedarf") {
     // Der Monteur schreibt seine Meldung, bis das Büro entschieden hat. Danach ist sie zu.

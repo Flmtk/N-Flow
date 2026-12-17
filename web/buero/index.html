@@ -2189,7 +2189,7 @@ function admSys(){const Y=S.sysInfo;if(!Y)return'<p class="hint">Wird geladen �
 const SPART={kunde:"Kundenstammblatt",bericht:"Servicebericht",rechnung:"Rechnung",beleg:"Beleg"};
 function admSp(){const X=S.sp;if(!X)return'<p class="hint">Wird geladen …</p>';const P=X.sharepoint,Z=X.zahlen||{};
  return`<div class="grid2"><div class="panel"><h3>Verbindung</h3>
-  ${P.ok?`<span class="chip ok" style="align-self:flex-start">Verbunden</span><dl class="kv"><dt>Website</dt><dd>${esc(P.seite)}</dd><dt>Bibliothek</dt><dd><a href="${esc(P.bibliothek)}" target="_blank" rel="noopener">In SharePoint öffnen</a></dd></dl>`
+  ${P.ok?`<span class="chip ok" style="align-self:flex-start">Verbunden</span><dl class="kv"><dt>Website</dt><dd>${esc(P.seite)}</dd><dt>Bibliothek</dt><dd><a href="${esc(P.bibliothek)}" target="_blank" rel="noopener">In SharePoint öffnen</a></dd><dt>Ablageordner</dt><dd>${P.wurzel?`<span class="chip wa">${esc(P.wurzel)}</span> (Testumgebung, getrennt von den echten Daten)`:"Hauptablage (echte Kundendaten)"}</dd></dl>`
   :`<span class="chip ${P.eingerichtet?"crit":"wa"}" style="align-self:flex-start">${P.eingerichtet?"Kein Zugriff":"Nicht eingerichtet"}</span><p class="hint">${esc(P.meldung)}</p>
 `}
   ${P.eingerichtet?'<p class="hint">Einmalig bei der Einrichtung: In Entra der App N-Flow vorübergehend „Sites.FullControl.All“ geben, hier freischalten, danach diese Berechtigung wieder entfernen (Anleitung docs/sharepoint.md).</p><button type="button" class="btn ghost sm" style="align-self:flex-start" id="spFrei">N-Flow für die Website freischalten</button>':""}

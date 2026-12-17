@@ -58,8 +58,16 @@ interface Element { id: string; name: string; webUrl: string }
  * Produktivumgebung. Die Testumgebung setzt ABLAGE_WURZEL (z. B. „Testdaten"), damit
  * Probeläufe nicht in den echten Kundenordnern landen.
  */
-export async function ablageWurzel(): Promise<string | null> {
+export function ablageWurzelName(): string {
   const w = (process.env.ABLAGE_WURZEL || "").trim();
+  // Sicherung: Jede Umgebung außer „live“ legt immer in einem eigenen Oberordner ab, auch wenn
+  // ABLAGE_WURZEL in der .env fehlt. So landen Probeläufe nie zwischen den echten Kunden.
+  if (!w && config.instanz !== "live") return "Testdaten";
+  return w;
+}
+
+export async function ablageWurzel(): Promise<string | null> {
+  const w = ablageWurzelName();
   if (!w) return null;
   return (await ordner("wurzel:ablage", null, w)).id;
 }
@@ -69,8 +77,12 @@ export async function ablageWurzel(): Promise<string | null> {
  * gespeicherte ID wiederfinden und bei geändertem Namen umbenennen. So bleibt die Akte zusammen,
  * auch wenn sich der Kundenname ändert.
  */
-export async function ordner(schluessel: string, eltern: string | null, name: string): Promise<Element> {
+export async function ordner(schluesselRoh: string, eltern: string | null, name: string): Promise<Element> {
   const z = await zielLaden();
+  // Gemerkte Ordner gelten nur für den jeweiligen Oberordner. Wechselt er (z. B. Test auf
+  // „Testdaten“), entstehen die Ordner dort neu, statt in alte Ordner weiterzuschreiben.
+  const w = ablageWurzelName();
+  const schluessel = w ? `${w}|${schluesselRoh}` : schluesselRoh;
   const nameS = sauber(name);
   const [gem] = await sql<{ element_id: string; name: string }[]>`select element_id, name from ablage_ordner where schluessel = ${schluessel}`;
   if (gem) {
@@ -128,7 +140,7 @@ export async function spStatus() {
   if (!SEITE()) return { eingerichtet: false, ok: false, meldung: "In der .env fehlt SHAREPOINT_SEITE." };
   try {
     const z = await zielLaden(true);
-    return { eingerichtet: true, ok: true, seite: SEITE(), bibliothek: z.webUrl, meldung: "Verbunden" };
+    return { eingerichtet: true, ok: true, seite: SEITE(), bibliothek: z.webUrl, wurzel: ablageWurzelName(), instanz: config.instanz, meldung: "Verbunden" };
   } catch (e) {
     return { eingerichtet: true, ok: false, seite: SEITE(), meldung: (e as Error).message };
   }

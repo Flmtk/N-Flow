@@ -363,6 +363,23 @@ export async function datenRouten(app: FastifyInstance): Promise<void> {
     return z;
   });
 
+  /** Änderungshistorie eines Datensatzes (Migration 016): alle früheren Fassungen, neueste zuerst. Gleiche Leserechte wie der Datensatz. */
+  app.get<{ Params: { s: string; id: string } }>("/api/daten/:s/:id/historie", { preHandler: brauche() }, async (anfrage, antwort) => {
+    const { s, id } = anfrage.params;
+    const regel = regelFuer(s, id);
+    if (!regel) return antwort.code(404).send({ fehler: "Unbekannte Sammlung." });
+    const b = anfrage.benutzer!;
+    const r = await rechteVon(b);
+    if (!r[regel.lesen]) return antwort.code(403).send({ fehler: "Dafür fehlt die Berechtigung." });
+    const [z] = await sql<Zeile[]>`select id, version, daten, geloescht, geaendert_am::text as geaendert_am, geaendert_von from daten where sammlung = ${s} and id = ${id}`;
+    if (regel.eigen && !r.planung && z && z.daten.tech !== b.id) return antwort.code(403).send({ fehler: "Nicht deiner." });
+    const fassungen = await sql`
+      select version, daten, geloescht, geaendert_am::text as geaendert_am, geaendert_von, ersetzt_am::text as ersetzt_am, ersetzt_von
+      from daten_historie where sammlung = ${s} and datensatz = ${id} order by nr desc limit 300`;
+    if (!z && !fassungen.length) return antwort.code(404).send({ fehler: "Nicht gefunden." });
+    return { aktuell: z ?? null, fassungen };
+  });
+
   /** Anlegen oder Ändern. Es werden nur die mitgeschickten Felder überschrieben. */
   async function speichern(b: Benutzer, s: string, id: string, teil: Daten, anlegenErlaubt: boolean) {
     const regel = regelFuer(s, id);

@@ -34,6 +34,11 @@ Die Testumgebung legt alles unter `Testdaten/Betrieb/` ab und schreibt `[test]` 
 - **Technik:** Speicherplatz, Datenbank, HTTPS-Zertifikat, SharePoint-Ablage ohne Fehler, Ablaufdatum des Microsoft-Geheimnisses.
 - **Sicherheit:** abgelehnte Anmeldungen, Änderungen an Zugängen und Rechten der letzten 24 Stunden, falsche PIN und Sperren an der Servicekarte.
 
+## Änderungshistorie und Lückenvermerke
+
+- Die Datenbank hält bei jeder Änderung an einem Datensatz die vorherige Fassung in `daten_historie` fest. Die Tabelle lässt sich nicht ändern oder löschen, die Datenbank weist das selbst ab.
+- Lücken im Rechnungsnummernkreis lassen sich nicht löschen, nur mit einem Vermerk erklären (`nummern_vermerke`, ebenfalls unveränderbar). Eintragen: Administration › Betrieb.
+
 ## Einrichtung (einmalig, je Server)
 
 1. **Schlüssel erzeugen** (am Mac im Terminal oder auf dem Server):

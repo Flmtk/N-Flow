@@ -267,6 +267,32 @@ export async function wiederherstellungTesten(datum = tag()): Promise<Stufe> {
   }
 }
 
+/* ---------- Lücken im Rechnungsnummernkreis (GoBD) ---------- */
+/**
+ * Jede Rechnungsnummer gehört zu genau einem Dokument. Fehlt eine Nummer zwischen der ersten und
+ * der letzten des Jahres oder hat der Zähler Nummern gezogen, zu denen es keine Rechnung gibt, ist das
+ * eine Lücke. Sie lässt sich nicht löschen, nur mit einem Vermerk dauerhaft erklären.
+ */
+export async function rechnungsLuecken() {
+  const ids = (await sql<{ id: string }[]>`select id from daten where sammlung = 'rechnungen'`).map((x) => x.id);
+  const vermerke = new Map((await sql<{ nr: string; grund: string; von: string; zeit: Date }[]>`select nr, grund, von, zeit from nummern_vermerke`).map((v) => [v.nr, v]));
+  const kreise = new Map((await sql<{ jahr: number; letzte: number }[]>`select jahr, letzte from nummernkreise where kreis = 'RE'`).map((k) => [String(k.jahr), k.letzte]));
+  const jahre: Record<string, Set<number>> = {};
+  for (const id of ids) { const m = /^RE-(\d{4})-(\d+)$/.exec(id); if (m) (jahre[m[1]] ??= new Set()).add(+m[2]); }
+  const luecken: { nr: string; vermerk: { grund: string; von: string; zeit: Date } | null }[] = [];
+  let kreisZuNiedrig = "";
+  for (const j of new Set([...Object.keys(jahre), ...kreise.keys()])) {
+    const n = jahre[j] ?? new Set<number>(), max = Math.max(0, ...n), min = n.size ? Math.min(...n) : 1, letzte = kreise.get(j) ?? 0;
+    if (letzte < max) kreisZuNiedrig = `Nummernkreis ${j} steht auf ${letzte}, es gibt aber schon Nummer ${max}. Doppelte Nummern drohen.`;
+    for (let i = min; i <= Math.max(max, letzte); i++) {
+      if (n.has(i)) continue;
+      const nr = `RE-${j}-${String(i).padStart(4, "0")}`;
+      luecken.push({ nr, vermerk: vermerke.get(nr) ?? null });
+    }
+  }
+  return { luecken, kreisZuNiedrig };
+}
+
 /* ---------- 3. Prüfungen ---------- */
 async function zertifikatTage(): Promise<number | null> {
   const u = new URL(config.baseUrl);
@@ -312,18 +338,12 @@ export async function pruefungen(datum: string): Promise<Pruefung[]> {
   // Daten
   const rechnungen = await sql<{ id: string; d: Daten; geloescht: boolean }[]>`select id, daten as d, geloescht from daten where sammlung = 'rechnungen'`;
   await sicher("Daten", "Rechnungsnummern lückenlos", async () => {
-    const jahre: Record<string, number[]> = {};
-    for (const r of rechnungen) { const m = /^RE-(\d{4})-(\d+)$/.exec(r.id); if (m) (jahre[m[1]] ??= []).push(+m[2]); }
-    const luecken: string[] = [];
-    for (const [j, n] of Object.entries(jahre)) {
-      const s = new Set(n), max = Math.max(...n), min = Math.min(...n);
-      for (let i = min; i <= max; i++) if (!s.has(i)) luecken.push(`RE-${j}-${String(i).padStart(4, "0")}`);
-    }
-    const [kreis] = await sql<{ letzte: number }[]>`select letzte from nummernkreise where kreis = 'RE' and jahr = ${new Date().getFullYear()}`;
-    const maxJahr = Math.max(0, ...(jahre[String(new Date().getFullYear())] ?? []));
-    if (kreis && kreis.letzte < maxJahr) return add("Daten", "Rechnungsnummern lückenlos", "fehler", `Nummernkreis steht auf ${kreis.letzte}, es gibt aber schon Nummer ${maxJahr}. Doppelte Nummern drohen.`);
-    add("Daten", "Rechnungsnummern lückenlos", luecken.length ? "fehler" : "ok",
-      luecken.length ? `Fehlende Nummern: ${luecken.slice(0, 8).join(", ")}${luecken.length > 8 ? " …" : ""}` : `${rechnungen.length} Rechnungen, keine Lücke`);
+    const { luecken, kreisZuNiedrig } = await rechnungsLuecken();
+    if (kreisZuNiedrig) return add("Daten", "Rechnungsnummern lückenlos", "fehler", kreisZuNiedrig);
+    const offen = luecken.filter((l) => !l.vermerk), erklaert = luecken.length - offen.length;
+    add("Daten", "Rechnungsnummern lückenlos", offen.length ? "fehler" : "ok",
+      offen.length ? `Unerklärte Lücken: ${offen.slice(0, 8).map((l) => l.nr).join(", ")}${offen.length > 8 ? " …" : ""}. Bitte in Administration › Betrieb einen Vermerk eintragen.`
+        : `${rechnungen.length} Rechnungen, ${erklaert ? `${erklaert} ${erklaert === 1 ? "Lücke mit Vermerk" : "Lücken mit Vermerk"}` : "keine Lücke"}`);
   });
   await sicher("Daten", "Festgeschriebene Rechnungen unverändert", async () => {
     const bekannt = new Map((await sql<{ re: string; summe: string }[]>`select re, summe from betrieb_pruefsummen`).map((x) => [x.re, x.summe]));
@@ -560,6 +580,21 @@ export function betriebPlanen(): void {
 
 /* ---------- Administration ---------- */
 export async function betriebRouten(app: FastifyInstance): Promise<void> {
+  app.get("/api/rechnungen/luecken", { preHandler: brauche("rechnungen") }, async () => rechnungsLuecken());
+
+  /** Vermerk zu einer Lücke: nur Administration, nur für echte Lücken, nur einmal, danach unveränderbar */
+  app.post<{ Body: { nr?: string; grund?: string } }>("/api/rechnungen/luecken", { preHandler: brauche("admin") }, async (anfrage, antwort) => {
+    const nr = String(anfrage.body?.nr ?? "").trim(), grund = String(anfrage.body?.grund ?? "").trim().slice(0, 1000);
+    if (grund.length < 10) return antwort.code(400).send({ fehler: "Bitte den Grund in einem Satz beschreiben." });
+    const { luecken } = await rechnungsLuecken();
+    const l = luecken.find((x) => x.nr === nr);
+    if (!l) return antwort.code(400).send({ fehler: "Diese Nummer ist keine Lücke." });
+    if (l.vermerk) return antwort.code(409).send({ fehler: "Zu dieser Lücke gibt es schon einen Vermerk. Er lässt sich nicht ändern." });
+    await sql`insert into nummern_vermerke (nr, grund, von) values (${nr}, ${grund}, ${anfrage.benutzer!.name})`;
+    await protokolliere(anfrage.benutzer!.name, "Lücke im Rechnungskreis erklärt", `${nr}: ${grund}`);
+    return { ok: true };
+  });
+
   app.get("/api/betrieb", { preHandler: brauche("admin") }, async () => {
     const laeufe = await sql`select art, datum::text, stufe, ergebnis, url, erstellt from betrieb_laeufe order by datum desc, art limit 80`;
     const k = schluessel(), ziel = zielWaehlen();

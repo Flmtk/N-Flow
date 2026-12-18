@@ -563,7 +563,7 @@ function getter(){Object.defineProperties(S,{
  kontakte:{get:()=>NF.eintraege("kontakte").map(e=>Object.assign({_id:e.id},e.daten)),configurable:true},
  folgen:{get:()=>AUFTRAEGE.filter(o=>o.art==="Folgeauftrag"&&o.status!=="erledigt").map(o=>({id:o.id,job:o.folge_von,q:qOf(o.nv),text:o.grund,dring:o.dring||"",angebot:!!o.angebot,dauer:o.dauer,mat:o.mat||[],foto:(o.fotos||[]).length})),configurable:true},
  uw:{get:()=>NF.liste("bestaetigungen").filter(x=>x.tech===TECH.id).map(x=>x.uw),configurable:true},
- wartAktiv:{get:()=>{const w=(NF.get("einstellungen","allgemein")||{}).wartung;return!!(w&&w.aktiv&&w.datum===iso(new Date()))},configurable:true},
+ wartAktiv:{get:()=>{const w=(NF.get("einstellungen","allgemein")||{}).wartung;return!!(w&&w.aktiv&&w.datum>=iso(new Date()))},configurable:true},
  wartX:{get:()=>S.wartXDatum===iso(new Date()),configurable:true}})}
 getter();
 const GETTER=["online","queue","done","urlaub","blocks","belege","arbeit","kontakte","folgen","uw","wartAktiv","wartX"];
@@ -1586,13 +1586,19 @@ function fdSave(){
  r.nachverfolgen=true;S.fd=null;go("einsatz");toast(id+" angelegt – das Büro sieht ihn sofort");
 }
 /* ---------- Push: Systemwartung heute Nacht (vom Büro freigegeben) ---------- */
-const WART={get zeit(){const w=(NF.get("einstellungen","allgemein")||{}).wartung;return w&&w.zeit||"02:00"},get text(){return`Ab ${this.zeit} Uhr wird N-Flow aktualisiert, die App ist dann etwa eine Minute nicht erreichbar. Bitte offene Berichte vorher senden. Entwürfe bleiben auf dem Handy erhalten.`}};
-function showPush(){S.pushSeen=iso(new Date());save();hidePush();const el=document.createElement("div");el.className="push";el.id="push";el.setAttribute("role","alert");
- el.innerHTML=`<button type="button" class="push-b" id="pushOpen"><span class="pp-h"><i>N</i>N-FLOW<span>jetzt</span></span><b>Wartung heute Nacht ${WART.zeit} Uhr</b><span class="pt">${WART.text}</span></button><button type="button" class="push-x" id="pushX" aria-label="Schließen">✕</button>`;
+const WART={get w(){return(NF.get("einstellungen","allgemein")||{}).wartung||{}},get zeit(){return this.w.zeit||"02:00"},
+ get heute(){return!this.w.datum||this.w.datum===iso(new Date())},
+ get wann(){return this.heute?"heute":new Date(this.w.datum+"T12:00").toLocaleDateString("de-DE",{weekday:"long",day:"2-digit",month:"2-digit"})},
+ get titel(){return`Update ${this.wann} um ${this.zeit} Uhr`},
+ get text(){return`Ab ${this.zeit} Uhr wird N-Flow aktualisiert und ist dann einige Minuten nicht erreichbar. Bitte offene Berichte vorher senden. Entwürfe bleiben auf dem Handy erhalten.`},
+ /* Einmal beim ersten Sehen der Ankündigung, einmal am Tag selbst */
+ get schluessel(){return this.heute?"tag:"+iso(new Date()):"ank:"+this.w.datum+this.zeit}};
+function showPush(){S.pushSeen=WART.schluessel;save();hidePush();const el=document.createElement("div");el.className="push";el.id="push";el.setAttribute("role","alert");
+ el.innerHTML=`<button type="button" class="push-b" id="pushOpen"><span class="pp-h"><i>N</i>N-FLOW<span>jetzt</span></span><b>${esc(WART.titel)}</b><span class="pt">${esc(WART.text)}</span></button><button type="button" class="push-x" id="pushX" aria-label="Schließen">✕</button>`;
  $("#phone").appendChild(el);el._nfb=NFB.mitteilung(el,()=>el.remove());if(S.view==="heute")render();clearTimeout(window.__pt);window.__pt=setTimeout(hidePush,9000)}
 function hidePush(sofort){const el=$("#push");if(!el)return;el.id="";if(sofort||!el._nfb)el.remove();else el._nfb.zu()}
 function wartHint(){if(!S.wartAktiv||S.wartX)return"";const q=S.queue.length;
- return`<div class="wart"><span class="wi">!</span><span><b>Systemwartung heute Nacht ${WART.zeit} Uhr</b><small>App etwa 1 Minute nicht erreichbar.${q?` Du hast noch ${q} Bericht${q>1?"e":""} im Postausgang, bitte vorher senden.`:" Dein Postausgang ist leer, alles übertragen."}</small></span><button type="button" class="wx" id="wartX" aria-label="Hinweis ausblenden">✕</button></div>`}
+ return`<div class="wart"><span class="wi">!</span><span><b>${esc(WART.titel)}</b><small>N-Flow ist dann einige Minuten nicht erreichbar.${q?` Du hast noch ${q} Bericht${q>1?"e":""} im Postausgang, bitte vorher senden.`:" Dein Postausgang ist leer, alles übertragen."}</small></span><button type="button" class="wx" id="wartX" aria-label="Hinweis ausblenden">✕</button></div>`}
 /* ---------- Mein Wartungspool ---------- */
 function poolStat(p){const pl=poolPlan(p),t=Math.round((new Date(p.due+"T12:00")-new Date(iso(new Date())+"T12:00"))/864e5);
  if(p.done)return{k:"done",c:"ok",l:"erledigt "+fmt(p.done+"T12:00")};
@@ -2257,6 +2263,7 @@ document.addEventListener("click",async e=>{
 
 
  if(t.id==="pushOpen"||t.closest&&t.closest("#pushOpen")){hidePush();S.tab="heute";go("heute");return}
+ if(t.id==="pushOk"||t.closest&&t.closest("#pushOk")){hidePush();return}
  if(t.id==="pushX"){hidePush();return}
  if(t.id==="wartX"){S.wartXDatum=iso(new Date());save();render();return}
  if(t.id==="faSave"){faSave();return}
@@ -2476,7 +2483,15 @@ async function pushAnmelden(){
 async function pushAbmelden(){try{const reg=await navigator.serviceWorker.ready,abo=await reg.pushManager.getSubscription();if(abo){await NF.api("/api/push/abo",{method:"DELETE",body:{endpoint:abo.endpoint}});await abo.unsubscribe()}S.pushAn=false;save();render();toast("Mitteilungen auf diesem Handy aus")}catch(e){toast(e.message)}}
 async function pushPruefen(){if(!pushMoeglich()||Notification.permission!=="granted")return;try{const reg=await navigator.serviceWorker.ready,abo=await reg.pushManager.getSubscription();
  if(abo){S.pushAn=true;NF.api("/api/push/abo",{method:"POST",body:{abo:abo.toJSON(),geraet:navigator.userAgent.slice(0,120),fuer:S.alsTech||null}}).catch(()=>{})}else if(S.pushAn){S.pushAn=false;save()}}catch(e){}}
-function wartPruefen(){if(S.wartAktiv&&S.pushSeen!==iso(new Date()))setTimeout(showPush,800)}
+function wartPruefen(){if(S.wartAktiv&&S.pushSeen!==WART.schluessel)setTimeout(showPush,800);else updatePruefen()}
+/* Nach einem Update einmal je Gerät: „Update erfolgreich installiert“ mit dem Text aus der Ankündigung (wartung.ts) */
+function updatePruefen(){const U=(NF.get("einstellungen","allgemein")||{}).update;if(!U||!U.version||$("#push"))return;
+ let g="";try{g=localStorage.getItem("nf_update_gesehen")||""}catch(e){}
+ if(g===U.version||Date.now()-new Date(U.zeit)>7*864e5)return;
+ try{localStorage.setItem("nf_update_gesehen",U.version)}catch(e){}
+ setTimeout(()=>{hidePush(true);const el=document.createElement("div");el.className="push";el.id="push";el.setAttribute("role","status");
+  el.innerHTML=`<button type="button" class="push-b" id="pushOk"><span class="pp-h"><i>N</i>N-FLOW<span>jetzt</span></span><b>Update erfolgreich installiert</b><span class="pt">${U.text?esc(U.text):"N-Flow wurde aktualisiert. Alles läuft wie gewohnt."} Version ${esc(U.version)}.</span></button><button type="button" class="push-x" id="pushX" aria-label="Schließen">✕</button>`;
+  $("#phone").appendChild(el);el._nfb=NFB.mitteilung(el,()=>el.remove());clearTimeout(window.__pt);window.__pt=setTimeout(hidePush,12000)},900)}
 
 })();
 </script>

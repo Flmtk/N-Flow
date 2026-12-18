@@ -306,6 +306,9 @@ table.db td{white-space:nowrap;max-width:240px;overflow:hidden;text-overflow:ell
 .poolc .prog i{display:block;height:100%;background:var(--ok);border-radius:6px}
 select.mini{width:100%;min-width:150px;max-width:210px;padding:5px 8px;font-size:13px}
 .mail{white-space:pre-wrap;font-size:13px;background:var(--surface2);border-radius:12px;padding:12px;user-select:all}
+#hinweisLeiste{position:fixed;right:20px;bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:29;max-width:380px}
+#hinweisLeiste .hl{display:flex;flex-direction:column;gap:6px;background:var(--card,#fff);border:1px solid var(--line,#e6e2dd);border-left:4px solid var(--acc,#e9660f);border-radius:14px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.14);font-size:13.5px}
+#hinweisLeiste .hl.ok{border-left-color:#2f7d4f}#hinweisLeiste .hl b{font-size:14.5px}#hinweisLeiste .hl i{color:var(--mut,#8a837c);font-style:normal;white-space:nowrap}#hinweisLeiste .hl .btn{align-self:flex-start}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:30;box-shadow:var(--shadow);max-width:90vw}
 .empty{color:var(--muted);text-align:center;padding:24px 8px;font-size:14px}
 .tl{display:flex;flex-direction:column;gap:6px}
@@ -2171,7 +2174,7 @@ docker compose exec -T db createdb -U nflow nflow
 docker compose exec -T db pg_restore -U nflow -d nflow &lt; sicherungen/taeglich/DATEI.dump
 docker compose start app</pre></div>`}
 function dauerText(s){const t=Math.floor(s/86400),h=Math.floor(s%86400/3600);return t?`${t} Tag${t>1?"en":""}, ${h} Std.`:`${h} Std. ${Math.floor(s%3600/60)} Min.`}
-function admSys(){const Y=S.sysInfo;if(!Y)return'<p class="hint">Wird geladen …</p>';const w=S.cfg.wartung,aktiv=w&&w.aktiv&&w.datum===TODAY,pz=(f,g)=>Math.round((1-f/g)*100);
+function admSys(){const Y=S.sysInfo;if(!Y)return'<p class="hint">Wird geladen …</p>';const w=S.cfg.wartung,aktiv=w&&w.aktiv&&w.datum>=TODAY,U=(NF.get("einstellungen","allgemein")||{}).update,pz=(f,g)=>Math.round((1-f/g)*100);
  return`<div class="grid2">
   <div class="panel"><h3>Server</h3><dl class="kv"><dt>Umgebung</dt><dd>${esc(Y.instanz)} · ${esc(location.host)}</dd><dt>System</dt><dd>Hostinger VPS · Ubuntu · Docker · Node ${esc(Y.node)}</dd><dt>App läuft seit</dt><dd>${dauerText(Y.laeuftSeit)}</dd><dt>Server läuft seit</dt><dd>${dauerText(Y.serverSeit)}</dd><dt>Datenbank</dt><dd>${esc(Y.datenbank)}</dd></dl>
    ${[["Auslastung",Math.min(100,Math.round(Y.last/Y.kerne*100))],["Arbeitsspeicher",pz(Y.speicher.frei,Y.speicher.gesamt)],...(Y.platte?[["Speicherplatz",pz(Y.platte.frei,Y.platte.gesamt)]]:[])].map(([l,v])=>`<div class="meter"><span>${l}</span><i><b style="width:${v}%"></b></i><span>${v} %</span></div>`).join("")}</div>
@@ -2179,13 +2182,18 @@ function admSys(){const Y=S.sysInfo;if(!Y)return'<p class="hint">Wird geladen �
    <p class="hint">Updates spielt die Geschäftsführung auf dem Server ein. Vorher wird automatisch gesichert, danach geprüft, ob alles läuft:</p>
    <pre class="mail" style="font-size:12px">cd /docker/n-flow-${esc(Y.instanz)} &amp;&amp; sh ops/update.sh</pre>
    <p class="hint">Zurück auf den vorherigen Stand: <b>sh ops/update.sh zurueck</b>. Die Monteur-Apps holen sich die neue Version beim nächsten Öffnen selbst.</p>
-   <h3 style="margin-top:6px">Monteure vorwarnen</h3>
-   ${aktiv?`<div class="pushok"><b>Hinweis aktiv: Wartung heute ${esc(w.zeit)} Uhr</b><span>Erscheint in der Monteur-App auf der Startseite.</span>
-     <div class="pushprev"><span class="pp-h"><i>N</i>N-FLOW</span><b>Wartung heute Nacht ${esc(w.zeit)} Uhr</b><span>${esc(pushText(w.zeit))}</span></div>
-     <button type="button" class="btn ghost sm" style="align-self:flex-start" id="wartAus">Hinweis zurücknehmen</button></div>`
-    :`<div class="f2"><label class="f">Uhrzeit<select id="wartZeit">${["22:00","01:00","02:00","03:00"].map(x=>`<option ${x==="02:00"?"selected":""}>${x}</option>`).join("")}</select></label><span></span></div>
-     <button type="button" class="btn sec sm" style="align-self:flex-start" id="wartAn">Hinweis für heute Nacht an die App senden</button>
-     <p class="hint">Wer in der App Mitteilungen erlaubt hat, bekommt sofort eine Push-Nachricht. Alle anderen sehen den Hinweis beim Öffnen der App.</p>`}</div></div>`}
+   ${U&&U.version?`<p class="hint">Letztes Update: Version ${esc(U.version)} am ${fmt(iso(new Date(U.zeit)))} um ${new Date(U.zeit).toTimeString().slice(0,5)} Uhr${U.vorher?` (vorher ${esc(U.vorher)})`:""}</p>`:""}
+   <h3 style="margin-top:6px">Update ankündigen</h3>
+   ${aktiv?`<div class="pushok"><b>Angekündigt: ${esc(wartWann(w))}, ${esc(w.zeit)} Uhr</b><span>Steht bis zum Update in Büro und App. Am Tag selbst drei Stunden vorher eine Erinnerung an alle. Nach dem Update nimmt N-Flow die Ankündigung selbst zurück und meldet „Update erfolgreich installiert“.</span>
+     <div class="pushprev"><span class="pp-h"><i>N</i>N-FLOW</span><b>Update von N-Flow: ${esc(wartWann(w))} ${esc(w.zeit)} Uhr</b><span>${esc(pushText(w.zeit))}</span></div>
+     ${w.text?`<p class="hint" style="margin:0"><b>Was ist neu</b> (erscheint nach dem Update): ${esc(w.text)}</p>`:""}
+     <button type="button" class="btn ghost sm" style="align-self:flex-start" id="wartAus">Ankündigung zurücknehmen</button></div>`
+    :`<div class="f2"><label class="f">Tag<input type="date" id="wartDatum" min="${TODAY}" value="${naechsterSonntag()}"></label><label class="f">Uhrzeit<select id="wartZeit">${["18:00","19:00","20:00","21:00","22:00","01:00","02:00","03:00"].map(x=>`<option ${x==="19:00"?"selected":""}>${x}</option>`).join("")}</select></label></div>
+     <label class="f">Was ist neu? <span class="hint">(erscheint nach dem Update in Büro und App, ein bis drei Sätze)</span><textarea id="wartText" rows="3" maxlength="600" placeholder="z. B. Neuer Knopf „Verlauf“ bei Kunden und Anlagen. Die App warnt bei fremden QR-Aufklebern."></textarea></label>
+     <button type="button" class="btn sec sm" style="align-self:flex-start" id="wartAn">Update ankündigen</button>
+     <p class="hint">Alle bekommen sofort eine Push-Nachricht (wer Mitteilungen erlaubt hat). Büro und App zeigen den Hinweis bis zum Update.</p>`}</div></div>`}
+function naechsterSonntag(){const d=new Date(TODAY+"T12:00");d.setDate(d.getDate()+((7-d.getDay())%7));return iso(d)}
+function wartWann(w){if(!w||!w.datum||w.datum===TODAY)return"heute";return new Date(w.datum+"T12:00").toLocaleDateString("de-DE",{weekday:"long",day:"2-digit",month:"2-digit"})}
 const SPART={kunde:"Kundenstammblatt",bericht:"Servicebericht",rechnung:"Rechnung",beleg:"Beleg"};
 function admSp(){const X=S.sp;if(!X)return'<p class="hint">Wird geladen …</p>';const P=X.sharepoint,Z=X.zahlen||{};
  return`<div class="grid2"><div class="panel"><h3>Verbindung</h3>
@@ -2203,7 +2211,7 @@ function admSp(){const X=S.sp;if(!X)return'<p class="hint">Wird geladen …</p>'
   ${(X.zuletzt||[]).map(f=>`<tr><td><b>${esc(SPART[f.art]||f.art)}</b> ${esc(f.ref)}</td><td>${fmt(iso(f.erledigt_am))} ${new Date(f.erledigt_am).toTimeString().slice(0,5)}</td><td>${f.url?`<a href="${esc(f.url)}" target="_blank" rel="noopener">öffnen</a>`:""}</td></tr>`).join("")||'<tr><td colspan="3" class="empty">Noch nichts abgelegt.</td></tr>'}</tbody></table></div></div>`}
 async function spLink(art,ref,el){try{const x=await NF.api(`/api/ablage/link?art=${art}&ref=${encodeURIComponent(ref)}`);const n=$(el);if(!n)return;
  n.innerHTML=x.url?`<a href="${esc(x.url)}" target="_blank" rel="noopener">In SharePoint öffnen</a>`:x.status==="offen"?"Wird gerade in SharePoint abgelegt …":"Noch nicht in SharePoint abgelegt."}catch(e){}}
-function pushText(z){return`Ab ${z} Uhr wird N-Flow aktualisiert, die App ist dann etwa eine Minute nicht erreichbar. Bitte offene Berichte vorher senden. Entwürfe bleiben auf dem Handy erhalten.`}
+function pushText(z){return`Ab ${z} Uhr wird N-Flow aktualisiert und ist dann einige Minuten nicht erreichbar. Bitte offene Berichte vorher senden. Entwürfe bleiben auf dem Handy erhalten.`}
 /* Änderungsverlauf eines Datensatzes (daten_historie, Migration 016) */
 const HFELD={name1:"Name / Firma",name2:"Vorname / Zusatz",str:"Straße",plz:"PLZ",ort:"Ort",tel:"Telefon",mobil:"Mobil",mail:"E-Mail",ansprech:"Ansprechpartner",zugang:"Zugang",hinweis:"Hinweis",benachrichtigen:"Anfahrt melden",
  hersteller:"Hersteller",typ:"Typ",ger:"Gerät",sernr:"Seriennummer",baujahr:"Baujahr",kw:"Leistung kW",en:"Energie",gas:"Gasart",zyk:"Wartung alle (Monate)",vertrag:"Vertrag",pausch:"Pauschale",betreuer:"Betreuer",knr:"Kunde",obj:"Objekt",maengel:"Mängel",qr:"QR-Aufkleber",letzte:"Letzte Wartung",verw:"Hausverwaltung",hm:"Hausmeister",
@@ -2260,7 +2268,18 @@ const EN={"Auftrag":"Job","Arbeitszeit":"Working time","Fahrzeit":"Travel time",
 function translate(root){if(S.cfg.lang!=="en"||!root)return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;const L=[];while(n=w.nextNode())L.push(n);
  L.forEach(n=>{const t=n.nodeValue,k=t.trim();if(k&&EN[k]!==undefined)n.nodeValue=t.replace(k,EN[k])})}
 /* ---------- Render ---------- */
-function render(){if(!S.anl)return;viewer();reViewer();nav();try{({dash:vDash,plan:vPlan,wart:vWart,anl:vAnl,ber:vBer,re:vRe,team:vTeam,fz:vFz,set:vSet,adm:vAdm,kalk:vKalk,ein:vEin}[S.view]||vDash)()}finally{}drawer();["#side","#top","#view","#layer"].forEach(x=>translate($(x)))}
+function render(){if(!S.anl)return;viewer();reViewer();nav();try{({dash:vDash,plan:vPlan,wart:vWart,anl:vAnl,ber:vBer,re:vRe,team:vTeam,fz:vFz,set:vSet,adm:vAdm,kalk:vKalk,ein:vEin}[S.view]||vDash)()}finally{}drawer();hinweisLeiste();["#side","#top","#view","#layer"].forEach(x=>translate($(x)))}
+/* Leiste unten rechts: angekündigtes Update und „Update erfolgreich installiert“ (wartung.ts) */
+function hinweisLeiste(){const A=NF.get("einstellungen","allgemein")||{},w=A.wartung,U=A.update;let el=$("#hinweisLeiste");
+ let gesehen="";try{gesehen=localStorage.getItem("nf_update_gesehen")||""}catch(e){}
+ let html="";
+ if(U&&U.version&&gesehen!==U.version&&Date.now()-new Date(U.zeit)<7*864e5)html=`<div class="hl ok"><b>Update erfolgreich installiert</b><span>${U.text?esc(U.text):"N-Flow wurde aktualisiert."} <i>Version ${esc(U.version)}</i></span><button type="button" class="btn sm" data-hlok="${esc(U.version)}">Alles klar</button></div>`;
+ else if(w&&w.aktiv&&w.datum>=TODAY&&S.hlZu!==w.datum+w.zeit)html=`<div class="hl"><b>Update angekündigt: ${esc(wartWann(w))}, ${esc(w.zeit)} Uhr</b><span>N-Flow ist dann einige Minuten nicht erreichbar.</span><button type="button" class="btn ghost sm" data-hlzu="${esc(w.datum+w.zeit)}">Ausblenden</button></div>`;
+ if(!html){if(el)el.remove();return}
+ if(!el){el=document.createElement("div");el.id="hinweisLeiste";document.body.appendChild(el)}
+ if(el.innerHTML!==html)el.innerHTML=html}
+document.addEventListener("click",e=>{const t=e.target.closest("[data-hlok],[data-hlzu]");if(!t)return;
+ if(t.dataset.hlok){try{localStorage.setItem("nf_update_gesehen",t.dataset.hlok)}catch(x){}}else S.hlZu=t.dataset.hlzu;hinweisLeiste()});
 
 /* ---------- Einkauf: Bestellung, Wareneingang, Eingangsrechnung ----------
    Ablauf Bestellung:  Entwurf → gesendet → bestätigt → geliefert (Monteur quittiert in der App)
@@ -3413,7 +3432,7 @@ document.addEventListener("click",e=>{
  if(t.id==="spNach"){t.disabled=true;NF.api("/api/ablage/nachholen",{method:"POST"}).then(x=>{toast(x.anzahl+" Dokumente werden abgelegt");return NF.api("/api/ablage")}).then(x=>{S.sp=x;render()}).catch(e=>{t.disabled=false;toast(e.message)});return}
  if(t.id==="spWdh"){NF.api("/api/ablage/wiederholen",{method:"POST"}).then(x=>{toast(x.anzahl+" werden erneut versucht");return NF.api("/api/ablage")}).then(x=>{S.sp=x;render()}).catch(e=>toast(e.message));return}
  if(t.id==="spFrei"){t.disabled=true;NF.api("/api/ablage/freischalten",{method:"POST"}).then(p=>{toast(p.ok?"SharePoint verbunden. Jetzt Sites.FullControl.All in Entra wieder entfernen.":p.meldung);return NF.api("/api/ablage")}).then(x=>{S.sp=x;render()}).catch(e=>{t.disabled=false;toast(e.message)});return}
- if(t.id==="wartAn"){S.cfg.wartung={aktiv:true,datum:TODAY,zeit:$("#wartZeit").value};NF.setze("einstellungen","allgemein",{wartung:S.cfg.wartung});render();toast("Hinweis an die Monteur-App gesendet");return}
+ if(t.id==="wartAn"){const dt=$("#wartDatum").value||TODAY;if(dt<TODAY){toast("Bitte einen Tag ab heute wählen");return}S.cfg.wartung={aktiv:true,datum:dt,zeit:$("#wartZeit").value,text:($("#wartText").value||"").trim().slice(0,600)};NF.setze("einstellungen","allgemein",{wartung:S.cfg.wartung});render();toast("Update angekündigt");return}
  if(t.id==="wartAus"){S.cfg.wartung={aktiv:false};NF.setze("einstellungen","allgemein",{wartung:S.cfg.wartung});render();toast("Hinweis zurückgenommen");return}
  if(d.dmehr){const w=t.closest(".dmehr"),auf=!w.classList.contains("auf");w.classList.toggle("auf",auf);t.setAttribute("aria-expanded",String(auf));return}
  if(!t.closest(".dmehr")){const w=document.querySelector(".dmehr.auf");if(w){w.classList.remove("auf");const b=w.querySelector("[data-dmehr]");if(b)b.setAttribute("aria-expanded","false")}}

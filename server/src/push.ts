@@ -25,6 +25,7 @@ export const ARTEN = {
   aufgaben: "Neue oder geänderte Aufgaben vom Büro",
   krank: "Krankmeldungen aus der App (Büro)",
   lieferangebote: "Lieferantenangebot läuft ab, Kundenangebot noch offen",
+  aufkleber: "Fremder oder manipulierter QR-Aufkleber gescannt (Büro)",
 } as const;
 export type Art = keyof typeof ARTEN;
 

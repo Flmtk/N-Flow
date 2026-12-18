@@ -127,11 +127,18 @@ export async function terminbestaetigung(auftragId: string) {
   return { betreff, html, ics, an: String(kd.mail ?? ""), auftrag: d };
 }
 
+/** Testversand (abweichende Adresse) nur an Postfächer der eigenen Domain, damit keine Kundendaten nach außen umgeleitet werden. */
+function eigeneAdresse(an: string): boolean {
+  const domain = VON_INFO().split("@")[1]?.toLowerCase();
+  return Boolean(domain) && /^[^@\s]+@[^@\s]+$/.test(an.trim()) && an.trim().toLowerCase().endsWith("@" + domain);
+}
+
 export async function mailRouten(app: FastifyInstance): Promise<void> {
   app.post<{ Body: { auftrag: string; an?: string } }>("/api/mail/terminbestaetigung", { preHandler: brauche("planung") }, async (anfrage, antwort) => {
     try {
       const m = await terminbestaetigung(String(anfrage.body?.auftrag ?? ""));
       const test = Boolean(anfrage.body?.an);
+      if (test && !eigeneAdresse(String(anfrage.body?.an))) return antwort.code(400).send({ fehler: "Testversand nur an eine Adresse der eigenen Firma." });
       const an = (anfrage.body?.an || m.an).trim();
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(an)) return antwort.code(400).send({ fehler: "Beim Kunden ist keine gültige E-Mail-Adresse hinterlegt." });
       await mailSenden({ von: VON_INFO(), an, betreff: (test ? "[Test] " : "") + m.betreff, html: m.html, anhaenge: [{ name: "Termin.ics", typ: "text/calendar", inhalt: m.ics }] });
@@ -157,6 +164,7 @@ export async function mailRouten(app: FastifyInstance): Promise<void> {
       const [k] = await sql<{ d: Daten }[]>`select daten as d from daten where sammlung = 'kunden' and id = ${String(a?.d.knr ?? "")}`;
       const kd = k?.d ?? {};
       const test = Boolean(anfrage.body?.an);
+      if (test && !eigeneAdresse(String(anfrage.body?.an))) return antwort.code(400).send({ fehler: "Testversand nur an eine Adresse der eigenen Firma." });
       const an = (anfrage.body?.an || String(kd.mail ?? "")).trim();
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(an)) return antwort.code(400).send({ fehler: "Beim Kunden ist keine gültige E-Mail-Adresse hinterlegt." });
       // Microsoft nimmt Mails bis etwa 3 MB an; bei vielen Fotos ohne Fotoseite senden
@@ -203,6 +211,7 @@ export async function mailRouten(app: FastifyInstance): Promise<void> {
       const [k] = await sql<{ d: Daten }[]>`select daten as d from daten where sammlung = 'kunden' and id = ${String(a?.d.knr ?? "")}`;
       const kd = k?.d ?? {};
       const test = Boolean(anfrage.body?.an);
+      if (test && !eigeneAdresse(String(anfrage.body?.an))) return antwort.code(400).send({ fehler: "Testversand nur an eine Adresse der eigenen Firma." });
       const an = (anfrage.body?.an || String(kd.mail ?? "")).trim();
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(an)) return antwort.code(400).send({ fehler: "Beim Kunden ist keine gültige E-Mail-Adresse hinterlegt." });
       const pdf = await pdfErzeugen("mahnung", id);

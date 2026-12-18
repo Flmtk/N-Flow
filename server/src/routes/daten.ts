@@ -254,6 +254,12 @@ function pruefe(s: string, b: Benutzer, r: Rechte, alt: Daten | null, neu: Daten
     }
     leihBuchungen(alt, neu);
   }
+  if (s === "kunden" && !r.planung && alt) {
+    // Adresse und E-Mail steuern Rechnungen und Mahnungen. Bestehende Kunden ändert nur das Büro.
+    for (const k of Object.keys({ ...alt, ...neu })) {
+      if (JSON.stringify(alt[k] ?? null) !== JSON.stringify(neu[k] ?? null)) return "Kundendaten ändert das Büro. Bitte dort melden.";
+    }
+  }
   if (s === "anlagen" && !r.planung && alt) {
     // Vertragsdaten und Pool-Zuordnung bestimmt das Büro
     for (const k of ["betreuer", "pausch", "vertrag", "zyk", "hinweise", "verw", "hm"]) neu[k] = alt[k];
@@ -310,8 +316,8 @@ export async function datenRouten(app: FastifyInstance): Promise<void> {
         ${seit ? sql`and geaendert_am > ${seit}::timestamptz` : sql`and not geloescht`}
         ${nurEigene ? sql`and daten->>'tech' = ${b.id}` : sql``}
       order by id`;
-    // Preise nur für Berechtigte
-    if (s === "einstellungen" && !r.preise) return zeilen.filter((z) => z.id !== "preise");
+    // Einzelne Datensätze mit eigenem Leserecht (Einstellungen „preise“, „kalkulation“) nur für Berechtigte
+    if (s === "einstellungen") return zeilen.filter((z) => r[regelFuer(s, z.id)!.lesen]);
     return zeilen;
   }
 
@@ -355,6 +361,23 @@ export async function datenRouten(app: FastifyInstance): Promise<void> {
     if (!z || z.geloescht) return antwort.code(404).send({ fehler: "Nicht gefunden." });
     if (regel.eigen && !r.planung && z.daten.tech !== b.id) return antwort.code(403).send({ fehler: "Nicht deiner." });
     return z;
+  });
+
+  /** Änderungshistorie eines Datensatzes (Migration 016): alle früheren Fassungen, neueste zuerst. Gleiche Leserechte wie der Datensatz. */
+  app.get<{ Params: { s: string; id: string } }>("/api/daten/:s/:id/historie", { preHandler: brauche() }, async (anfrage, antwort) => {
+    const { s, id } = anfrage.params;
+    const regel = regelFuer(s, id);
+    if (!regel) return antwort.code(404).send({ fehler: "Unbekannte Sammlung." });
+    const b = anfrage.benutzer!;
+    const r = await rechteVon(b);
+    if (!r[regel.lesen]) return antwort.code(403).send({ fehler: "Dafür fehlt die Berechtigung." });
+    const [z] = await sql<Zeile[]>`select id, version, daten, geloescht, geaendert_am::text as geaendert_am, geaendert_von from daten where sammlung = ${s} and id = ${id}`;
+    if (regel.eigen && !r.planung && z && z.daten.tech !== b.id) return antwort.code(403).send({ fehler: "Nicht deiner." });
+    const fassungen = await sql`
+      select version, daten, geloescht, geaendert_am::text as geaendert_am, geaendert_von, ersetzt_am::text as ersetzt_am, ersetzt_von
+      from daten_historie where sammlung = ${s} and datensatz = ${id} order by nr desc limit 300`;
+    if (!z && !fassungen.length) return antwort.code(404).send({ fehler: "Nicht gefunden." });
+    return { aktuell: z ?? null, fassungen };
   });
 
   /** Anlegen oder Ändern. Es werden nur die mitgeschickten Felder überschrieben. */
@@ -438,6 +461,8 @@ export async function datenRouten(app: FastifyInstance): Promise<void> {
     if (!regel?.kreis) return antwort.code(400).send({ fehler: "Für diese Sammlung gibt es keinen Nummernkreis." });
     const r = await rechteVon(anfrage.benutzer!);
     if (!r[regel.schreiben]) return antwort.code(403).send({ fehler: "Dafür fehlt die Berechtigung." });
+    // Rechnungen bekommen ihre Nummer nur beim Festschreiben. Hier keine Nummer ziehen, sonst entstünde eine Lücke.
+    if (anfrage.params.s === "rechnungen") return antwort.code(403).send({ fehler: "Rechnungen entstehen über einen Rechnungsentwurf und „Festschreiben“." });
     const [id] = await nummernZiehen(regel.kreis, 1);
     const e = await speichern(anfrage.benutzer!, anfrage.params.s, id, anfrage.body?.daten, true);
     return "zeile" in e ? e.zeile : antwort.code(e.code).send({ fehler: e.fehler });

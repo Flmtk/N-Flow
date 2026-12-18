@@ -1,4 +1,4 @@
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyRequest } from "fastify";
 import { sql } from "../db.js";
 import { protokolliere } from "../protokoll.js";
 import { darf, ROLLEN, type Rolle } from "../rechte.js";
@@ -57,6 +57,23 @@ function pruefe(e: Eingabe, neu: boolean): string | null {
   return null;
 }
 
+/**
+ * Schutz der Geschäftsführung: Wer nur „Mitarbeiter verwalten“ darf, kann niemanden zur
+ * Geschäftsführung machen, keine Zugänge der Geschäftsführung ändern, sperren oder abmelden
+ * und die eigene Rolle nicht ändern. Sonst könnte er sich selbst alle Rechte geben.
+ */
+async function gfSchutz(anfrage: FastifyRequest, ziel: string | null, neueRolle?: string): Promise<string | null> {
+  const b = anfrage.benutzer!;
+  if (await darf(b.rolle, "admin")) return null;
+  if (neueRolle === "Geschäftsführung") return "Zur Geschäftsführung macht nur die Administration.";
+  if (ziel) {
+    if (ziel === b.id && neueRolle !== undefined && neueRolle !== b.rolle) return "Die eigene Rolle ändert nur die Administration.";
+    const [m] = await sql<{ rolle: string }[]>`select rolle from mitarbeiter where id::text = ${ziel}`;
+    if (m?.rolle === "Geschäftsführung") return "Zugänge der Geschäftsführung ändert nur die Administration.";
+  }
+  return null;
+}
+
 const SPALTEN = sql`id, kuerzel, name, email, rolle, telefon, standort, einsatzgebiet, wochenstunden::float,
   selbstkosten::float, qualifikationen, farbe, eintritt, aktiv, gesperrt, letzte_anmeldung, grenzen, kaelte, einplanbar, vorgesetzter`;
 
@@ -71,6 +88,8 @@ export async function mitarbeiterRouten(app: FastifyInstance): Promise<void> {
     const e = anfrage.body ?? {};
     const fehler = pruefe(e, true);
     if (fehler) return antwort.code(400).send({ fehler });
+    const schutz = await gfSchutz(anfrage, null, e.rolle);
+    if (schutz) return antwort.code(403).send({ fehler: schutz });
     const name = e.name!.trim();
     const kuerzel = (e.kuerzel || name.split(/\s+/).map((t) => t[0]).join("").slice(0, 2)).toUpperCase();
     try {
@@ -99,6 +118,8 @@ export async function mitarbeiterRouten(app: FastifyInstance): Promise<void> {
       const e = anfrage.body ?? {};
       const fehler = pruefe(e, false);
       if (fehler) return antwort.code(400).send({ fehler });
+      const schutz = await gfSchutz(anfrage, anfrage.params.id, e.rolle);
+      if (schutz) return antwort.code(403).send({ fehler: schutz });
       if (e.kaelte !== undefined && !(await darf(anfrage.benutzer!.rolle, "admin"))) {
         return antwort.code(403).send({ fehler: "Das Wiegesystem Kälte schaltet nur die Administration frei." });
       }
@@ -134,6 +155,8 @@ export async function mitarbeiterRouten(app: FastifyInstance): Promise<void> {
     { preHandler: brauche("mitarbeiter") },
     async (anfrage, antwort) => {
       if (anfrage.params.id === anfrage.benutzer!.id) return antwort.code(400).send({ fehler: "Den eigenen Zugang kann man nicht sperren." });
+      const schutz = await gfSchutz(anfrage, anfrage.params.id);
+      if (schutz) return antwort.code(403).send({ fehler: schutz });
       const gesperrt = Boolean(anfrage.body?.gesperrt);
       const [m] = await sql<{ name: string }[]>`
         update mitarbeiter set gesperrt = ${gesperrt}, geaendert_am = now() where id = ${anfrage.params.id} returning name`;
@@ -145,7 +168,11 @@ export async function mitarbeiterRouten(app: FastifyInstance): Promise<void> {
   );
 
   /** Alle Anmeldungen beenden, z. B. nach Verlust des Handys. Die Person meldet sich neu an. */
-  app.post<{ Params: { id: string } }>("/api/mitarbeiter/:id/abmelden", { preHandler: brauche("mitarbeiter") }, async (anfrage) => {
+  app.post<{ Params: { id: string } }>("/api/mitarbeiter/:id/abmelden", { preHandler: brauche("mitarbeiter") }, async (anfrage, antwort) => {
+    if (anfrage.params.id !== anfrage.benutzer!.id) {
+      const schutz = await gfSchutz(anfrage, anfrage.params.id);
+      if (schutz) return antwort.code(403).send({ fehler: schutz });
+    }
     const r = await sql`delete from sitzungen where mitarbeiter_id = ${anfrage.params.id}`;
     const [m] = await sql<{ name: string }[]>`select name from mitarbeiter where id = ${anfrage.params.id}`;
     await protokolliere(anfrage.benutzer!.name, "Anmeldungen beendet", `${m?.name ?? anfrage.params.id}: ${r.count} Geräte`);
@@ -159,6 +186,8 @@ export async function mitarbeiterRouten(app: FastifyInstance): Promise<void> {
     async (anfrage, antwort) => {
       const id = anfrage.params.id;
       if (id === anfrage.benutzer!.id) return antwort.code(400).send({ fehler: "Den eigenen Austritt kann man nicht selbst eintragen." });
+      const schutz = await gfSchutz(anfrage, id);
+      if (schutz) return antwort.code(403).send({ fehler: schutz });
       const an = anfrage.body?.uebergabeAn || null;
       const ergebnis = await sql.begin(async (tx) => {
         const [m] = await tx<{ name: string }[]>`

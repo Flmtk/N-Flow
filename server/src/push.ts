@@ -122,11 +122,13 @@ export async function nachSpeichern(s: string, id: string, alt: Daten | null, ne
       await senden([String(neu.tech)], "genehmigung", `${neu.art} ${neu.status}`, `${zeit}${neu.zeit ? " · " + neu.zeit : ""}`);
     } else if (s === "einstellungen" && id === "allgemein") {
       const w = neu.wartung as { aktiv?: boolean; zeit?: string; datum?: string } | undefined;
-      const wAlt = alt?.wartung as { aktiv?: boolean; datum?: string } | undefined;
-      if (w?.aktiv && !(wAlt?.aktiv && wAlt.datum === w.datum)) {
+      const wAlt = alt?.wartung as { aktiv?: boolean; datum?: string; zeit?: string } | undefined;
+      if (w?.aktiv && !(wAlt?.aktiv && wAlt.datum === w.datum && wAlt.zeit === w.zeit)) {
+        const heute = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" });
+        const wann = !w.datum || w.datum === heute ? "heute" : new Date(w.datum + "T12:00:00Z").toLocaleDateString("de-DE", { weekday: "long", day: "2-digit", month: "2-digit", timeZone: "UTC" });
         const alle = await sql<{ id: string }[]>`select id from mitarbeiter where aktiv and not gesperrt`;
-        await senden(alle.map((x) => x.id), "system", `Wartung heute Nacht ${w.zeit ?? ""} Uhr`,
-          "N-Flow wird aktualisiert und ist etwa eine Minute nicht erreichbar. Bitte offene Berichte vorher senden.");
+        await senden(alle.map((x) => x.id), "system", `Update von N-Flow: ${wann} ${w.zeit ?? ""} Uhr`,
+          "N-Flow wird aktualisiert und ist dann einige Minuten nicht erreichbar. Bitte offene Berichte vorher senden. Entwürfe bleiben auf dem Handy erhalten.");
       }
     }
   } catch (e) {

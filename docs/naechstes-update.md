@@ -1,3 +1,28 @@
+## Update vom 17.12.2026 (4) — Betrieb: Kopie außer Haus, Prüflauf, Morgenmail
+
+- Anleitung: `docs/betrieb.md`. **Vor dem Update** `SICHERUNG_SCHLUESSEL` und `MS_CLIENT_SECRET_ABLAUF` in die .env eintragen.
+- Jede Nacht verschlüsselte Kopie der Sicherung nach SharePoint (`Betrieb/Sicherungen`), sonntags Wiederherstellungstest aus dieser Kopie.
+- Jeden Morgen 06:30 Prüflauf mit 15 Prüfungen, PDF nach `Betrieb/Prüfberichte`, kurze Mail an die Geschäftsführung. Sonntags Wochenbericht.
+- Administration › Betrieb: Einstellungen, letzter Prüflauf, Verlauf, Läufe von Hand.
+- Notfallwerkzeug `ops/sicherung-entschluesseln.mjs` (nur Node.js nötig).
+- Testablage: Die Testumgebung legt in SharePoint immer unter „Testdaten“ ab.
+- Fehler behoben: Ein abgewiesener direkter Rechnungs-Anlegeversuch zog trotzdem eine Rechnungsnummer (Lücke im Nummernkreis).
+- **Änderungshistorie:** Jede Änderung an Kunden, Anlagen, Aufträgen, Berichten, Rechnungen usw. hält die vorherige Fassung fest, direkt in der Datenbank (auch für Änderungen aus der App und aus Hintergrundläufen). Unveränderbar. Im Büro über „Verlauf“ bei Kunde, Anlage und Auftrag: wer hat wann was von was auf was geändert. Zwischenstände einer Bearbeitung durch dieselbe Person innerhalb von 10 Minuten werden zusammengefasst; Rechnungen, Mahnungen, Eingangsrechnungen, Einstellungen, Leihgeräte und Lieferantenangebote immer einzeln.
+- **Lückenvermerk:** Lücken im Rechnungsnummernkreis zeigt Administration › Betrieb. Die Geschäftsführung trägt einen Grund ein, der danach nicht mehr änderbar ist. Der Prüflauf zeigt erklärte Lücken als in Ordnung, unerklärte als Fehler.
+- **Fremde QR-Aufkleber:** Der Scanner der App nimmt nur Aufkleber von N-Flow an (diese Adresse oder *.novis-anlagentechnik.de). Bei einem fremden Code warnt er, öffnet nichts, schreibt es ins Protokoll und schickt eine Mitteilung ans Büro (neue Mitteilungsart „Fremder QR-Aufkleber“). App-Cache v31.
+- Migrationen 015 und 016. Das Server-Image bekommt `pg_restore` dazu.
+
+## Update vom 17.12.2026 (3) — Sicherheit
+
+- Bericht: `docs/sicherheitspruefung-2026-12.md`.
+- Mitarbeiter: Geschäftsführung vergeben und ändern nur mit Recht „Administration“.
+- Monteure ändern keine bestehenden Kunden mehr (neue Kunden in der App gehen weiter). Interne Kalkulation für Monteure nicht mehr lesbar.
+- Zwei Stellen gegen eingeschleusten Code abgesichert, Content-Security-Policy, HSTS, PDF-Browser ohne Internet.
+- Testversand nur an Adressen der eigenen Domain. PIN der Servicekarte zusätzlich je Aufkleber begrenzt.
+- Schriften liegen in N-Flow selbst, keine Verbindung mehr zu Google.
+- Bibliotheken aktualisiert (fastify, @fastify/static, puppeteer-core u. a.), `npm audit` ohne Befund.
+- Keine Migration. App-Cache v30. Das Server-Image wird neu gebaut (neue Bibliotheken), das dauert beim Update etwas länger.
+
 ## Update vom 17.12.2026 — Lieferantenangebote, Zuweisungs-Mail, Wunschlieferant
 
 - **Einkauf › Angebote:** neben „+ Rechnung erfassen“ gibt es „+ Angebot erfassen“ (Nummer AG-Jahr-laufend). Lieferant, Angebotsnummer, gültig bis, Lieferzeit, Fracht, Vorhaben, PDF und Positionen.

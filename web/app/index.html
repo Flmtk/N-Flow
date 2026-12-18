@@ -13,8 +13,7 @@
 <link rel="icon" href="/icons/icon-192.png">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <title>N-Flow</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="/css/schriften.css">
 <style>
 /* Layout: ein Telefon-Bildschirm (max 420px), Kopfleiste oben, Untermenü unten, Assistent mit Schrittleiste */
 :root{
@@ -467,7 +466,7 @@ td .mvor{text-align:center;margin-top:1px}
 .btn.krank{background:var(--crit);color:#fff}.kz{padding:6px 0;font-size:14px}
 .grid2>label input{min-width:0;max-width:100%;box-sizing:border-box}
 </style>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&family=Barlow+Condensed:wght@400&display=swap">
+
 <link rel="stylesheet" href="/css/design.css">
 <link rel="stylesheet" href="/css/app-ios.css">
 <script src="/js/design.js"></script>
@@ -801,7 +800,15 @@ function auftragOeffnen(id){const o=NF.get("auftraege",id),ich=NF.ich.benutzer;
  S.alsTech=o.tech===ich.id?null:o.tech;S.sprungJob=id;save();aufbauen();
  const j=JOBS.find(x=>x.id===id);if(!j){toast("Zu diesem Auftrag fehlt die Anlage");return}
  go("anlage",{q:j.q,from:"heute"});if(S.alsTech)toast("Du arbeitest jetzt für "+TECH.name)}
-function kennungOeffnen(text){const fm=String(text).match(/\/f\/([A-Za-z0-9]{6,16})/)||String(text).match(/^(FL[A-Z0-9]{8})$/);if(fm){flascheOeffnen(fm[1]);return}
+/* Aufkleber nur von NOVIS annehmen. Steht im Code eine Adresse, muss sie zu N-Flow gehören (diese Adresse
+   oder *.novis-anlagentechnik.de). Sonst: warnen, nichts öffnen, Büro informieren. Der Scanner öffnet nie eine fremde Seite. */
+function aufkleberFremd(text){const t=String(text).trim();if(!/^[a-z][a-z0-9+.-]*:/i.test(t)&&!/^[\w.-]+\.[a-z]{2,}\//i.test(t))return false;
+ let host="";try{host=new URL(/^[a-z][a-z0-9+.-]*:/i.test(t)?t:"https://"+t).host.toLowerCase()}catch(e){return true}
+ return!(host===location.host.toLowerCase()||host==="novis-anlagentechnik.de"||host.endsWith(".novis-anlagentechnik.de"))}
+function aufkleberWarnen(text){if(navigator.vibrate)navigator.vibrate([200,100,200]);
+ NF.api("/api/aufkleber/fremd",{method:"POST",body:{inhalt:String(text).slice(0,300)}}).catch(()=>{});
+ alert("Achtung: fremder Aufkleber!\n\nDieser QR-Code gehört nicht zu NOVIS. Möglicherweise wurde der Aufkleber überklebt oder manipuliert.\n\nBitte nichts eingeben, nicht im Browser öffnen und den Aufkleber fotografieren. Das Büro ist informiert.")}
+function kennungOeffnen(text){if(aufkleberFremd(text)){aufkleberWarnen(text);return}const fm=String(text).match(/\/f\/([A-Za-z0-9]{6,16})/)||String(text).match(/^(FL[A-Z0-9]{8})$/);if(fm){flascheOeffnen(fm[1]);return}
  const k=kennungAus(text);if(!k){toast("Kein NOVIS-Aufkleber erkannt");return}
  if(ANLAGEN[k]){toast("Aufkleber erkannt: "+ANLAGEN[k].nv);go("anlage",{q:k,from:"scan"});return}
  S.neu=neuBlank(k);toast("Neuer Aufkleber · Anlage anlegen");go("neu")}

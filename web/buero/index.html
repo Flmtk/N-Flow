@@ -7,8 +7,7 @@
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#151514">
 <title>N-Flow Büro</title>
 <link rel="icon" href="/icons/icon-192.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Caveat:wght@500&display=swap">
+<link rel="stylesheet" href="/css/schriften.css">
 <style>
 /* Layout: Seitenleiste links, Arbeitsfläche rechts; Plantafel = Raster Monteur × Wochentag mit Einplanen-Spalte */
 :root{
@@ -486,7 +485,7 @@ table.atb td:nth-child(2){text-align:left}table.atb td:nth-child(n+3){white-spac
 .rhimg.klein{width:46%}.afolge{font-size:10px;color:#7a808a;margin:10px 0 6px;letter-spacing:.04em}.aseite{position:absolute;right:64px;bottom:20px;font-size:9px;color:#7a808a}
 input[type=email]{width:100%;background:var(--surface2);border:1px solid transparent;border-radius:10px;padding:9px 11px;font-size:15px;color:var(--fg)}.kta:disabled{resize:none}
 </style>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&family=Barlow+Condensed:wght@400&display=swap">
+
 <link rel="stylesheet" href="/css/design.css">
 <link rel="stylesheet" href="/css/buero-neu.css">
 <script src="/js/design.js"></script>
@@ -876,7 +875,7 @@ function cardHtml(o,inPool){const a=anl(o.nv),done=o.status==="erledigt",achtung
   <span class="r1"><b>${inPool?o.art:o.time}</b><span class="r1r">${o.prio==="hoch"?'<span class="chip cr">dringend</span>':done?'<span class="chip ok">erledigt</span>':`<span class="hint">${de(o.dauer)} h</span>`}${o.nv!=="INTERN"?`<span class="ihint ${offeneHinweise(o.nv).length?"an":""}" data-ihint="${o.id}" title="${offeneHinweise(o.nv).length?"Interner Hinweis vorhanden":"Internen Hinweis schreiben"}">i</span>`:""}</span></span>
   <span>${esc(a.kunde)}</span>${o.leistung?`<span class="lt">${esc(o.leistung)}</span>`:""}<span class="meta">${o.nv==="INTERN"?"intern":o.nv} · ${esc(a.ort)}${inPool?" · "+de(o.dauer)+" h":" · "+o.art}</span>${inPool?poolHint(o,a):""}${achtung?'<span class="achtungl">Aufmerksamkeit erforderlich</span>':""}</button>`}
 function poolHint(o,a){if(o.art==="Störung"||o.prio==="hoch"){const r=recommend(o)[0];return r&&r.d?`<span class="rec">★ Empfehlung: ${r.t.kurz} · ${r.d===TODAY?"heute":fmtS(r.d)} ${r.time} · ${r.dist} km</span>`:""}
- const b=a.betreuer&&tech(a.betreuer);return b?`<span class="rec soft">Betreuer: ${b.name}</span>`:""}
+ const b=a.betreuer&&tech(a.betreuer);return b?`<span class="rec soft">Betreuer: ${esc(b.name)}</span>`:""}
 function pvBanner(){const P=S.preview,o=order(P.id),a=anl(o.nv),t=tech(P.tech);
  return`<div style="padding:0 16px 10px"><div class="pvb"><span><b>Vorschau: ${o.id} · ${esc(a.kunde)}</b><br>${esc(t.name)} · ${D(P.date).toLocaleDateString("de-DE",{weekday:"long",day:"2-digit",month:"2-digit"})} · ${P.time}–${tt(hm(P.time)+o.dauer*60)} Uhr${P.dist?` · ca. ${P.dist} km Anfahrt`:""}</span>
   <span class="pvbtn"><button type="button" class="btn sm" data-recgo="${o.id}|${P.tech}|${P.date}|${P.time}">Übernehmen</button><button type="button" class="btn sec sm" data-pvother="${o.id}">Andere Empfehlung</button><button type="button" class="btn ghost sm" data-pvx="1">Verwerfen</button></span></div>${dayView(P)}</div>`}
@@ -1046,7 +1045,7 @@ function dOrder(id){
  const verl=`<dl class="kv"><dt>Angelegt</dt><dd>${esc(o.quelle||"–")}${o.angelegt?" · "+fmt(iso(o.angelegt)):""}</dd><dt>Zuletzt geändert von</dt><dd>${esc(ent&&ent.von||"–")}</dd></dl>
   ${vl?`<div class="list">${o.verlauf.slice().reverse().map(v=>`<div class="li"><span class="dot bl"></span><span><b>${esc(v.was)}</b><small>${new Date(v.zeit).toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"})} · ${esc(v.von)}</small></span></div>`).join("")}</div>`:'<p class="hint">Noch keine Änderungen festgehalten. Ab jetzt steht hier jede Änderung an Termin, Monteur, Zeitfenster und Hinweis.</p>'}`;
  return{title:`${o.id} · ${o.art}`,sub:`${a.kunde} · ${a.nv}`,body:`${reiter}${P("allg",allg)}${P("plan",plan)}${P("vorg",vorg)}${P("dok",dok)}${P("verw",verwP)}${P("verl",verl)}`,
-  foot:`${o.status==="offen"?`<button type="button" class="btn sec" data-selmode="${o.id}">Auf der Plantafel antippen</button>`:""}<button type="button" class="btn" data-osave="${o.id}">Speichern</button>${o.status==="geplant"&&o.tech&&(o.tech===NF.ich.benutzer.id||RECHTE.planung)?`<button type="button" class="btn sec" data-obericht="${o.id}">${o.tech===NF.ich.benutzer.id?"Bericht ausfüllen":"Bericht für "+esc(tech(o.tech).name.split(" ")[0])+" ausfüllen"}</button>`:""}${o.tech&&o.status!=="erledigt"?`<button type="button" class="btn ghost" data-ounplan="${o.id}">Aus dem Plan nehmen</button>`:""}`};
+  foot:`<button type="button" class="btn ghost" data-go="hist:auftraege|${esc(o.id)}">Verlauf</button>${o.status==="offen"?`<button type="button" class="btn sec" data-selmode="${o.id}">Auf der Plantafel antippen</button>`:""}<button type="button" class="btn" data-osave="${o.id}">Speichern</button>${o.status==="geplant"&&o.tech&&(o.tech===NF.ich.benutzer.id||RECHTE.planung)?`<button type="button" class="btn sec" data-obericht="${o.id}">${o.tech===NF.ich.benutzer.id?"Bericht ausfüllen":"Bericht für "+esc(tech(o.tech).name.split(" ")[0])+" ausfüllen"}</button>`:""}${o.tech&&o.status!=="erledigt"?`<button type="button" class="btn ghost" data-ounplan="${o.id}">Aus dem Plan nehmen</button>`:""}`};
 }
 /* ---------- Hausverwaltung und Hausmeister: zentral gepflegt, an der Anlage nur verknüpft ---------- */
 const VTYP={verw:"Hausverwaltung",hm:"Hausmeister"};
@@ -1210,7 +1209,7 @@ function dAnl(nv){const a=anl(nv),k=NF.get("kunden",a.knr)||{},os=S.orders.filte
   ${verwBox(nv)}
   <div><b style="font-size:14px">Aufträge</b><div class="list">${os.map(o=>`<button type="button" class="li" data-go="order:${o.id}"><span class="dot ${o.status==="erledigt"?"ok":o.status==="offen"?"wa":"bl"}"></span><span><b>${o.id} · ${o.art}</b><small>${o.date?fmt(o.date)+" · "+esc(tech(o.tech).name):"noch nicht eingeplant"}</small></span><span class="hint">›</span></button>`).join("")||'<p class="hint">Keine.</p>'}</div></div>
   <div><b style="font-size:14px">Berichte</b><div class="list">${bs.map(b=>`<button type="button" class="li" data-go="ber:${b.sb}"><span class="dot ${b.status==="neu"?"or":"ok"}"></span><span><b>${b.sb}</b><small>${fmt(b.datum)} · ${b.art} · ${b.status}</small></span><span class="hint">›</span></button>`).join("")||'<p class="hint">Keine.</p>'}</div></div>`,
-  foot:`${RECHTE.planung?`<button type="button" class="btn sec" data-go="anlform:${esc(nv)}">Bearbeiten</button>`:""}<button type="button" class="btn" data-newo="${nv}">Auftrag anlegen</button>`}}
+  foot:`${RECHTE.planung?`<button type="button" class="btn sec" data-go="anlform:${esc(nv)}">Bearbeiten</button>`:""}<button type="button" class="btn" data-newo="${nv}">Auftrag anlegen</button><button type="button" class="btn ghost" data-go="hist:anlagen|${esc(nv)}">Verlauf</button>`}}
 function newCode(){const c="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789",r=crypto.getRandomValues(new Uint8Array(10));let x="";for(let i=0;i<10;i++)x+=c[r[i]%c.length];return x}
 function afNeu(nv){const a=nv&&nv!=="neu"?NF.get("anlagen",nv):null,k=a?NF.get("kunden",a.knr)||{}:{},v=(x,d="")=>x==null?d:x;
  return{nv:a?nv:"",kunde:a?a.knr||"neu":"neu",k_name1:v(k.name1),k_name2:v(k.name2),k_str:v(k.str),k_plz:v(k.plz),k_ort:v(k.ort),k_tel:v(k.tel),k_mail:v(k.mail),
@@ -1256,7 +1255,7 @@ function dKunde(nr){const k=NF.get("kunden",nr)||{},F=S.kf&&S.kf._for===nr?S.kf:
  return{title:`${nr} · ${kundeName(k)}`,sub:`${k.str||""}, ${k.plz||""} ${k.ort||""}`,body:`${zahlungsBox(nr)}<div class="f2">${I1("name1","Name / Firma")}${I1("name2","Vorname / Zusatz")}</div><div class="f3">${I1("str","Straße, Hausnr.")}${I1("plz","PLZ")}${I1("ort","Ort")}</div><div class="f3">${I1("tel","Telefon")}${I1("mobil","Mobil (für SMS)")}${I1("mail","E-Mail")}</div>
   <label class="check"><input type="checkbox" data-kfc="benachrichtigen" ${F.benachrichtigen!==false?"checked":""}> Über die Anfahrt informieren („Bin unterwegs“ per SMS oder E-Mail)</label>
   <div><b style="font-size:14px">Anlagen</b><div class="list">${S.anl.filter(a=>a.knr===nr).map(a=>`<button type="button" class="li" data-go="anl:${a.nv}"><span class="dot ok"></span><span><b>${a.nv} · ${esc(a.ger)}</b><small>${esc(a.str)}, ${esc(a.ort)}</small></span><span class="hint">›</span></button>`).join("")||'<p class="hint">Keine.</p>'}</div></div>`,
-  foot:`${RECHTE.planung?`<button type="button" class="btn" id="kfSave">Speichern</button><button type="button" class="btn sec" data-afk="${esc(nr)}">+ Anlage für diesen Kunden</button>`:""}`}}
+  foot:`${RECHTE.planung?`<button type="button" class="btn" id="kfSave">Speichern</button><button type="button" class="btn sec" data-afk="${esc(nr)}">+ Anlage für diesen Kunden</button>`:""}<button type="button" class="btn ghost" data-go="hist:kunden|${esc(nr)}">Verlauf</button>`}}
 function dAufk(x){const leer=x==="leer",a=leer?null:anl(x);
  return{title:leer?"Leere Aufkleber drucken":"Aufkleber "+x,sub:"Bogen A4 mit 3 × 8 Etiketten à 70 × 37 mm (z. B. Avery Zweckform 3475)",body:`
   ${leer?'<p class="hint">Jeder Aufkleber bekommt eine eigene, zufällige Kennung und ist noch keiner Anlage zugeordnet. Der Monteur klebt ihn bei der Inbetriebnahme an und scannt ihn mit der App, dann wird die Anlage angelegt.</p>':`<p class="hint">${esc(a.kunde)} · ${esc(a.ger)}<br>Im QR-Code steht nur die Adresse mit der Kennung, keine Kundendaten.</p>`}
@@ -1648,7 +1647,7 @@ function vTeam(){
      <div style="display:flex;gap:8px"><button type="button" class="btn ok sm" data-absok="${a.id}">${a.art==="Block"?"Bestätigen":"Genehmigen"}</button><button type="button" class="btn ghost sm" data-absno="${a.id}">Ablehnen</button></div></div>`).join("")||'<p class="empty">Keine offenen Anträge.</p>'}
     <div class="list">${S.abs.filter(a=>a.status!=="offen").map(a=>`<div class="li"><span class="dot ${a.status==="genehmigt"?"ok":"cr"}"></span><span><b>${a.art} · ${esc(tech(a.tech).name)}</b><small>${fmt(a.von)}${a.bis!==a.von?" – "+fmt(a.bis):""}${a.zeit?" · "+a.zeit:""}</small></span><span class="chip ${a.status==="genehmigt"?"ok":"cr"}">${a.status}</span></div>`).join("")}</div></div>
    <div class="panel"><h3>Belege</h3>
-    ${S.bel.map(b=>`<div class="li"><span class="dot ${b.status==="offen"?"or":"ok"}"></span><span><b>${b.kat} · ${de(b.betrag,2)} €</b><small>${esc(tech(b.tech).name)} · ${fmt(b.datum)} · ${esc(b.info)}${b.foto?` · <a href="/api/dateien/${esc(b.foto)}" target="_blank" rel="noopener">Quittung</a>`:""}</small></span>${b.status==="offen"?`<button type="button" class="btn sm" data-belok="${b.id}">An Buchhaltung</button>`:'<span class="chip ok">übergeben</span>'}</div>`).join("")}
+    ${S.bel.map(b=>`<div class="li"><span class="dot ${b.status==="offen"?"or":"ok"}"></span><span><b>${esc(b.kat)} · ${de(b.betrag,2)} €</b><small>${esc(tech(b.tech).name)} · ${fmt(b.datum)} · ${esc(b.info)}${b.foto?` · <a href="/api/dateien/${esc(b.foto)}" target="_blank" rel="noopener">Quittung</a>`:""}</small></span>${b.status==="offen"?`<button type="button" class="btn sm" data-belok="${b.id}">An Buchhaltung</button>`:'<span class="chip ok">übergeben</span>'}</div>`).join("")}
     <p class="hint">Die Fotos der Quittungen werden automatisch in SharePoint › Belege › Jahr › Monat abgelegt, dazu je Monat eine Belegliste als PDF und Excel-Tabelle (CSV).</p>
     ${RECHTE.rechnungen?`<div style="display:flex;gap:8px;flex-wrap:wrap">${[...new Set(S.bel.map(b=>String(b.datum||"").slice(0,7)).filter(Boolean))].sort().reverse().slice(0,4).map(m=>`<a class="btn sec sm" style="text-decoration:none" href="/api/druck/belegliste/${m}" target="_blank" rel="noopener">Belegliste ${new Date(m+"-15T12:00").toLocaleDateString("de-DE",{month:"short",year:"numeric"})}</a>`).join("")}</div>`:""}</div>
   </div>
@@ -2081,7 +2080,7 @@ function drawerFeder(){if(!BD)BD=NFB.seite({behaelter:$("#layer"),panel:()=>$("#
  weg:()=>{if(S.drawer&&$("#layer .drawer")&&BD.offen())return;S.drawer=null;S.af=null;S.kf=null;S.lagerForm=null;save();$("#layer").innerHTML=""}});return BD}
 function drawer(){setTimeout(()=>translate($("#layer")),0);
  const L=$("#layer");if(!S.drawer){const b=drawerFeder();if(b.offen()&&L.querySelector(".drawer"))b.zu();else L.innerHTML="";return}
- const [k,id]=S.drawer.split(/:(.*)/);const d=k==="anlform"?dAnlForm(id):k==="kunde"?dKunde(id):k==="aufk"?dAufk(id):k==="order"?dOrder(id):k==="verw"?dVerw(id):k==="aufg"?dAufg(id):k==="abs"?dAbs(id):k==="anl"?dAnl(id):k==="neu"?dNeu(id):k==="stat"?dStat():k==="rec"?dRec(id):k==="csv"?dCsv(id):k==="fz"?dFz(id):k==="fzlager"?dFzLager(id):k==="mahn"?dMahn(id):k==="rent"?dRent(id):k==="agwahl"?dAgWahl():k==="leih"?dLeih(id):k==="fla"?dFla(id):k==="zyk"?dZyk(id):k==="flaleer"?dFlaLeer():dBer(id);
+ const [k,id]=S.drawer.split(/:(.*)/);const d=k==="hist"?dHist(id):k==="anlform"?dAnlForm(id):k==="kunde"?dKunde(id):k==="aufk"?dAufk(id):k==="order"?dOrder(id):k==="verw"?dVerw(id):k==="aufg"?dAufg(id):k==="abs"?dAbs(id):k==="anl"?dAnl(id):k==="neu"?dNeu(id):k==="stat"?dStat():k==="rec"?dRec(id):k==="csv"?dCsv(id):k==="fz"?dFz(id):k==="fzlager"?dFzLager(id):k==="mahn"?dMahn(id):k==="rent"?dRent(id):k==="agwahl"?dAgWahl():k==="leih"?dLeih(id):k==="fla"?dFla(id):k==="zyk"?dZyk(id):k==="flaleer"?dFlaLeer():dBer(id);
  L.innerHTML=`<div class="scrim" data-close="1"></div><div class="drawer" role="dialog" aria-label="${esc(d.title)}"><header><div><h2>${esc(d.title)}</h2><p>${esc(d.sub)}</p></div><button type="button" class="ico" data-close="1" aria-label="Schließen" style="margin-left:auto">${I.x}</button></header><div class="body">${d.body}</div><footer>${d.foot}</footer></div>`;
  drawerFeder().auf();
 }
@@ -2100,11 +2099,11 @@ function dbRows(tb){return NF.eintraege(tb).map(e=>Object.assign({_id:e.id},e.da
 function vAdm(){
  if(!ISADM()){S.view="dash";vDash();return}
  if(Date.now()-(S.admZeit||0)>20000){S.admZeit=Date.now();adminLaden()}
- const tabs=[["user","Mitarbeiter und Rechte"],["db","Datenbank"],["bk","Sicherung"],["sys","System und Updates"],["sp","SharePoint"],["log","Protokoll"],["sim","Simulation und Prüfung"]];
+ const tabs=[["user","Mitarbeiter und Rechte"],["db","Datenbank"],["bk","Sicherung"],["betr","Betrieb"],["sys","System und Updates"],["sp","SharePoint"],["log","Protokoll"],["sim","Simulation und Prüfung"]];
  if(!tabs.some(x=>x[0]===S.admTab))S.admTab="user";const T=S.admTab;
- top("Administration",T==="user"?`<button type="button" class="btn" data-empnew="1">+ Neuer Mitarbeiter</button>`:T==="bk"?`<button type="button" class="btn" id="bkNow">Jetzt sichern</button>`:T==="log"?`<button type="button" class="btn sec" id="logNeu">Aktualisieren</button>`:T==="sp"?`<button type="button" class="btn sec" id="spNeu">Aktualisieren</button>`:T==="sim"?`<button type="button" class="btn sec" data-simneu="1">Aktualisieren</button>`:"");
+ top("Administration",T==="user"?`<button type="button" class="btn" data-empnew="1">+ Neuer Mitarbeiter</button>`:T==="bk"?`<button type="button" class="btn" id="bkNow">Jetzt sichern</button>`:T==="betr"?`<button type="button" class="btn sec" id="betrNeu">Aktualisieren</button>`:T==="log"?`<button type="button" class="btn sec" id="logNeu">Aktualisieren</button>`:T==="sp"?`<button type="button" class="btn sec" id="spNeu">Aktualisieren</button>`:T==="sim"?`<button type="button" class="btn sec" data-simneu="1">Aktualisieren</button>`:"");
  const bar=`<div class="stabs" role="tablist">${tabs.map(([k,l])=>`<button type="button" role="tab" data-atab="${k}" aria-selected="${T===k}">${l}</button>`).join("")}</div>`;
- $("#view").innerHTML=`<div class="pad">${bar}${({user:admUser,db:admDb,bk:admBk,sys:admSys,sp:admSp,log:admLog,sim:admSim})[T]()}</div>`;
+ $("#view").innerHTML=`<div class="pad">${bar}${({user:admUser,db:admDb,bk:admBk,betr:admBetr,sys:admSys,sp:admSp,log:admLog,sim:admSim})[T]()}</div>`;
 }
 function admUser(){const E=S.emp,R=["Monteur","Innendienst","Geschäftsführung"];if(!S.rights)rechteAusMatrix();
  return`<div class="panel"><h3>Mitarbeiter und Zugänge <span class="hint">${TECHS.filter(t=>t.aktiv!==false).length} aktiv</span></h3><div class="tbwrap"><table class="tb"><thead><tr><th></th><th>Name</th><th>Rolle</th><th>Qualifikationen</th><th>Zugang</th><th>Microsoft 365</th><th>Letzte Anmeldung</th><th>Status</th></tr></thead><tbody>
@@ -2190,7 +2189,7 @@ function admSys(){const Y=S.sysInfo;if(!Y)return'<p class="hint">Wird geladen �
 const SPART={kunde:"Kundenstammblatt",bericht:"Servicebericht",rechnung:"Rechnung",beleg:"Beleg"};
 function admSp(){const X=S.sp;if(!X)return'<p class="hint">Wird geladen …</p>';const P=X.sharepoint,Z=X.zahlen||{};
  return`<div class="grid2"><div class="panel"><h3>Verbindung</h3>
-  ${P.ok?`<span class="chip ok" style="align-self:flex-start">Verbunden</span><dl class="kv"><dt>Website</dt><dd>${esc(P.seite)}</dd><dt>Bibliothek</dt><dd><a href="${esc(P.bibliothek)}" target="_blank" rel="noopener">In SharePoint öffnen</a></dd></dl>`
+  ${P.ok?`<span class="chip ok" style="align-self:flex-start">Verbunden</span><dl class="kv"><dt>Website</dt><dd>${esc(P.seite)}</dd><dt>Bibliothek</dt><dd><a href="${esc(P.bibliothek)}" target="_blank" rel="noopener">In SharePoint öffnen</a></dd><dt>Ablageordner</dt><dd>${P.wurzel?`<span class="chip wa">${esc(P.wurzel)}</span> (Testumgebung, getrennt von den echten Daten)`:"Hauptablage (echte Kundendaten)"}</dd></dl>`
   :`<span class="chip ${P.eingerichtet?"crit":"wa"}" style="align-self:flex-start">${P.eingerichtet?"Kein Zugriff":"Nicht eingerichtet"}</span><p class="hint">${esc(P.meldung)}</p>
 `}
   ${P.eingerichtet?'<p class="hint">Einmalig bei der Einrichtung: In Entra der App N-Flow vorübergehend „Sites.FullControl.All“ geben, hier freischalten, danach diese Berechtigung wieder entfernen (Anleitung docs/sharepoint.md).</p><button type="button" class="btn ghost sm" style="align-self:flex-start" id="spFrei">N-Flow für die Website freischalten</button>':""}
@@ -2205,6 +2204,48 @@ function admSp(){const X=S.sp;if(!X)return'<p class="hint">Wird geladen …</p>'
 async function spLink(art,ref,el){try{const x=await NF.api(`/api/ablage/link?art=${art}&ref=${encodeURIComponent(ref)}`);const n=$(el);if(!n)return;
  n.innerHTML=x.url?`<a href="${esc(x.url)}" target="_blank" rel="noopener">In SharePoint öffnen</a>`:x.status==="offen"?"Wird gerade in SharePoint abgelegt …":"Noch nicht in SharePoint abgelegt."}catch(e){}}
 function pushText(z){return`Ab ${z} Uhr wird N-Flow aktualisiert, die App ist dann etwa eine Minute nicht erreichbar. Bitte offene Berichte vorher senden. Entwürfe bleiben auf dem Handy erhalten.`}
+/* Änderungsverlauf eines Datensatzes (daten_historie, Migration 016) */
+const HFELD={name1:"Name / Firma",name2:"Vorname / Zusatz",str:"Straße",plz:"PLZ",ort:"Ort",tel:"Telefon",mobil:"Mobil",mail:"E-Mail",ansprech:"Ansprechpartner",zugang:"Zugang",hinweis:"Hinweis",benachrichtigen:"Anfahrt melden",
+ hersteller:"Hersteller",typ:"Typ",ger:"Gerät",sernr:"Seriennummer",baujahr:"Baujahr",kw:"Leistung kW",en:"Energie",gas:"Gasart",zyk:"Wartung alle (Monate)",vertrag:"Vertrag",pausch:"Pauschale",betreuer:"Betreuer",knr:"Kunde",obj:"Objekt",maengel:"Mängel",qr:"QR-Aufkleber",letzte:"Letzte Wartung",verw:"Hausverwaltung",hm:"Hausmeister",
+ art:"Art",status:"Stand",date:"Datum",time:"Uhrzeit",tech:"Techniker",dauer:"Dauer",grund:"Grund",prio:"Priorität",nv:"Anlage",melder:"Melder",positionen:"Positionen",betrag:"Betrag",netto:"Netto",brutto:"Brutto",datum:"Datum",faellig:"Fällig"};
+function hWert(k,v){if(v==null||v==="")return"leer";if(k==="tech"||k==="betreuer")return tech(v).name||v;if(typeof v==="boolean")return v?"ja":"nein";if(typeof v==="object")return Array.isArray(v)?v.length+" Einträge":"…";const t=String(v);return t.length>80?t.slice(0,80)+" …":t}
+function hDiff(alt,neu){const out=[],skip=["version","_for","verlauf","hinweise"];for(const k of new Set([...Object.keys(alt||{}),...Object.keys(neu||{})])){if(skip.includes(k))continue;const a=(alt||{})[k],b=(neu||{})[k];if(JSON.stringify(a??null)===JSON.stringify(b??null))continue;
+ out.push(`<li><b>${esc(HFELD[k]||k)}</b>: ${typeof a==="object"&&a||typeof b==="object"&&b?'<span class="hint">geändert</span>'+(Array.isArray(a)||Array.isArray(b)?` (${esc(hWert(k,a))} → ${esc(hWert(k,b))})`:""):`<span class="hint" style="text-decoration:line-through">${esc(hWert(k,a))}</span> → ${esc(hWert(k,b))}`}</li>`)}return out}
+function dHist(key){const[sm,id]=key.split(/\|(.*)/),H=S.hist&&S.hist._for===key?S.hist:null;
+ if(!H){S.hist={_for:key,laedt:true};NF.api(`/api/daten/${encodeURIComponent(sm)}/${encodeURIComponent(id)}/historie`).then(x=>{S.hist=Object.assign(x,{_for:key});if(S.drawer==="hist:"+key)drawer()}).catch(e=>{S.hist={_for:key,fehler:e.message};if(S.drawer==="hist:"+key)drawer()})}
+ const X=S.hist;let body;
+ if(X.laedt)body='<p class="hint">Wird geladen …</p>';else if(X.fehler)body=`<p class="hint">${esc(X.fehler)}</p>`;else{
+  const ketten=[...(X.aktuell?[{daten:X.aktuell.daten,geaendert_am:X.aktuell.geaendert_am,geaendert_von:X.aktuell.geaendert_von,geloescht:X.aktuell.geloescht,aktuell:true}]:[]),...X.fassungen];
+  body=ketten.length<2?'<p class="empty">Noch keine Änderungen. Der Verlauf wird seit dem Update vom Dezember 2026 geführt.</p>':`<div class="list">${ketten.slice(0,-1).map((f,i)=>{const vor=ketten[i+1],d=hDiff(vor.daten,f.daten);
+   const z=new Date(f.geaendert_am);return`<div class="li" style="align-items:flex-start"><span class="dot ${f.aktuell?"ok":""}"></span><span><b>${f.geloescht&&!vor.geloescht?"Gelöscht":f.aktuell?"Aktueller Stand":"Änderung"}</b> <span class="hint">${fmt(iso(z))} ${z.toTimeString().slice(0,5)} · ${esc(f.geaendert_von||"?")}</span>
+    ${d.length?`<ul style="margin:6px 0 0;padding-left:18px;font-size:13px">${d.join("")}</ul>`:'<small>keine sichtbare Änderung</small>'}</span></div>`}).join("")}
+   <div class="li"><span class="dot"></span><span><b>Erste erfasste Fassung</b> <span class="hint">${(()=>{const f=ketten[ketten.length-1],z=new Date(f.geaendert_am);return fmt(iso(z))+" "+z.toTimeString().slice(0,5)+" · "+esc(f.geaendert_von||"?")})()}</span></span></div></div>
+   <p class="hint">Der Verlauf ist unveränderbar. Zwischenstände einer Bearbeitung durch dieselbe Person innerhalb von 10 Minuten sind zusammengefasst.</p>`}
+ return{title:"Änderungsverlauf",sub:`${sm==="kunden"?"Kunde":sm==="anlagen"?"Anlage":sm==="auftraege"?"Auftrag":sm} ${id}`,body,foot:`<button type="button" class="btn sec" data-close="1">Schließen</button>`}}
+function betrLuecken(){const L=S.luecken;if(!L){if(!S._lueLaedt){S._lueLaedt=true;NF.api("/api/rechnungen/luecken").then(x=>{S.luecken=x;S._lueLaedt=false;if(S.view==="adm"&&S.admTab==="betr")render()}).catch(()=>{S._lueLaedt=false})}return""}
+ if(!L.luecken.length&&!L.kreisZuNiedrig)return"";
+ return`<div class="panel"><h3>Lücken im Rechnungsnummernkreis</h3>${L.kreisZuNiedrig?`<div class="alert">${esc(L.kreisZuNiedrig)}</div>`:""}
+  <p class="hint">Jede Rechnungsnummer gehört zu genau einem Dokument. Eine Lücke lässt sich nicht löschen, nur dauerhaft erklären (GoBD). Der Vermerk kann danach nicht mehr geändert werden.</p>
+  <div class="list">${L.luecken.map(l=>`<div class="li" style="align-items:flex-start"><span class="dot ${l.vermerk?"ok":"cr"}"></span><span style="flex:1"><b>${esc(l.nr)}</b>${l.vermerk?`<small>${esc(l.vermerk.grund)} · ${esc(l.vermerk.von)}, ${fmt(iso(new Date(l.vermerk.zeit)))}</small>`:
+   `<div style="display:flex;gap:8px;margin-top:6px"><input type="text" id="lv_${esc(l.nr)}" placeholder="Grund, z. B. Absturz beim Festschreiben am …, keine Rechnung erstellt" style="flex:1"><button type="button" class="btn sm" data-lvsave="${esc(l.nr)}">Vermerk speichern</button></div>`}</span></div>`).join("")}</div></div>`}
+/* Betrieb: Kopie außer Haus, Prüflauf, Wiederherstellungstest, Wochenbericht (betrieb.ts) */
+function admBetr(){const X=S.betr;if(!X){if(!S._betrLaedt){S._betrLaedt=true;NF.api("/api/betrieb").then(x=>{S.betr=x;S._betrLaedt=false;if(S.view==="adm"&&S.admTab==="betr")render()}).catch(e=>{S._betrLaedt=false;toast(e.message)})}return'<p class="hint">Wird geladen …</p>'}
+ const E=X.einstellungen,ST={ok:["ok","In Ordnung"],warnung:["wa","Hinweis"],fehler:["crit","Fehler"]},ART={kopie:"Kopie außer Haus",pruefung:"Prüflauf",wiederherstellung:"Wiederherstellungstest",woche:"Wochenbericht"};
+ const chipS=st=>`<span class="chip ${ST[st]?ST[st][0]:""}">${esc(ST[st]?ST[st][1]:st)}</span>`;
+ const lp=X.laeufe.find(l=>l.art==="pruefung"),P=lp?(lp.ergebnis.pruefungen||[]):[];
+ return`<div class="grid2"><div class="panel"><h3>Einstellungen</h3><dl class="kv">
+  <dt>Schlüssel</dt><dd>${E.schluessel?`<span class="chip ok">gesetzt</span> Kennung ${esc(E.schluessel)}`:'<span class="chip crit">fehlt</span> SICHERUNG_SCHLUESSEL in der .env'}</dd>
+  <dt>Kopie nach</dt><dd>${E.ziel?esc(E.ziel):'<span class="chip crit">kein Ziel</span>'}</dd>
+  <dt>Morgenmail an</dt><dd>${E.empfaenger.length?E.empfaenger.map(esc).join(", "):"niemand"}</dd>
+  <dt>Uhrzeiten</dt><dd>Kopie ${esc(E.uhrzeiten.kopie)} · Wiederherstellung ${esc(E.uhrzeiten.test)} · Bericht ${esc(E.uhrzeiten.bericht)}</dd></dl>
+  ${E.aus?'<p class="hint">Abgeschaltet (BETRIEB_AUS=1).</p>':""}
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" data-betrlauf="pruefung">Jetzt prüfen</button><button type="button" class="btn sec sm" data-betrlauf="kopie">Kopie jetzt</button><button type="button" class="btn ghost sm" data-betrlauf="wiederherstellung">Wiederherstellung testen</button><button type="button" class="btn ghost sm" data-betrlauf="woche">Wochenbericht</button></div>
+  <p class="hint">„Jetzt prüfen“ schickt die Morgenmail mit. Die Kopie ist verschlüsselt und ohne den Schlüssel nicht lesbar. Den Schlüssel bitte im Passwortmanager und ausgedruckt im Tresor aufbewahren.</p></div>
+  <div class="panel"><h3>Letzter Prüflauf ${lp?`<span class="hint">${fmt(lp.datum)}</span>`:""}</h3>${P.length?`<div class="list">${P.map(p=>`<div class="li"><span class="dot ${p.stufe==="ok"?"ok":p.stufe==="warnung"?"wa":"cr"}"></span><span><b>${esc(p.name)}</b><small>${esc(p.text)}</small></span></div>`).join("")}</div>`:'<p class="empty">Noch kein Prüflauf.</p>'}</div></div>
+ ${betrLuecken()}
+ <div class="panel"><h3>Verlauf</h3><div class="tbwrap"><table class="tb"><thead><tr><th>Tag</th><th>Lauf</th><th>Ergebnis</th><th>Details</th><th></th></tr></thead><tbody>
+  ${X.laeufe.map(l=>`<tr><td class="hint" style="white-space:nowrap">${fmt(l.datum)}</td><td>${esc(ART[l.art]||l.art)}</td><td>${chipS(l.stufe)}</td><td>${esc(String(l.ergebnis.text||(l.art==="pruefung"?(l.ergebnis.pruefungen||[]).filter(p=>p.stufe!=="ok").map(p=>p.name).join(", ")||"alle bestanden":"")))}</td><td>${l.url?`<a href="${esc(l.url)}" target="_blank" rel="noopener">öffnen</a>`:""}</td></tr>`).join("")||'<tr><td colspan="5" class="hint">Noch keine Läufe.</td></tr>'}
+ </tbody></table></div></div>`}
 function admLog(){if(!S.log)return'<p class="hint">Wird geladen …</p>';return`<div class="panel"><h3>Protokoll <span class="hint">wer hat wann was geändert · letzte ${S.log.length} Einträge</span></h3><div class="tbwrap"><table class="tb"><thead><tr><th>Zeit</th><th>Wer</th><th>Aktion</th><th>Details</th></tr></thead><tbody>
  ${S.log.map(l=>`<tr><td class="hint" style="white-space:nowrap">${fmt(l[0].slice(0,10))} ${l[0].slice(11)}</td><td>${esc(l[1])}</td><td><b>${esc(l[2])}</b></td><td>${esc(l[3])}</td></tr>`).join("")}</tbody></table></div>
  <p class="hint">Das Protokoll lässt sich nicht bearbeiten oder löschen. Es hilft bei Rückfragen und ist Teil eurer Datenschutz-Dokumentation.</p></div>`}
@@ -3363,6 +3404,11 @@ document.addEventListener("click",e=>{
  if(d.a4print){window.print();return}
  if(t.id==="demoGo"){t.disabled=true;NF.api("/api/admin/demodaten",{method:"POST"}).then(async r=>{await teamNeu();await NF.abholen();aufbauen();render();toast(`Beispieldaten eingespielt: ${r.anlagen} Anlagen, ${r.auftraege} Aufträge`)}).catch(e=>{t.disabled=false;toast(e.message)});return}
  if(t.id==="logNeu"){S.admZeit=0;adminLaden();return}
+ if(t.id==="betrNeu"){S.betr=null;S.luecken=null;render();return}
+ if(d.lvsave){const nr=d.lvsave,grund=(($("#lv_"+CSS.escape(nr))||{}).value||"").trim();if(grund.length<10){toast("Bitte den Grund in einem Satz beschreiben");return}t.disabled=true;
+  NF.api("/api/rechnungen/luecken",{method:"POST",body:{nr,grund}}).then(()=>{toast("Vermerk gespeichert");S.luecken=null;render()}).catch(e=>{t.disabled=false;toast(e.message)});return}
+ if(d.betrlauf){const art=d.betrlauf;t.disabled=true;toast(art==="wiederherstellung"?"Wiederherstellung läuft, das kann einige Minuten dauern …":"Läuft …");
+  NF.api("/api/betrieb/lauf",{method:"POST",body:{art}}).then(x=>{toast(({ok:"In Ordnung",warnung:"Mit Hinweisen",fehler:"Fehler"})[x.stufe]||"Fertig");S.betr=null;render()}).catch(e=>{t.disabled=false;toast(e.message)});return}
  if(t.id==="spNeu"){S.sp=null;render();NF.api("/api/ablage").then(x=>{S.sp=x;render()}).catch(e=>toast(e.message));return}
  if(t.id==="spNach"){t.disabled=true;NF.api("/api/ablage/nachholen",{method:"POST"}).then(x=>{toast(x.anzahl+" Dokumente werden abgelegt");return NF.api("/api/ablage")}).then(x=>{S.sp=x;render()}).catch(e=>{t.disabled=false;toast(e.message)});return}
  if(t.id==="spWdh"){NF.api("/api/ablage/wiederholen",{method:"POST"}).then(x=>{toast(x.anzahl+" werden erneut versucht");return NF.api("/api/ablage")}).then(x=>{S.sp=x;render()}).catch(e=>toast(e.message));return}
